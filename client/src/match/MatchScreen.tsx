@@ -4,10 +4,12 @@ import {
   damageTo, getCard, opponentOf, previewDamage, sameTarget,
   type Action, type CardInstance, type Creature, type PlayerId, type PlayerView, type ResourceInPlay, type TargetRef,
 } from "@last-liege/shared";
+import { Art } from "../components/Art.tsx";
 import { CardView } from "../components/CardView.tsx";
 import { CostView, PipIcon } from "../components/Symbols.tsx";
 import { Board } from "./Board.tsx";
 import type { Floating } from "./floating.ts";
+import { SoundButton } from "../sound.tsx";
 import { Resources } from "./Resources.tsx";
 import {
   abilityOptions, actionFor, canAddBonus, chooseAbility, chooseKingTarget, chooseSpace, costOf, isPaid, isPickable,
@@ -220,12 +222,15 @@ export function MatchScreen(props: MatchProps) {
       <aside>
         <div class="detail">{looking && !covered ? <Detail of={looking} /> : <p>Point at a card or creature to read it here.</p>}</div>
         <Log lines={props.log} />
-        {!view.winner && !props.result && (
-          <button onClick={() => { if (confirm(`${names[player]}, do you want to give up this game?`)) act({ type: "concede" }); }}>
-            Give up
-          </button>
-        )}
-        {props.onLeave && <button onClick={props.onLeave}>Leave</button>}
+        <div class="actions">
+          <SoundButton />
+          {!view.winner && !props.result && (
+            <button onClick={() => { if (confirm(`${names[player]}, do you want to give up this game?`)) act({ type: "concede" }); }}>
+              Give up
+            </button>
+          )}
+          {props.onLeave && <button onClick={props.onLeave}>Leave</button>}
+        </div>
       </aside>
     </main>
   );
@@ -245,6 +250,7 @@ function SmallCard({ cardId }: { cardId: string }) {
   return (
     <>
       <span class="name">{card.name}</span>
+      <Art cardId={cardId} />
       <CostView cost={card.cost} free="Free" />
       <small>{card.kind === "creature" ? `${card.hp} HP` : card.kind}</small>
     </>

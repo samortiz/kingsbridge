@@ -328,14 +328,15 @@ last_liege/
     engine/       state, legal actions, apply, damage, payment, board
     protocol.ts   message types
   server/src/
-    main.ts  auth.ts  db.ts  rooms.ts  rewards.ts  ai/
-  client/src/
-    screens/  components/  net.ts
+    main.ts  app.ts  api.ts  auth.ts  db.ts  store.ts  backup.ts  settings.ts
+    lobby.ts  match.ts  sockets.ts  ai/
+  client/
+    src/          screens/  components/  match/  net.ts  sound.tsx
+    public/art/   cropped drawings
   assets/
     source_photos/  board.jpg, cards_1.jpg, cards_2.jpg, cards_3.jpg
-    cards/          cropped art
-  tools/          art cropping, AI-vs-AI simulation
-  tests/          engine, server, browser
+  tools/          art cropping, AI-vs-AI simulation, balance report
+  tests/          browser tests (the others are in each part's own test/ folder)
 ```
 
 ## 5. Rules engine
@@ -521,13 +522,15 @@ WebSockets work through the tunnel, and the client uses the same address for bot
 - `MatchScreen` works from one player's view, their legal actions and a callback, so online play uses the same screen.
 - On one screen (`/local`), player A stays at the bottom and the hand shown is that of whoever has to choose. Hands can be covered between turns, and the match survives a reload.
 - Types have an icon as well as a colour, for colour-blind players.
-- Designed for desktop and tablet first. Phones work in landscape.
+- The river, bridges, trees and reeds are drawn after the paper board. Creatures slide when they move and shake when they are hit; sounds are made by the browser and can be turned off.
+- Designed for desktop and tablet first. Phones work in landscape, with a smaller layout that leaves out the log.
 
 ### 7.1 Card art
 
 1. A script straightens each card in the photos, crops the drawing area, and evens out lighting and background.
 2. Frame, name, cost, HP and rules text are drawn by the client from card data, so text stays sharp and a rule change needs no new image.
-3. The photos have uneven light and yellow ink is faint on white. The saved photos are 2212 x 1659, so one drawing is only about 150-200 pixels wide: fine for small cards on the board, soft when enlarged. Before step 10, scan the cards or photograph a few at a time, and put the files in `assets/source_photos/`. The script takes either.
+3. The photos have uneven light and yellow ink is faint on white. The saved photos are 2212 x 1659, so one drawing is only about 150-200 pixels wide: fine for small cards on the board, soft when enlarged. They turned out clear enough to use. For sharper ones, scan the cards or photograph a few at a time, put the files in `assets/source_photos/`, and change the positions in `tools/crop_art.py`.
+4. The result is 67 drawings in `client/public/art/`, one for every card except the 13 resources, which keep their symbols. **[D]**
 
 ## 8. AI opponent
 
@@ -616,11 +619,11 @@ Easy and Normal first, then Hard.
 Coins, packs, single cards, results screen.
 **Done when** tests show that rewards are paid once and coins can't go negative.
 
-### Step 10: Art and polish
+### Step 10: Art and polish (done)
 Cropped drawings, board artwork, animation, sound, tablet layout.
 **Done when** all cards show your art and Playwright passes at desktop and tablet sizes.
 
-### Step 11: Hosting and balance
+### Step 11: Hosting and balance (done, except for a real game over the internet)
 Tunnel script, rate limits, backups, hosting notes. Run AI-vs-AI games to find cards that are too strong or weak.
 **Done when** someone outside your network finishes a game, and you have a win-rate report per card.
 
@@ -629,8 +632,8 @@ Tunnel script, rate limits, backups, hosting notes. Run AI-vs-AI games to find c
 | Risk | Response |
 |---|---|
 | **King attack is efficient.** 1 damage per resource, untapped and repeatable, so 5 resources kill most small creatures that reach the king. A +3 boost instant makes it stronger still | Watch whether attackers can ever win; king HP and attack are settings |
-| **Blocked spawns.** Filling all 4 spaces by a king stops new creatures | The king attack helps clear them; check in simulations |
-| **First to draw** also goes first next round and draws more when idle, which may reward passivity | Compare win rates by who draws first |
+| **Blocked spawns.** Filling all 4 spaces by a king stops new creatures | The king attack helps clear them. All 8,000 simulated games ended with a winner or a draw |
+| **First to draw** also goes first next round and draws more when idle, which may reward passivity | Not seen in simulations: whoever is more often first to draw wins only about 3 in 10 games, and having the first turn makes no difference |
 | **Pausing only when you hold an instant** reveals that you have one | Accepted. A setting can switch to always pausing |
 
 ## 12. Defaults to confirm while playtesting
@@ -668,3 +671,8 @@ I chose a default for each of these so that work could continue. Change any you 
 | 10 | Should new players start with some coins? | No, they start with 0 and the starter deck | 9 |
 | 11 | Should early concessions pay the winner? | No. Before round 3 neither player is paid | 9 |
 | 12 | Can cards be sold back? | No, only extra copies from packs turn into coins | 9 |
+| 13 | Should resource cards show your drawings too? | No, they keep the symbols: each type has its own shape, which helps colour-blind players, and there is no photo of Electric x2 | 7.1 |
+| 14 | Lightning is spelled "Lighting" on the card. Was that meant? | I used "Lightning" | 3.2 |
+| 15 | Do you want better scans of the drawings? | I used the photos. They are a little soft when a card is enlarged | 7.1 |
+| 16 | Should fire be weakened, or food strengthened? In simulated games the fire starter wins 60% and electric 42%. Flash Bomb, Lava Lump and Flaming Sword do best, and the food cards worst (`balance_report.md`) | Nothing changed. The computer may simply play food badly, so try it with people first | 3 |
+| 17 | Should the game run all the time, at a fixed address? | No, you start it and the tunnel when you want to play. `HOSTING.md` explains a fixed address | 6.6 |

@@ -1,5 +1,6 @@
 import { Fragment } from "preact";
 import { describeAbility, describeCard, type Ability, type Card } from "@last-liege/shared";
+import { Art } from "./Art.tsx";
 import { CostView, DamageView, PipIcon } from "./Symbols.tsx";
 
 function AbilityView({ ability }: { ability: Ability }) {
@@ -46,6 +47,7 @@ export function CardView({ card }: { card: Card }) {
         <strong>{card.kind === "creature" ? `${card.hp} HP` : card.kind}</strong>
       </header>
       <h3>{card.name}</h3>
+      <Art cardId={card.id} />
       <ul>{abilities.map((ability, i) => <AbilityView key={i} ability={ability} />)}</ul>
       <div class="rules">
         {extraCost && (

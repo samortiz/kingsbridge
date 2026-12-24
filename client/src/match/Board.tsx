@@ -1,23 +1,13 @@
 import {
-  creatureCard, getCard, LINES, maxHpOf, sameTarget, SPACES, typesOf,
-  type Creature, type CreatureSpace, type PlayerId, type PlayerView, type Space, type TargetRef,
+  creatureCard, getCard, maxHpOf, sameTarget, SPACES, typesOf,
+  type Creature, type CreatureSpace, type PlayerId, type PlayerView, type TargetRef,
 } from "@last-liege/shared";
+import { useLayoutEffect, useRef } from "preact/hooks";
+import { Art } from "../components/Art.tsx";
 import { PipIcon } from "../components/Symbols.tsx";
 import type { Floating } from "./floating.ts";
-
-/** Where each space is, in percent of the board, with player A at the bottom. */
-const PLACES: Record<Space, readonly [number, number]> = {
-  KB: [50, 7],
-  T1: [18, 27], T2: [39.5, 27], T3: [60.5, 27], T4: [82, 27],
-  M1: [7.5, 50], M2: [28.5, 50], M3: [50, 50], M4: [71.5, 50], M5: [92.5, 50],
-  B1: [18, 73], B2: [39.5, 73], B3: [60.5, 73], B4: [82, 73],
-  KA: [50, 93],
-};
-
-const place = (space: Space, bottom: PlayerId): readonly [number, number] => {
-  const [x, y] = PLACES[space];
-  return bottom === "A" ? [x, y] : [100 - x, 100 - y];
-};
+import { place } from "./places.ts";
+import { Scenery } from "./Scenery.tsx";
 
 export interface BoardProps {
   view: PlayerView;
@@ -50,17 +40,12 @@ export function Board(props: BoardProps) {
     return hit && <span class="preview">-{hit.amount}</span>;
   };
 
-  return (
-    <div class="board">
-      <svg class="scenery" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <path class="river" d="M0 60 C10 62 14 38 26 39 S38 62 50 61 S64 38 76 39 S90 62 100 60" />
-        {LINES.map(([a, b]) => {
-          const [x1, y1] = place(a, bottom);
-          const [x2, y2] = place(b, bottom);
-          return <line key={a + b} x1={x1} y1={y1} x2={x2} y2={y2} />;
-        })}
-      </svg>
+  const board = useRef<HTMLDivElement>(null);
+  useMotion(board, view, floating);
 
+  return (
+    <div class="board" ref={board}>
+      <Scenery bottom={bottom} />
       {SPACES.map((space) => {
         const [left, top] = place(space, bottom);
         const style = { left: `${left}%`, top: `${top}%` };
@@ -76,7 +61,7 @@ export function Board(props: BoardProps) {
           return (
             <div key={space} class="space throne" style={style}>
               <button class={`king player-${player} ${pieceState(ref)}`} data-king={player} onClick={() => props.onPiece(ref)}>
-                <span aria-hidden="true">♚</span> {names[player]}
+                <span aria-hidden="true">♚</span> <span class="name">{names[player]}</span>
                 <strong>{side.kingHp} HP</strong>
                 {side.kingStatuses.length > 0 && <small class="badge">Burning</small>}
               </button>
@@ -121,6 +106,40 @@ export function Board(props: BoardProps) {
   );
 }
 
+/** Slides creatures that moved, lets new ones appear, and shakes whoever was hit. */
+function useMotion(board: { current: HTMLDivElement | null }, view: PlayerView, floating: readonly Floating[]): void {
+  const before = useRef<Map<string, readonly [number, number]> | null>(null);
+  useLayoutEffect(() => {
+    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const now = new Map<string, readonly [number, number]>();
+    for (const tile of board.current!.querySelectorAll<HTMLElement>("[data-creature]")) {
+      const id = tile.dataset.creature!;
+      const space = tile.parentElement!;
+      // Positions on the board, which don't change when the tile itself is tilted or moving.
+      const spot = [space.offsetLeft, space.offsetTop] as const;
+      now.set(id, spot);
+      const old = before.current?.get(id);
+      if (quiet || !before.current) continue;
+      if (!old) tile.animate([{ opacity: 0, scale: 0.4 }, {}], { duration: 260, easing: "ease-out" });
+      else if (old[0] !== spot[0] || old[1] !== spot[1]) {
+        tile.animate([{ translate: `${old[0] - spot[0]}px ${old[1] - spot[1]}px`, zIndex: 4 }, { translate: "0 0", zIndex: 4 }], { duration: 380, easing: "ease-in-out" });
+      }
+    }
+    before.current = now;
+  }, [view]);
+
+  useLayoutEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const { target, text } of floating) {
+      if (!text.startsWith("-")) continue;
+      const selector = target.kind === "king" ? `[data-king="${target.player}"]` : `[data-creature="${target.id}"]`;
+      board.current!.querySelector(selector)?.animate(
+        [{ translate: "0" }, { translate: "-7px" }, { translate: "6px" }, { translate: "-3px" }, { translate: "0" }], { duration: 320, delay: 120 },
+      );
+    }
+  }, [floating]);
+}
+
 interface TileProps {
   creature: Creature;
   state: string;
@@ -146,6 +165,7 @@ function CreatureTile({ creature, state, onClick, onLook, children }: TileProps)
       onPointerEnter={() => onLook(creature)}
       onFocus={() => onLook(creature)}
     >
+      <Art cardId={card.id} />
       <span class="name">{card.name}</span>
       <span class="stats">
         {typesOf(card.cost).map((type) => <PipIcon key={type} type={type} />)}

@@ -18,8 +18,10 @@ export interface GameResult {
   rounds: number;
   actions: number;
   decks: Record<PlayerId, string[]>;
-  /** Who drew first most often, and whether they won, says if passivity pays. */
+  /** Who had the first turn. */
   openedBy: PlayerId;
+  /** In how many rounds each player was the first to draw. */
+  drewFirst: Record<PlayerId, number>;
   /** Cards each player got to use. */
   played: Record<PlayerId, string[]>;
   slowest: number;
@@ -30,15 +32,17 @@ interface Job { levels: [BotLevel, BotLevel]; from: number; to: number; step: nu
 const MAX_ACTIONS = 3000;
 
 export function playGame(game: number, levels: readonly [BotLevel, BotLevel], decks: string): GameResult {
-  const rng = seedRng(`simulation ${game >> 1}`);
+  // Two different levels play every deal twice, once from each side. Equal ones would just repeat themselves.
+  const deal = `simulation ${levels[0] === levels[1] ? game : game >> 1}`;
+  const rng = seedRng(deal);
   const starters = Object.values(STARTER_DECKS);
   const deck = () => (decks === "random" ? randomDeck(() => nextRandom(rng)) : [...starters[Math.floor(nextRandom(rng) * 4)]!]);
   const pair = { A: deck(), B: deck() };
-  // Every pair of games has the same decks and cards, with the levels swapped.
   const first: PlayerId = game % 2 === 0 ? "A" : "B";
-  let state = createGame({ seed: `simulation ${game >> 1}`, decks: pair });
+  let state = createGame({ seed: deal, decks: pair });
   const openedBy = state.active;
   const played: Record<PlayerId, string[]> = { A: [], B: [] };
+  const drewFirst = { A: 0, B: 0 };
   let actions = 0;
   let slowest = 0;
   while (!state.winner && actions < MAX_ACTIONS) {
@@ -50,12 +54,13 @@ export function playGame(game: number, levels: readonly [BotLevel, BotLevel], de
     });
     slowest = Math.max(slowest, performance.now() - start);
     if ("card" in action && action.type !== "keep") played[player].push(state.players[player].hand.find(({ id }) => id === action.card)!.cardId);
+    if (action.type === "draw" && !state.firstToDraw) drewFirst[player]++;
     const result = applyAction(state, player, action);
     if ("error" in result) throw new Error(result.error);
     state = result.state;
     actions++;
   }
-  return { game, first, winner: state.winner, rounds: state.round, actions, decks: pair, openedBy, played, slowest };
+  return { game, first, winner: state.winner, rounds: state.round, actions, decks: pair, openedBy, drewFirst, played, slowest };
 }
 
 /** Plays many games at once, leaving some of the computer free. */

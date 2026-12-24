@@ -1,3 +1,4 @@
+import { request as httpRequest } from "node:http";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { STARTER_DECKS } from "@last-liege/shared";
 import { request, startServer, TestPlayer, type TestServer } from "./helpers.ts";
@@ -103,4 +104,27 @@ test("an invite code can be required", async () => {
   expect((await register()).status).toBe(403);
   expect((await register("sesame")).status).toBe(200);
   await closed.close();
+});
+
+test("through the tunnel, cookies are for HTTPS only and visitors are told apart", async () => {
+  const strict = await startServer({ settings: { maxFailedLogins: 2 } });
+  // What cloudflared sends on: its own address as Host, and the visitor's in a header.
+  const post = (path: string, visitor: string, body: unknown) => new Promise<{ status: number; cookie: string }>((resolve, reject) => {
+    const { hostname, port } = new URL(strict.url);
+    const headers = {
+      host: "game.example", origin: "https://game.example", "content-type": "application/json",
+      "x-forwarded-proto": "https", "cf-connecting-ip": visitor,
+    };
+    httpRequest({ hostname, port, path, method: "POST", headers }, (res) => {
+      res.resume();
+      resolve({ status: res.statusCode!, cookie: String(res.headers["set-cookie"]) });
+    }).on("error", reject).end(JSON.stringify(body));
+  });
+  const joined = await post("/api/register", "1.1.1.1", { username: "Max", password });
+  expect(joined.status).toBe(200);
+  expect(joined.cookie).toMatch(/HttpOnly; Secure; SameSite=Lax/);
+  for (const username of ["x1", "x2"]) expect((await post("/api/login", "2.2.2.2", { username, password })).status).toBe(401);
+  expect((await post("/api/login", "2.2.2.2", { username: "Max", password })).status).toBe(429);
+  expect((await post("/api/login", "3.3.3.3", { username: "Max", password })).status).toBe(200);
+  await strict.close();
 });

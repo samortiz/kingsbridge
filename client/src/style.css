@@ -55,7 +55,8 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .card header { display: flex; justify-content: space-between; align-items: center; min-height: 26px; }
 .card header strong { text-transform: capitalize; }
 .card.creature header strong { text-transform: none; font-size: 1.15rem; }
-.card h3 { margin: 0.4rem 0 0.8rem; text-align: center; font-size: 1.15rem; }
+.card h3 { margin: 0.2rem 0 0.4rem; text-align: center; font-size: 1.15rem; }
+.card .art { align-self: center; height: 104px; max-width: 100%; margin-bottom: 0.5rem; object-fit: contain; }
 .card ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .card p { margin: 0.15rem 0 0; font-size: 0.8rem; line-height: 1.3; }
 .card .note { color: #555; }
@@ -63,6 +64,7 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .ability { display: flex; align-items: center; gap: 0.3rem; font-size: 0.92rem; }
 .ability .damage { margin-left: auto; }
 
+.card.resource h3 { margin-top: 0.8rem; }
 .card.resource { justify-content: center; align-items: center; text-align: center; }
 .gives { display: flex; align-items: center; gap: 0.4rem; }
 .gives .pip { width: 72px; height: 72px; }
@@ -108,6 +110,8 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 }
 .table { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 0.4rem; min-width: 0; min-height: 0; }
 .match aside { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
+.match aside .actions { margin: 0; }
+.match aside .actions button { flex: 1; padding: 0.4rem 0.3rem; font-size: 0.85rem; }
 .match .detail { flex: 0 1 auto; min-height: 324px; max-height: 60%; overflow: auto; }
 .match .detail > p { color: #cbbfae; }
 .match .detail .card + .card { margin-top: 0.5rem; min-height: 0; }
@@ -132,17 +136,32 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .resource-chip.marked { border-color: #fff; background: #8a6d3b; }
 
 /* Board */
-.board { position: relative; min-height: 0; overflow: hidden; border-radius: 12px; background: #56693f; }
-.scenery { position: absolute; inset: 0; width: 100%; height: 100%; }
-.scenery line { stroke: #ead9b0; stroke-width: 4; vector-effect: non-scaling-stroke; }
-.scenery .river { fill: none; stroke: #4c86b0; stroke-width: 26; vector-effect: non-scaling-stroke; }
+.board { position: relative; min-height: 0; overflow: hidden; border-radius: 12px; background: #8a9d68; }
+.scenery, .scenery .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scenery line { stroke: #f0e2bd; stroke-width: 4; vector-effect: non-scaling-stroke; }
+.scenery .layer path { fill: none; vector-effect: non-scaling-stroke; }
+.scenery .bank { stroke: #a9b98a; stroke-width: 36; }
+.scenery .river { stroke: #6ba6cf; stroke-width: 27; }
+.scenery .ripple { stroke: #a5cbe4; stroke-width: 2; stroke-dasharray: 16 22; }
+.bridge, .tree, .reeds { position: absolute; translate: -50% -50%; }
+.bridge { width: 46px; }
+.bridge path { fill: #a8672f; stroke: #6b3c17; stroke-width: 1.5; }
+.bridge .planks { fill: none; }
+.tree { width: 27px; }
+.tree path, .reeds path { fill: none; stroke-linecap: round; stroke-width: 2.5; }
+.tree .trunk { stroke: #8a4f24; }
+.tree .leaves { fill: #6fa36a; stroke: #3f7a45; }
+.tree .scribble { stroke: #3f7a45; stroke-width: 1.5; }
+.reeds { width: 24px; }
+.reeds .stem { stroke: #4b8a45; }
+.reeds .head { stroke: #a25a22; stroke-width: 4.5; }
 .space { position: absolute; width: 14%; height: 17.5%; max-width: 150px; transform: translate(-50%, -50%); }
-.space.throne { width: 19%; height: 11%; max-width: 220px; }
+.space.throne { width: 24%; height: 11%; max-width: 230px; }
 .throne .preview { top: 0; right: 0; }
 .slot, .board .creature, .king { position: absolute; inset: 0; width: 100%; height: 100%; padding: 2px 4px; }
-.slot { border: 2px dashed #d9c79d; color: #eee2c0; background: #46562f; }
+.slot { border: 2px dashed #f0e2bd; color: #f6ecd0; background: #5c6f41; }
 .slot:disabled { opacity: 1; }
-.slot.enter, .slot.walk, .slot.jump { border: 3px solid #fff; background: #6f8a45; color: #fff; }
+.slot.enter, .slot.walk, .slot.jump { border: 3px solid #fff; background: #3f7a45; color: #fff; }
 .slot.jump { background: #8a7a1f; }
 /* Sharing a space: the creature there stays visible, with a strip to click below it. */
 .occupied .slot:not(:disabled) { inset: auto 0 -10px; z-index: 2; height: 24px; padding: 0; font-size: 0.75rem; }
@@ -151,18 +170,27 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
   display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px;
   border: 3px solid var(--player); color: #222; background: #fffdf8; font-size: 0.85rem; line-height: 1.15;
 }
-.board .creature .name { font-weight: 600; text-align: center; }
-.board .creature .stats { display: flex; align-items: center; gap: 2px; }
+.board .creature { display: grid; grid-template: "art name" auto "art stats" auto "art badges" auto / 46% 1fr; align-content: center; column-gap: 3px; }
+.board .creature .art { grid-area: art; width: 100%; height: 100%; max-height: 74px; min-height: 0; object-fit: contain; }
+.board .creature .name { font-weight: 600; font-size: min(0.8rem, 1.2vw); text-align: center; }
+.board .creature .stats { grid-area: stats; display: flex; justify-content: center; align-items: center; gap: 2px; }
 .board .creature .stats strong { font-size: 1.15rem; }
 .board .creature .pip { width: 16px; height: 16px; }
-.board .creature .badges { max-width: 100%; overflow: hidden; font-size: 0.68rem; white-space: nowrap; text-overflow: ellipsis; color: #555; }
+.board .creature .badges { grid-area: badges; max-width: 100%; overflow: hidden; font-size: 0.66rem; line-height: 1.1; color: #555; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.art { mix-blend-mode: multiply; }
 .board .creature.tapped { background: #cfc8ba; transform: rotate(4deg); }
 .space.shared { width: 21%; max-width: 230px; }
 .space.shared:has([data-space="M1"]), .space.shared:has([data-space="M5"]) { width: 15%; }
 .board .shared .creature { right: 50%; width: 50%; padding: 2px 0; font-size: 0.75rem; }
 .board .shared .creature ~ .creature { left: 50%; right: 0; }
-.king { flex-direction: row; flex-wrap: wrap; gap: 0 0.4rem; color: #fff; background: #3a2d26; }
+.king { flex-direction: row; gap: 0 0.4rem; white-space: nowrap; color: #fff; background: #3a2d26; }
 .king strong { font-size: 1.1rem; }
+.king .name { overflow: hidden; text-overflow: ellipsis; }
+/* Battlements, like the castles on the paper board. */
+.king::before {
+  content: ""; position: absolute; left: 6px; right: 6px; top: -9px; height: 7px;
+  background: repeating-linear-gradient(90deg, var(--player) 0 14px, transparent 14px 26px);
+}
 .usable { box-shadow: 0 0 0 3px #ffd28a; }
 .board .creature.selected, .king.selected { box-shadow: 0 0 0 4px #fff; }
 .target { box-shadow: 0 0 0 4px #ff5b5b; }
@@ -196,15 +224,16 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .controls .result { font-size: 1.4rem; font-weight: 700; }
 .salvage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .salvage .hand-card { flex: none; width: 96px; height: 100px; }
-.hand { display: flex; gap: 0.35rem; min-height: 122px; padding: 6px 4px; overflow-x: auto; }
+.hand { display: flex; gap: 0.35rem; min-height: 134px; padding: 6px 4px; overflow-x: auto; }
 .hand-card {
   display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-  flex: 1 0 74px; max-width: 104px; height: 112px; padding: 0.4rem 0.2rem;
+  flex: 1 0 74px; max-width: 104px; height: 124px; padding: 0.4rem 0.2rem;
   color: #222; background: #fffdf8; font-size: 0.82rem; text-align: center;
 }
 .hand-card:not(.usable) { background: #c9c1b3; }
 .hand-card.selected { box-shadow: 0 0 0 4px #fff; transform: translateY(-5px); }
 .hand-card.back { border-radius: 8px; background: repeating-linear-gradient(45deg, #6b4a86, #6b4a86 8px, #573a70 8px, #573a70 16px); }
+.hand-card .art { flex: 1; min-height: 0; max-width: 92%; margin: 2px 0; object-fit: contain; }
 .hand-card .name { font-weight: 600; line-height: 1.1; }
 .hand-card .big .pip { width: 32px; height: 32px; }
 .hand-card small { text-transform: capitalize; }
@@ -277,3 +306,35 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
 .opened.rare { border-color: #ffd28a; box-shadow: 0 0 18px #ffd28a88; }
 @keyframes deal { from { opacity: 0; transform: translateY(-30px) rotateY(90deg); } }
 @media (prefers-reduced-motion: reduce) { .opened { animation: none; } }
+
+/* Phones held sideways: everything smaller, and the card being read instead of the log. */
+@media (max-height: 520px) {
+  .match { grid-template-columns: minmax(0, 1fr) 150px; gap: 4px; min-height: 0; padding: 4px; font-size: 0.8rem; }
+  .match .table { gap: 3px; }
+  .match .log { display: none; }
+  .match .detail { flex: 1; min-height: 0; max-height: none; }
+  .match .detail .card { zoom: 0.65; }
+  .match button { font-size: 0.75rem; }
+  .match aside .actions { gap: 3px; }
+  .side { padding: 1px 6px; }
+  .side .who { flex-wrap: nowrap; max-width: none; font-size: 0.7rem; white-space: nowrap; }
+  .side .who strong { width: auto; font-size: 0.8rem; }
+  .resource-chip { padding: 1px; }
+  .resource-chip .pip { width: 17px; height: 17px; }
+  .controls { min-height: 30px; padding: 0 6px; gap: 2px 6px; }
+  .controls button { padding: 0.25rem 0.6rem; }
+  .hand { min-height: 0; padding: 4px; }
+  .hand-card { flex-basis: 62px; height: 54px; padding: 3px 2px; }
+  .hand-card .art, .hand-card small { display: none; }
+  .hand-card .big .pip, .hand-card .pip { width: 16px; height: 16px; }
+  .board .creature, .king { border-width: 2px; line-height: 1; padding: 0 2px; }
+  .board .creature .name { font-size: 0.62rem; }
+  .board .creature .stats strong { font-size: 0.85rem; }
+  .board .creature .pip { width: 11px; height: 11px; }
+  .board .creature .badges { display: none; }
+  .king::before { display: none; }
+  .king strong { font-size: 0.8rem; }
+  .bridge { width: 28px; }
+  .tree, .reeds { width: 15px; }
+  .salvage .hand-card { height: 54px; }
+}

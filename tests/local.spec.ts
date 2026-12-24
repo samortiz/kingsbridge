@@ -50,7 +50,7 @@ test("hands stay covered until the player shows them", async ({ page }) => {
   await expect(page.locator(".hand-card.back")).toHaveCount(10);
 });
 
-for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768]] as const) {
+for (const [width, height] of [[1280, 720], [1920, 1080], [1024, 768], [844, 390]] as const) {
   test(`everything fits at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await start(page, ["fire", "water"]);

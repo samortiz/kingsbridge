@@ -4,6 +4,7 @@ import {
   type Action, type GameState, type PlayerId,
 } from "@last-liege/shared";
 import { floatingNumbers, type Floating } from "../match/floating.ts";
+import { playSounds } from "../sound.tsx";
 import { MatchScreen } from "../match/MatchScreen.tsx";
 
 // Two players sharing one screen. The match is kept in the browser, so a reload doesn't lose it.
@@ -109,6 +110,7 @@ export function LocalMatch() {
     }
     // Both players read the log, so it uses the version without private cards.
     const events = eventsFor(result.events, player === "A" ? "B" : "A");
+    playSounds(events);
     setFloating(floatingNumbers(events, view));
     setSaved({ ...saved, state: result.state, log: [...saved.log, ...logLines(events, view, saved.names)].slice(-LOG_LENGTH) });
     if (playerToAct(result.state) !== player) setUncoveredFor(null);

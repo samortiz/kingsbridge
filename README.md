@@ -1,6 +1,6 @@
 # Last Liege
 
-A two-player card battle game for the browser. Rules and design: [ll_design.md](ll_design.md).
+A two-player card battle game for the browser. Rules and design: [ll_design.md](ll_design.md). Letting others play: [HOSTING.md](HOSTING.md).
 
 Needs Node 22.13 or newer.
 
@@ -12,8 +12,10 @@ Needs Node 22.13 or newer.
 | `npm run lan` | Build and run, open to your network on port 2580 |
 | `npm run tunnel` | Share a running game over the internet (needs `cloudflared`) |
 | `npm run test:browser` | Plays matches in Chrome, through the real screen |
+| `npm run simulate -- hard normal 60` | Plays the computer against itself |
+| `npm run balance` | Looks for cards that are too strong or weak, and writes [balance_report.md](balance_report.md) |
 | `npm run check` | Type check, lint, tests and build |
 
-To play with a friend at one computer, choose "Play on this screen" on the home page. The browser tests use your installed Google Chrome.
+To play with a friend at one computer, no account is needed: choose "Play on this screen". The browser tests use your installed Google Chrome.
 
 `shared/` holds the cards and rules, `server/` the game server, `client/` the browser app.

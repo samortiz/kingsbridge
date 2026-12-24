@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "preact/compat";
 import type { ClientMessage, LobbyMessage, MatchMessage, Me, PackResult, ServerMessage } from "@last-liege/shared";
+import { playSounds } from "./sound.tsx";
 import { floatingNumbers, type Floating } from "./match/floating.ts";
 
 // The browser's side of the server: who is signed in, the lobby, and the current match.
@@ -157,6 +158,7 @@ function receive(message: ServerMessage): void {
       // News about the connection doesn't change the position, so keep the same view and any choices being made.
       const isSame = before?.message.version === message.version;
       const now = Date.now();
+      playSounds(message.events, message.view.you);
       return update({
         match: {
           message: isSame ? { ...message, view: before!.message.view, legal: before!.message.legal } : message,
