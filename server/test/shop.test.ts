@@ -83,3 +83,25 @@ test("single cards have a price and a limit, and coins never go below zero", asy
   for (const bad of ["fire", "dragon", 7, null]) expect((await buy(bad)).status).toBe(400);
   expect((await buy("phoenix")).body.error).toBe("That costs 250 coins, and you have 0");
 });
+
+test("cards can be sold, as long as a complete deck is left", async () => {
+  const gil = await TestPlayer.join(server.url, "Gil", "fire");
+  const sell = (card: unknown) => request(server.url, "POST", "/api/shop/sell", { card }, gil.cookie);
+  // The starter deck is the only one, and needs every card.
+  expect((await sell("candle")).body.error).toContain("without a complete deck");
+  for (const bad of ["fire", "dragon", 7]) expect((await sell(bad)).status).toBe(400);
+  expect((await sell("phoenix")).body.error).toBe("You don't have that card");
+
+  const other = STARTER_DECKS.fire.map((id) => (id === "candle" || id === "boost" ? "fire" : id));
+  await request(server.url, "POST", "/api/decks", { name: "No candles", cards: other }, gil.cookie);
+  expect((await sell("candle")).body).toMatchObject({ coins: 10, collection: { candle: 2 } });
+  expect((await sell("boost")).body.collection).not.toHaveProperty("boost");
+  // The starter deck stays, but can't be used, and the other one now needs its cards.
+  expect(await gil.refusal({ type: "createRoom", deck: gil.deck })).toContain("you own 2");
+  expect((await sell("fire-ball")).status).toBe(409);
+  // Many at once: only the copies there are.
+  const replies = await Promise.all(Array.from({ length: 5 }, () => sell("candle")));
+  expect(replies.filter(({ status }) => status === 200)).toHaveLength(2);
+  expect(coinsOf(gil)).toBe(40);
+  expect(ledgerOf(gil)).toBe(40);
+});

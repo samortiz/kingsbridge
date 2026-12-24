@@ -262,6 +262,14 @@ describe("creature specials", () => {
     expect(later.players.B.discard.map((c) => c.cardId)).toEqual(["rock-skin"]);
   });
 
+  test("Wizard Thief can take an enchantment from the other side of the board", () => {
+    const state = position({ A: { resources: RICH, creatures: { B1: "wizard-thief" } }, B: { creatures: { T4: "soldier" } } });
+    enchant(state, "T4", "dry");
+    const stolen = doLegal(state, "A", (a) => a.type === "useCreature" && !a.moveTo && a.ability?.enchantment === 1000);
+    expect(creatureAt(stolen, "T4")!.enchantments).toEqual([]);
+    expect(stolen.players.A.hand.map(({ cardId }) => cardId)).toEqual(["dry"]);
+  });
+
   test("The Spy shares a space and is in range there", () => {
     const state = position({ A: { resources: RICH, creatures: { M3: "the-spy" } }, B: { creatures: { T3: "soldier" } } });
     const spy = creatureAt(state, "M3").card.id;

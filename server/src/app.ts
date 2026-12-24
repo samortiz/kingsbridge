@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import express, { type Express, type Router } from "express";
-import { GAME_NAME, STARTER_DECKS, type Health } from "@last-liege/shared";
+import { GAME_NAME, HARD_DECKS, STARTER_DECKS, type BotLevel, type Health } from "@last-liege/shared";
 import { Brain } from "./ai/brain.ts";
 import { answerErrors, createApi } from "./api.ts";
 import { Lobby } from "./lobby.ts";
@@ -62,8 +62,11 @@ export function createGameServer(options: {
   const settings = { ...DEFAULT_SETTINGS, ...options.settings };
   const store = new Store(options.db);
   const brain = new Brain(settings.botDelay);
-  const starters = Object.values(STARTER_DECKS);
-  const lobby = new Lobby(store, settings, { think: brain.think, botDeck: () => [...starters[randomInt(starters.length)]!] });
+  const botDeck = (level: BotLevel): string[] => {
+    const decks: (readonly string[])[] = Object.values(level === "hard" ? HARD_DECKS : STARTER_DECKS);
+    return [...decks[randomInt(decks.length)]!];
+  };
+  const lobby = new Lobby(store, settings, { think: brain.think, botDeck });
   const api = createApi(store, settings, { onLogout: (tokenHash) => sockets.signOut(tokenHash) });
   const http = createServer(createApp(options.clientDir, api));
   const sockets = new Sockets(http, store, lobby, settings.messageRate);

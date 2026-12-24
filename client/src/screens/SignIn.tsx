@@ -32,7 +32,7 @@ export function SignIn() {
         <label>
           Password
           <input name="password" type="password" autocomplete={isNew ? "new-password" : "current-password"} required minLength={isNew ? 8 : undefined} maxLength={200} />
-          {isNew && <small>At least 8 characters. It can't be recovered, so write it down.</small>}
+          {isNew && <small>At least 8 characters. If you forget it, only the person who runs this server can set a new one.</small>}
         </label>
         {isNew && invite && <label>Invite code<input name="invite" required autocomplete="off" /></label>}
         {error && <p class="problem" role="alert">{error}</p>}

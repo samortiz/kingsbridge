@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import {
-  applyAction, createGame, eventsFor, findDeckProblems, previewDamage, randomDeck, STARTER_DECKS, viewFor,
+  applyAction, createGame, eventsFor, findDeckProblems, HARD_DECKS, previewDamage, randomDeck, STARTER_DECKS, viewFor,
   type GameState, type PlayerId,
 } from "../../src/index.ts";
 import { nextRandom, seedRng } from "../../src/engine/rng.ts";
@@ -53,7 +53,7 @@ test("a scripted match, from the first card to a dead king", () => {
 });
 
 test("starter decks are legal, and bad decks aren't", () => {
-  for (const deck of Object.values(STARTER_DECKS)) expect(findDeckProblems(deck)).toEqual([]);
+  for (const deck of [...Object.values(STARTER_DECKS), ...Object.values(HARD_DECKS)]) expect(findDeckProblems(deck)).toEqual([]);
   const rng = seedRng("decks");
   for (let i = 0; i < 50; i++) expect(findDeckProblems(randomDeck(() => nextRandom(rng)))).toEqual([]);
   const deck = [...Array<string>(34).fill("fire"), ...Array<string>(4).fill("candle"), "dragon"];

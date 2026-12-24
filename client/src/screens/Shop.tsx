@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import {
-  CARD_PRICES, DUPLICATE_SHARE, getCard, isBasic, MAX_COPIES, PACK_PRICE, rarityOf, REWARDS, type Card, type Me, type OpenedCard,
+  CARD_PRICES, getCard, isBasic, MAX_COPIES, PACK_PRICE, rarityOf, REWARDS, SELL_SHARE, type Card, type Me, type OpenedCard,
 } from "@last-liege/shared";
 import { ActionButton } from "../components/ActionButton.tsx";
 import { CardBrowser } from "../components/CardBrowser.tsx";
@@ -46,7 +46,7 @@ export function Shop({ me }: { me: Me }) {
       </section>
 
       <h2>Single cards</h2>
-      <p class="muted">Extra copies from packs, beyond the {MAX_COPIES} a deck can hold, are worth {DUPLICATE_SHARE * 100}% of the price.</p>
+      <p class="muted">Extra copies from packs, beyond the {MAX_COPIES} a deck can hold, are worth {SELL_SHARE * 100}% of the price. You can sell your own cards for the same under Cards.</p>
       <CardBrowser
         collection={me.collection}
         onPick={setCard}

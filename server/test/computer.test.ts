@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vitest";
 import {
-  applyAction, BOT_LEVELS, createGame, legalActions, playerToAct, STARTER_DECKS, viewFor, type BotLevel, type GameState, type PlayerId,
+  applyAction, BOT_LEVELS, createGame, HARD_DECKS, legalActions, playerToAct, STARTER_DECKS, viewFor, type BotLevel, type GameState, type PlayerId,
 } from "@last-liege/shared";
 import { chooseAction } from "../src/ai/choose.ts";
 import { guessState } from "../src/ai/guess.ts";
@@ -62,6 +62,23 @@ test("Normal beats Easy", () => {
   const wins = Array.from({ length: 20 }, (_, game) => playGame(game, ["normal", "easy"], "starter")).filter(({ winner, first }) => winner === first);
   expect(wins.length).toBeGreaterThanOrEqual(16);
 }, 30_000);
+
+test("the decks made for Hard beat the starter decks", () => {
+  const wins = Array.from({ length: 60 }, (_, game) => playGame(game, ["normal", "normal"], "hard")).filter(({ winner, first }) => winner === first);
+  expect(wins.length).toBeGreaterThanOrEqual(36);
+}, 30_000);
+
+test("only Hard plays the decks made for it", async () => {
+  server = await startServer();
+  const strong = Object.values(HARD_DECKS).map(String);
+  for (const level of BOT_LEVELS) {
+    const player = await TestPlayer.join(server.url, `Player_${level}`);
+    player.send({ type: "playBot", deck: player.deck, level });
+    await player.match();
+    const { setup } = server.store.openMatches().find(({ setup }) => setup.bot === level)!;
+    expect(strong.includes(String(setup.seats.B.deck)), level).toBe(level === "hard");
+  }
+});
 
 test("a player beats or loses to the computer over the network, at their own pace", async () => {
   server = await startServer({ settings: { turnTime: 1, awayTime: 1 } });

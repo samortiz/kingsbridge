@@ -52,10 +52,32 @@ test("building a deck and playing with it", async ({ browser }) => {
   await page.getByLabel("Name").fill("Hot stuff");
   await page.getByRole("button", { name: "Remove one Boost" }).click();
   await expect(page.locator("[data-count]")).toContainText("39");
-  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+  await page.getByRole("button", { name: "Save unfinished" }).click();
+  await expect(page.getByText("Unfinished: A deck needs 40 cards; this one has 39")).toBeVisible();
+  await page.getByRole("link", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("option", { name: "Hot stuff (unfinished)" })).toBeDisabled();
+
+  await page.getByRole("link", { name: "Decks" }).click();
+  await page.getByRole("button", { name: "Edit" }).last().click();
   await page.locator('[data-card-id="fire"]').click();
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Hot stuff" })).toBeVisible();
+
+  // The new deck has no Boost, so the only one can be sold, after a warning about the starter deck.
+  await page.getByRole("link", { name: "Cards", exact: true }).click();
+  await page.locator('[data-card-id="boost"]').click();
+  let warning = "";
+  page.once("dialog", (dialog) => {
+    warning = dialog.message();
+    void dialog.accept();
+  });
+  await page.getByRole("button", { name: "Sell one for 10 coins" }).click();
+  await expect(page.locator(".coins")).toHaveText("310 coins");
+  expect(warning).toContain("unfinished without it: Fire starter");
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await page.locator('[data-card-id="candle"]').click();
+  await expect(page.getByRole("button", { name: "Sell one" })).toBeDisabled();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
   await page.getByRole("link", { name: "Play", exact: true }).click();
   await page.getByLabel("Play with").selectOption({ label: "Hot stuff" });

@@ -1,11 +1,11 @@
 /** Times are in milliseconds. Tests use shorter ones. */
 export const DEFAULT_SETTINGS = {
   /** For each choice on your turn, when playing against a person. */
-  turnTime: 120_000,
+  turnTime: 60_000,
   /** To answer an attack. */
-  responseTime: 15_000,
+  responseTime: 10_000,
   /** To raise a creature or pick a Salvage card. */
-  choiceTime: 30_000,
+  choiceTime: 20_000,
   /** How long a disconnected player has to return. */
   awayTime: 180_000,
   /** Lose after this many choices in a row made by the clock. */

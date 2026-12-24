@@ -1,10 +1,11 @@
 import { useState } from "preact/hooks";
 import {
-  DECK_NAME_LENGTH, DECK_SIZE, findDeckProblemsFor, getCard, isBasic, MAX_COPIES, RESOURCE_TYPES, type Card, type Me,
+  DECK_NAME_LENGTH, DECK_SIZE, findDeckProblemsFor, findDraftProblems, getCard, isBasic, MAX_COPIES, RESOURCE_TYPES, type Card, type Me,
 } from "@last-liege/shared";
 import { ActionButton } from "../components/ActionButton.tsx";
 import { CardBrowser } from "../components/CardBrowser.tsx";
 import { PipIcon } from "../components/Symbols.tsx";
+import { isPlayable } from "../chosenDeck.ts";
 import { change } from "../net.ts";
 
 interface Draft {
@@ -26,6 +27,7 @@ export function Decks({ me }: { me: Me }) {
         {me.decks.map((deck) => (
           <li key={deck.id} class="panel">
             <h2>{deck.name}</h2>
+            {!isPlayable(me, deck) && <p class="problem">Unfinished: {findDeckProblemsFor(deck.cards, me.collection).join(". ")}</p>}
             <Balance cards={deck.cards} />
             <div class="actions">
               <button onClick={() => setDraft(deck)}>Edit</button>
@@ -91,13 +93,13 @@ function DeckEditor({ me, start, onClose }: { me: Me; start: Draft; onClose: () 
           <p class={cards.length === DECK_SIZE ? "count full" : "count"} data-count><strong>{cards.length}</strong> / {DECK_SIZE} cards</p>
           <ActionButton
             class="primary"
-            disabled={problems.length > 0 || !name.trim()}
+            disabled={findDraftProblems(cards).length > 0 || !name.trim()}
             onClick={async () => {
               await change(start.id === null ? "POST" : "PUT", start.id === null ? "/decks" : `/decks/${start.id}`, { name, cards });
               onClose();
             }}
           >
-            Save
+            {problems.length > 0 ? "Save unfinished" : "Save"}
           </ActionButton>
           <button onClick={() => { if (!isChanged || confirm("Close without saving?")) onClose(); }}>Close</button>
         </div>

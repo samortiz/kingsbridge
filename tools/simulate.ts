@@ -2,13 +2,14 @@ import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import {
-  applyAction, createGame, legalActions, playerToAct, randomDeck, nextRandom, seedRng, STARTER_DECKS, viewFor,
+  applyAction, createGame, legalActions, playerToAct, randomDeck, nextRandom, seedRng, HARD_DECKS, STARTER_DECKS, viewFor,
   type BotLevel, type PlayerId,
 } from "../shared/src/index.ts";
 import { chooseAction } from "../server/src/ai/choose.ts";
 import { startThread } from "../server/src/ai/thread.ts";
 
-// Plays the computer against itself: npm run simulate -- normal easy 200 [starter|random]
+// Plays the computer against itself: npm run simulate -- normal easy 200 [starter|random|hard]
+// "hard": the first level plays the decks made for Hard, against starter decks.
 
 export interface GameResult {
   game: number;
@@ -33,12 +34,16 @@ const MAX_ACTIONS = 3000;
 
 export function playGame(game: number, levels: readonly [BotLevel, BotLevel], decks: string): GameResult {
   // Two different levels play every deal twice, once from each side. Equal ones would just repeat themselves.
-  const deal = `simulation ${levels[0] === levels[1] ? game : game >> 1}`;
+  const deal = `simulation ${levels[0] === levels[1] && decks !== "hard" ? game : game >> 1}`;
   const rng = seedRng(deal);
   const starters = Object.values(STARTER_DECKS);
   const deck = () => (decks === "random" ? randomDeck(() => nextRandom(rng)) : [...starters[Math.floor(nextRandom(rng) * 4)]!]);
   const pair = { A: deck(), B: deck() };
   const first: PlayerId = game % 2 === 0 ? "A" : "B";
+  if (decks === "hard") {
+    const strong = Object.values(HARD_DECKS);
+    pair[first] = [...strong[Math.floor(nextRandom(rng) * strong.length)]!];
+  }
   let state = createGame({ seed: deal, decks: pair });
   const openedBy = state.active;
   const played: Record<PlayerId, string[]> = { A: [], B: [] };

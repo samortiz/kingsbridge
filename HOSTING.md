@@ -67,4 +67,10 @@ Stop the server, get the new version, run `npm install`, and start it again. The
 
 ## Forgotten passwords
 
-They can't be recovered, because only a scrambled form is stored.
+They can't be recovered, because only a scrambled form is stored, but you can set a new one:
+
+```bash
+npm run reset-password -- TheirName
+```
+
+It asks for the new password, or makes one if you just press Enter. It works while the server is running, and ends the player's sessions on other devices. If you use `DATABASE`, set it here too. After too many wrong tries, the player has to wait ten minutes before signing in.

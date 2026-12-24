@@ -1,6 +1,10 @@
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
+
+/** The database of the real game. Tests open their own. */
+export const databasePath = process.env.DATABASE ?? fileURLToPath(new URL("../../data/last-liege.sqlite", import.meta.url));
 
 /** Each entry upgrades the database by one version. Only ever add to the end. */
 const MIGRATIONS = [

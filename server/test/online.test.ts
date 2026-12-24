@@ -165,6 +165,8 @@ test("a challenge starts a match", async () => {
   await ben.lobby(({ incoming }) => incoming[0]?.name === "Ann");
   ben.send({ type: "answerChallenge", player: ann.me.id, deck: null });
   expect((await ann.until("error")).message).toBe("Ben declined your challenge");
+  // Otherwise the declined challenge could be taken for the next one.
+  await ben.lobby(({ incoming }) => incoming.length === 0);
 
   ann.send({ type: "challenge", player: ben.me.id, deck: ann.deck });
   await ben.lobby(({ incoming }) => incoming.length === 1);

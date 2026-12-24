@@ -29,7 +29,7 @@ export type Think = NonNullable<MatchHooks["think"]>;
 export interface Computer {
   think: Think;
   /** Picks the deck it plays with. */
-  botDeck: () => string[];
+  botDeck: (level: BotLevel) => string[];
 }
 
 const BOT_NAMES: Record<BotLevel, string> = { easy: "Easy computer", normal: "Normal computer", hard: "Hard computer" };
@@ -257,7 +257,7 @@ export class Lobby {
   #playBot(player: Player, deck: number, level: BotLevel): void {
     this.#mustBeFree(player);
     const mine = { user: player.id, name: player.name, deck: this.#store.playableDeck(player.id, deck) };
-    const bot = { user: null, name: BOT_NAMES[level], deck: this.#computer.botDeck() };
+    const bot = { user: null, name: BOT_NAMES[level], deck: this.#computer.botDeck(level) };
     this.#begin({ id: newId(), seed: newId(), seats: { A: mine, B: bot }, bot: level });
   }
 

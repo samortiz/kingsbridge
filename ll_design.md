@@ -2,7 +2,7 @@
 
 Based on `last_liege.md`, the photos of the board and cards (in `assets/source_photos/`), and your answers on 2026-12-23 and 2026-12-24.
 
-Rules marked **[D]** are smaller defaults I chose because neither the spec, the cards nor your answers settle them. The ones most worth testing are listed in [section 12](#12-defaults-to-confirm-while-playtesting).
+Rules marked **[D]** are smaller defaults I chose because neither the spec nor the cards settle them. You have since confirmed or changed the ones that matter most: see [section 12](#12-answers-to-the-review-questions).
 
 ## 1. Decisions
 
@@ -16,7 +16,7 @@ Rules marked **[D]** are smaller defaults I chose because neither the spec, the 
 | Black defence | Reduces damage of any type, and stacks with a typed reduction on the same card |
 | Double resource cards | The whole card taps and an unused half is wasted. It counts as 2 tapped |
 | Empty deck | Reshuffle the discard pile |
-| Instants | The game pauses (15 s) only when a player has an instant they can play and afford |
+| Instants | The game pauses (10 s) only when a player has an instant they can play and afford |
 | Decks | Exactly 40 cards, max 3 copies of each card, basic resources unlimited |
 | Accounts | Username + password |
 | Rewards | Coins, spent on packs or specific cards |
@@ -291,7 +291,7 @@ From the cards and your answers, with my defaults marked **[D]**:
 | Swallow | Can't target a king |
 | Infect | "Successful" means at least 1 damage got through. A king takes the damage but isn't infected **[D]** |
 | Tangle (Tree), Blind | The side effect doesn't affect kings **[D]** |
-| Steal Enchantment | Range 1, from any creature. The card goes into the thief's hand and returns to its original owner's discard pile when used up **[D]** |
+| Steal Enchantment | Any creature on the board. The card goes into the thief's hand and returns to its original owner's discard pile when used up |
 | Spy Bush | Attacks from distance 2 or more can't target it **[D]** |
 | Raise | The Phoenix returns to the same space, tapped or untapped as it was, keeping its enchantments. It can happen repeatedly if paid for **[D]** |
 | Leech's Drain | Heals 3 even if the damage is blocked **[D]** |
@@ -403,7 +403,7 @@ MAIN ──attack──► RESPONSE ──both pass──► RESOLVE ──► M
 MAIN ──both have drawn──► END OF ROUND ──► MAIN (new round) or GAME OVER
 ```
 
-The defender is asked first, then the attacker, until both pass in a row. The engine skips a player who has no affordable instant that would change the result. It doesn't know about time: the server submits a "pass" when the 15 seconds run out.
+The defender is asked first, then the attacker, until both pass in a row. The engine skips a player who has no affordable instant that would change the result. It doesn't know about time: the server submits a "pass" when the 10 seconds run out.
 
 ### 5.4 Events
 
@@ -432,9 +432,9 @@ Coin changes and the cards they buy are written in one transaction. `ledger` is 
 | `POST /api/register`, `/login`, `/logout` | Accounts |
 | `GET /api/me` | Coins, collection and decks. Every change below answers with the same data |
 | `GET /api/invite` | Whether signing up needs an invite code |
-| `POST /api/decks`, `PUT/DELETE /api/decks/:id` | Decks; the server checks legality and ownership |
+| `POST /api/decks`, `PUT/DELETE /api/decks/:id` | Decks, which may be unfinished. Legality and ownership are checked when a match starts |
 | `POST /api/starter` | Choose a starter deck, once |
-| `POST /api/shop/pack`, `/api/shop/card` | Purchases |
+| `POST /api/shop/pack`, `/api/shop/card`, `/api/shop/sell` | Buying packs and cards, and selling cards |
 
 ### 6.3 WebSocket messages
 
@@ -454,9 +454,9 @@ The server always sends the whole current situation, not just the difference, so
 - Matches with people start from a 5-character room code or link, or from a challenge in the online list.
 - The online list shows signed-in players as available or in a match. A player can hide from it. **[D]**
 - A challenge expires after 60 seconds, and a player can have one outgoing challenge at a time. Accepting asks for a deck, then opens a normal room. **[D]**
-- Turn clock: 2 minutes, then the server draws for that player. **[D]**
+- Turn clock: 1 minute, then the server draws for that player.
 - After 4 choices in a row made by the clock, that player loses. **[D]**
-- Raising a creature or choosing a Salvage card has 30 seconds. **[D]**
+- Raising a creature or choosing a Salvage card has 20 seconds.
 - There is no clock against the computer, and that match waits until the player comes back. **[D]**
 - A room stays open for 3 minutes while its host is disconnected. **[D]**
 - If both players stay away, the match ends without a winner. **[D]**
@@ -492,7 +492,7 @@ WebSockets work through the tunnel, and the client uses the same address for bot
 | Home | Play AI, create or join a game, online players with a Challenge button, decks, collection, shop, coins |
 | Starter choice | Four starter decks |
 | Collection | Card grid with filters for type, kind, cost and owned; click to enlarge |
-| Deck editor | Collection on one side, deck on the other; running count to 40, resource balance, live legality messages |
+| Deck editor | Collection on one side, deck on the other; running count to 40, resource balance, live legality messages. Unfinished decks can be saved, and are marked |
 | Shop | Packs with an opening animation; single cards |
 | Match | See below |
 | Results | Winner, coins, rematch |
@@ -552,7 +552,7 @@ The AI uses `legalActions` and receives the same restricted view as a human, so 
 - It draws when no action beats the value of the extra cards. This matters because tapping more means drawing fewer.
 - It uses a shield when that saves a creature or a significant share of king HP.
 - Measured over simulated games with starter decks: Normal beat Easy in 60 of 60, and Hard beat Normal in 57 of 60. Repeat with `npm run simulate -- hard normal 60`.
-- It plays with a random starter deck. **[D]**
+- Easy and Normal play with a random starter deck. Hard picks one of the decks in `HARD_DECKS` (`shared/src/decks.ts`): fire, water, food, electric, fire + water, fire + food or water + electric. They win 75% of 1,000 games against the starters when Normal plays both sides (`npm run simulate -- normal normal 1000 hard`), and 76% of 336 when Hard does. The other pairs are left out: fire + electric reached 64%, and food + electric and water + food did no better than 59% in the search that found the decks.
 - Its search has a time limit and runs in a worker thread, so it can't stall other matches. A short delay makes its turns readable.
 
 ## 9. Collection and rewards
@@ -573,6 +573,7 @@ You approved these coin and pack values as a starting point. The rarity and dupl
 - Specific cards: common 40, uncommon 100, rare 250.
 - Rarity starts from cost: 0-1 pips common, 2 uncommon, 3+ rare. Special resources are uncommon.
 - Extra copies beyond 3 become coins at a quarter of the card price.
+- Players can sell cards for that price too. After the sale, at least one of their saved decks must still be complete. Other decks that lose a card stay saved as unfinished, and the player is warned first. The rule goes by saved decks, because 40 free basic resources would also be a legal deck.
 - Basic resources are free and unlimited.
 
 **Starter decks** (40 cards each)
@@ -615,7 +616,7 @@ Rooms by code, WebSocket messages, hidden information, timers, reconnecting.
 
 ### Step 7: Accounts, collection, decks and online list (done)
 Database, login, starter choice, collection, deck editor, online players and challenges.
-**Done when** two signed-in players can start a match by challenge, a new user can register, choose a starter, build a legal deck and play with it, and illegal decks are refused by the server.
+**Done when** two signed-in players can start a match by challenge, a new user can register, choose a starter, build a legal deck and play with it, and the server refuses to start a match with an illegal deck.
 
 ### Step 8: AI (done)
 Easy and Normal first, then Hard.
@@ -642,44 +643,36 @@ Tunnel script, rate limits, backups, hosting notes. Run AI-vs-AI games to find c
 | **First to draw** also goes first next round and draws more when idle, which may reward passivity | Not seen in simulations: whoever is more often first to draw wins only about 3 in 10 games, and having the first turn makes no difference |
 | **Pausing only when you hold an instant** reveals that you have one | Accepted. A setting can switch to always pausing |
 
-## 12. Defaults to confirm while playtesting
+## 12. Answers to the review questions
 
-All earlier questions are answered and included above. These remaining defaults affect play the most. None blocks any step; try them by playing on one screen (`/local`).
+All questions are answered (2026-12-24). None are open.
 
-| Default | Section |
+| Question | Answer |
 |---|---|
-| The tapped count is fixed when you draw, so resources used later for shields don't reduce your draw | 2.3 |
-| Black reductions apply once per attack, not once per damage type | 2.5 |
-| Shields can protect the king | 2.5 |
-| Instants can't respond to Napalm burn or Infect damage | 2.7 |
-| Bomb and Explode also hit your own king if it is in range | 3.6 |
-| Steal Enchantment has range 1 | 3.6 |
-| Phoenix can be raised any number of times | 3.6 |
-| Misses still cost the attacker everything, including its own HP or life | 3.6 |
-| Napalm burns kings at the end of the round | 3.6 |
-| A 2-minute turn clock and 3 minutes to reconnect | 6.4 |
-
-## 13. Questions to review
-
-I chose a default for each of these so that work could continue. Change any you disagree with; most are one setting.
-
-| # | Question | Default I chose | Where |
-|---|---|---|---|
-| 1 | Can people play online without an account? | No. Playing on one screen needs no account | 6.1 |
-| 2 | What if someone forgets their password? There is no email address to recover it | It can't be recovered; the sign-up form says so | 6.5 |
-| 3 | Should half-finished decks be saved? | No, only legal decks can be saved | 6.2 |
-| 4 | How long may each choice take? | 2 minutes a turn, 15 seconds to answer an attack, 30 seconds for Raise and Salvage. Four in a row made by the clock loses the match | `server/src/settings.ts` |
-| 5 | What happens to a match that both players leave? | After 3 minutes it ends without a winner | 6.4 |
-| 6 | Do both players have to agree to a rematch? | Yes, with the same decks | 6.4 |
-| 7 | Can signing up be limited to people you invite? | It is open. Start the server with `INVITE_CODE=something` to require a code | 6.5 |
-| 8 | Which deck should the computer play with? | A random starter deck, at every level | 8 |
-| 9 | Should Easy be stronger? Normal never lost to it in 60 games | Left as it is, so that beginners can win | 8 |
-| 10 | Should new players start with some coins? | No, they start with 0 and the starter deck | 9 |
-| 11 | Should early concessions pay the winner? | No. Before round 3 neither player is paid | 9 |
-| 12 | Can cards be sold back? | No, only extra copies from packs turn into coins | 9 |
-| 13 | Should resource cards show your drawings too? | No, they keep the symbols: each type has its own shape, which helps colour-blind players, and there is no photo of Electric x2 | 7.1 |
-| 14 | Lightning is spelled "Lighting" on the card. Was that meant? | I used "Lightning" | 3.2 |
-| 15 | Do you want better scans of the drawings? | I used the photos. They are a little soft when a card is enlarged | 7.1 |
-| 16 | Should fire be weakened, or food strengthened? In simulated games the fire starter wins 60% and electric 42%. Flash Bomb, Lava Lump and Flaming Sword do best, and the food cards worst (`balance_report.md`) | Nothing changed. The computer may simply play food badly, so try it with people first | 3 |
-| 17 | Should the game run all the time, at a fixed address? | No, you start it and the tunnel when you want to play. `HOSTING.md` explains a fixed address | 6.6 |
-| 18 | On a phone, should tapping a card you can't use open it? | Yes, because fingers can't point at a card to read it. Cards you can use have a Read button | 7 |
+| Draw count | Fixed when you draw. Resources used later for shields don't change it |
+| Black reductions | Once per attack |
+| Shields on the king | Allowed |
+| Instants against Napalm burn or Infect | Not possible |
+| Bomb and Explode | Also hit your own king in range |
+| Steal Enchantment | **Changed:** reaches the whole board, not just range 1 |
+| Phoenix | Can be raised any number of times |
+| Misses | Still cost the attacker everything |
+| Napalm on kings | Burns at the end of the round |
+| Balance of fire and food | No change for now; try it with people first |
+| Time limits | **Changed:** 1 minute a turn, 10 seconds to answer an attack, 20 seconds for Raise and Salvage. Four in a row made by the clock still lose the match |
+| Time to reconnect | 3 minutes. A match both players leave ends then without a winner |
+| Easy computer | Stays as it is |
+| The computer's deck | **Changed:** Hard plays decks built for it, of one and two types. Easy and Normal play a random starter |
+| Coins for new players | None |
+| Giving up before round 3 | Pays nobody |
+| Selling cards | **Changed:** allowed, for a quarter of the price, if a complete deck is left. Decks that lose a card stay saved as unfinished, after a warning |
+| Unfinished decks | **Changed:** can be saved, but not played |
+| Online play without an account | Not possible |
+| Forgotten passwords | **Changed:** whoever runs the server sets a new one with `npm run reset-password` |
+| Signing up | Open to anyone, unless `INVITE_CODE` is set |
+| Always running at a fixed address | No, only when you want to play |
+| Rematch | Both agree, with the same decks |
+| Tapping a card you can't use on a phone | Opens it |
+| "Lighting" on the card | Lightning |
+| Resource cards | Keep the symbols |
+| Better scans of the drawings | Not needed |

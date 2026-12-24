@@ -1,6 +1,7 @@
 import { request as httpRequest } from "node:http";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { STARTER_DECKS } from "@last-liege/shared";
+import { hashPassword } from "../src/auth.ts";
 import { request, startServer, TestPlayer, type TestServer } from "./helpers.ts";
 
 let server: TestServer;
@@ -71,8 +72,8 @@ test("decks are checked against the rules and the collection", async () => {
   const save = (cards: unknown, name = "Mine") => post("/api/decks", { name, cards }, ida.cookie);
   const legal = [...STARTER_DECKS.fire].map((id) => (id === "boost" ? "fire" : id));
   expect((await save(legal)).body.decks).toHaveLength(2);
-  expect((await save(legal.slice(1))).body.error).toContain("this one has 39");
-  expect((await save([...legal.slice(0, 39), "phoenix"])).body.error).toContain("you own 0");
+  expect((await save([...legal, "fire"])).body.error).toContain("this one has 41");
+  expect((await save([...legal.slice(0, 36), ...Array<string>(4).fill("phoenix")])).body.error).toContain("the limit is 3");
   expect((await save([...legal.slice(0, 39), "dragon"])).body.error).toContain("Unknown card");
   expect((await save("fire")).status).toBe(400);
   expect((await save(legal, " ")).status).toBe(400);
@@ -85,6 +86,23 @@ test("decks are checked against the rules and the collection", async () => {
   expect(await jan.refusal({ type: "createRoom", deck: ida.deck })).toBe("Choose a deck first");
   expect((await request(server.url, "PUT", path, { name: "Renamed", cards: legal }, ida.cookie)).body.decks![0]).toMatchObject({ name: "Renamed" });
   expect((await request(server.url, "DELETE", path, undefined, ida.cookie)).body.decks).toHaveLength(1);
+});
+
+test("unfinished decks can be saved, but not played", async () => {
+  const oda = await TestPlayer.join(server.url, "Oda", "fire");
+  const save = async (cards: string[]) => (await post("/api/decks", { name: "Draft", cards }, oda.cookie)).body.decks!.at(-1)!.id;
+  const short = await save(["fire", "candle"]);
+  expect(await oda.refusal({ type: "createRoom", deck: short })).toContain("this one has 2");
+  const missing = await save([...STARTER_DECKS.fire.slice(0, 39), "phoenix"]);
+  expect(await oda.refusal({ type: "playBot", deck: missing, level: "easy" })).toContain("you own 0");
+});
+
+test("a new password replaces the old one and signs the player out", async () => {
+  const { cookie, body } = await post("/api/register", { username: "Pia", password });
+  server.store.setPassword(body.id!, await hashPassword("another horse"));
+  expect((await request(server.url, "GET", "/api/me", undefined, cookie)).status).toBe(401);
+  expect((await post("/api/login", { username: "Pia", password })).status).toBe(401);
+  expect((await post("/api/login", { username: "Pia", password: "another horse" })).status).toBe(200);
 });
 
 test("too many wrong passwords block the name for a while, without counting good ones", async () => {

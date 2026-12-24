@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/main.ts",
     "start": "tsx src/main.ts",
+    "reset-password": "tsx src/reset-password.ts",
     "lan": "HOST=0.0.0.0 tsx src/main.ts"
   },
   "dependencies": {

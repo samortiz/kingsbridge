@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import express, { type NextFunction, type Request, type Response, type Router } from "express";
 import { DECK_SIZE, isStarterName, type Me } from "@last-liege/shared";
 import {
-  checkPassword, clientAddress, COOKIE, hashPassword, hashToken, isHttps, isSameOrigin, newToken, RateLimit, sessionToken,
+  checkPassword, clientAddress, COOKIE, hashPassword, hashToken, isHttps, isSameOrigin, MAX_PASSWORD, MIN_PASSWORD, newToken, RateLimit, sessionToken,
 } from "./auth.ts";
 import type { Settings } from "./settings.ts";
 import { Refused, type Store, type User } from "./store.ts";
@@ -12,7 +12,6 @@ export interface ApiOptions {
   onLogout?: (tokenHash: string) => void;
 }
 
-const MAX_PASSWORD = 200;
 
 /** Accounts, decks and cards. Matches go over the WebSocket. */
 export function createApi(store: Store, settings: Settings, options: ApiOptions = {}): Router {
@@ -45,7 +44,7 @@ export function createApi(store: Store, settings: Settings, options: ApiOptions 
   api.post("/register", async (req, res) => {
     const { username, password } = credentials(req);
     if (!/^[A-Za-z0-9_-]{3,20}$/.test(username)) throw new Refused("Names have 3 to 20 letters, digits, - or _");
-    if (password.length < 8) throw new Refused("Passwords need at least 8 characters");
+    if (password.length < MIN_PASSWORD) throw new Refused(`Passwords need at least ${MIN_PASSWORD} characters`);
     if (settings.inviteCode && fieldsOf(req).invite !== settings.inviteCode) throw new Refused("That invite code isn't right", 403);
     if (!registrations.allows(clientAddress(req))) throw new Refused("Too many new accounts. Try again later", 429);
     const user = store.createUser(username, await hashPassword(password));
@@ -113,6 +112,11 @@ export function createApi(store: Store, settings: Settings, options: ApiOptions 
     const { card } = fieldsOf(req);
     if (typeof card !== "string") throw new Refused("Choose a card");
     store.buyCard(user.id, card);
+  }));
+  api.post("/shop/sell", signedIn((user, req) => {
+    const { card } = fieldsOf(req);
+    if (typeof card !== "string") throw new Refused("Choose a card");
+    store.sellCard(user.id, card);
   }));
 
   return api;

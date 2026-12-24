@@ -1,7 +1,7 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import {
-  CARD_PRICES, CARDS, countOwnable, DECK_NAME_LENGTH, findDeckProblemsFor, MAX_COPIES, MAX_DECKS, openPack, PACK_PRICE, rarityOf, rewardFor,
-  STARTER_DECKS, type Action, type BotLevel, type Deck, type EndReason, type Me, type OpenedCard, type PlayerId, type StarterName,
+  CARD_PRICES, CARDS, checkSale, countOwnable, DECK_NAME_LENGTH, findDeckProblemsFor, findDraftProblems, MAX_COPIES, MAX_DECKS, openPack, PACK_PRICE, rarityOf, rewardFor,
+  sellPrice, STARTER_DECKS, type Action, type BotLevel, type Deck, type EndReason, type Me, type OpenedCard, type PlayerId, type StarterName,
 } from "@last-liege/shared";
 import { transaction } from "./db.ts";
 
@@ -69,6 +69,14 @@ export class Store {
     return this.#get("SELECT id, username AS name, password_hash AS passwordHash FROM users WHERE username = ?", username);
   }
 
+  /** Also signs the player out everywhere. */
+  setPassword(user: number, passwordHash: string): void {
+    transaction(this.db, () => {
+      this.#run("UPDATE users SET password_hash = ? WHERE id = ?", passwordHash, user);
+      this.#run("DELETE FROM sessions WHERE user_id = ?", user);
+    });
+  }
+
   addSession(tokenHash: string, user: number, expiresAt: number): void {
     this.#run("DELETE FROM sessions WHERE expires_at < ?", Date.now());
     this.#run("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)", tokenHash, user, expiresAt);
@@ -123,11 +131,11 @@ export class Store {
     });
   }
 
-  /** Saves a new deck, or changes one. Refuses decks that couldn't be played. */
+  /** Saves a new deck, or changes one. It may be unfinished; `playableDeck` decides whether it can be used. */
   saveDeck(user: number, id: number | null, name: string, cards: readonly string[]): void {
     const trimmed = name.trim();
     if (!trimmed || trimmed.length > DECK_NAME_LENGTH) throw new Refused(`Deck names have 1 to ${DECK_NAME_LENGTH} letters`);
-    const problems = findDeckProblemsFor(cards, this.#collection(user));
+    const problems = findDraftProblems(cards);
     if (problems.length > 0) throw new Refused(problems.join(". "));
     const text = JSON.stringify(cards);
     if (id === null) {
@@ -231,6 +239,23 @@ export class Store {
       if ((this.#collection(user)[cardId] ?? 0) >= MAX_COPIES) throw new Refused(`You already have ${MAX_COPIES} of that card`, 409);
       this.#charge(user, CARD_PRICES[rarity], `card ${cardId}`);
       this.addCards(user, { [cardId]: 1 });
+    });
+  }
+
+  sellCard(user: number, cardId: string): void {
+    const card = CARDS.find(({ id }) => id === cardId);
+    const rarity = card && rarityOf(card);
+    if (!rarity) throw new Refused("That card can't be sold");
+    transaction(this.db, () => {
+      const collection = this.#collection(user);
+      const count = collection[cardId] ?? 0;
+      if (count === 0) throw new Refused("You don't have that card", 409);
+      if (!checkSale(cardId, collection, this.#decks(user)).allowed) {
+        throw new Refused("Selling that would leave you without a complete deck", 409);
+      }
+      if (count === 1) this.#run("DELETE FROM collection WHERE user_id = ? AND card_id = ?", user, cardId);
+      else this.#run("UPDATE collection SET count = count - 1 WHERE user_id = ? AND card_id = ?", user, cardId);
+      this.#pay(user, sellPrice(rarity), `sold ${cardId}`);
     });
   }
 

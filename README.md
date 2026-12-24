@@ -13,6 +13,7 @@ Needs Node 22.13 or newer.
 | `npm run tunnel` | Share a running game over the internet (needs `cloudflared`) |
 | `npm run test:browser` | Plays matches in Chrome, through the real screen |
 | `SAFARI=1 npm run test:browser` | The same in the engine of iPhones and iPads. Install it first: `npx playwright install --with-deps webkit` |
+| `npm run reset-password -- Name` | Sets a new password for a player who forgot theirs |
 | `npm run simulate -- hard normal 60` | Plays the computer against itself |
 | `npm run balance` | Looks for cards that are too strong or weak, and writes [balance_report.md](balance_report.md) |
 | `npm run check` | Type check, lint, tests and build |

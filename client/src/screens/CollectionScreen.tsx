@@ -1,7 +1,32 @@
 import { useState } from "preact/hooks";
-import { CARDS, isBasic, type Card, type Me } from "@last-liege/shared";
+import { CARDS, checkSale, isBasic, rarityOf, sellPrice, type Card, type Me } from "@last-liege/shared";
+import { ActionButton } from "../components/ActionButton.tsx";
 import { CardBrowser } from "../components/CardBrowser.tsx";
 import { CardDialog } from "../components/CardDialog.tsx";
+import { change } from "../net.ts";
+
+function Sell({ me, card }: { me: Me; card: Card }) {
+  const rarity = rarityOf(card);
+  const owned = me.collection[card.id] ?? 0;
+  if (!rarity || owned === 0) return null;
+  const { allowed, broken } = checkSale(card.id, me.collection, me.decks);
+  const price = sellPrice(rarity);
+  const names = broken.map(({ name }) => name).join(", ");
+  return (
+    <>
+      <ActionButton
+        disabled={!allowed}
+        onClick={async () => {
+          const warning = names && ` These decks will be unfinished without it: ${names}.`;
+          if (confirm(`Sell one ${card.name} for ${price} coins?${warning}`)) await change("POST", "/shop/sell", { card: card.id });
+        }}
+      >
+        Sell one for {price} coins
+      </ActionButton>
+      <span>{allowed ? `${owned} owned` : "You must keep one complete deck"}</span>
+    </>
+  );
+}
 
 export function CollectionScreen({ me }: { me: Me }) {
   const [open, setOpen] = useState<Card | null>(null);
@@ -12,7 +37,7 @@ export function CollectionScreen({ me }: { me: Me }) {
       <h1>Your cards</h1>
       <p>You have {found} of {kinds.length} different cards. Basic resources are free, as many as you like.</p>
       <CardBrowser collection={me.collection} onPick={setOpen} caption={(_, owned) => (owned === Infinity ? "Unlimited" : `${owned} owned`)} />
-      {open && <CardDialog card={open} onClose={() => setOpen(null)} />}
+      {open && <CardDialog card={open} onClose={() => setOpen(null)}><Sell me={me} card={open} /></CardDialog>}
     </main>
   );
 }

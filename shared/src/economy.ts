@@ -44,8 +44,9 @@ export const PACK_SLOTS: readonly Partial<Record<Rarity, number>>[] = [
   { uncommon: 0.75, rare: 0.25 },
 ];
 export const CARD_PRICES: Record<Rarity, number> = { common: 40, uncommon: 100, rare: 250 };
-/** What an extra copy beyond the deck limit is worth, as a share of the card's price. */
-export const DUPLICATE_SHARE = 0.25;
+/** What a sold card, or an extra copy beyond the deck limit, is worth as a share of the card's price. At half, packs would pay for themselves. */
+export const SELL_SHARE = 0.25;
+export const sellPrice = (rarity: Rarity): number => Math.floor(CARD_PRICES[rarity] * SELL_SHARE);
 
 export const isBasic = (card: Card): boolean => card.kind === "resource" && card.basic;
 
@@ -80,6 +81,15 @@ export function findDeckProblemsFor(deck: readonly string[], collection: Collect
   return problems;
 }
 
+/** What selling one copy of a card does to a player's decks. */
+export function checkSale<D extends { cards: readonly string[] }>(cardId: string, collection: Collection, decks: readonly D[]): { allowed: boolean; broken: D[] } {
+  const after = { ...collection, [cardId]: (collection[cardId] ?? 0) - 1 };
+  const playable = decks.filter(({ cards }) => findDeckProblemsFor(cards, collection).length === 0);
+  const broken = playable.filter(({ cards }) => findDeckProblemsFor(cards, after).length > 0);
+  // Someone must always have a deck to play with.
+  return { allowed: broken.length < playable.length, broken };
+}
+
 export interface OpenedCard {
   cardId: string;
   /** Coins given instead, when the player already had the most a deck can hold. */
@@ -96,7 +106,7 @@ export function openPack(collection: Collection, random: () => number): OpenedCa
     const cards = CARDS.filter((card) => rarityOf(card) === rarity);
     const { id } = cards[Math.floor(random() * cards.length)]!;
     const count = owned[id] ?? 0;
-    if (count >= MAX_COPIES) return { cardId: id, coins: Math.floor(CARD_PRICES[rarity] * DUPLICATE_SHARE) };
+    if (count >= MAX_COPIES) return { cardId: id, coins: sellPrice(rarity) };
     owned[id] = count + 1;
     return { cardId: id, coins: 0 };
   });

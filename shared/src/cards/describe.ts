@@ -25,7 +25,7 @@ function targetText(target: Target): string | null {
       return `For ${whom}, ${target.range === "anywhere" ? "anywhere on the board" : `within ${target.range}`}`;
     }
     case "enchanted":
-      return `From any creature within ${target.range}`;
+      return `From any creature ${target.range === "anywhere" ? "on the board" : `within ${target.range}`}`;
     case "self":
     case "space":
       return null;

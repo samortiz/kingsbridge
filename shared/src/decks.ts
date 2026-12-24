@@ -6,8 +6,17 @@ export const MAX_COPIES = 3;
 
 /** Why a list of card ids isn't a legal deck. Empty when it is. */
 export function findDeckProblems(deck: readonly string[]): string[] {
+  const problems = findDraftProblems(deck);
+  if (deck.length < DECK_SIZE) problems.unshift(sizeProblem(deck));
+  return problems;
+}
+
+const sizeProblem = (deck: readonly string[]) => `A deck needs ${DECK_SIZE} cards; this one has ${deck.length}`;
+
+/** Why a list of card ids can't even be kept as an unfinished deck: things that adding cards won't solve. */
+export function findDraftProblems(deck: readonly string[]): string[] {
   const problems: string[] = [];
-  if (deck.length !== DECK_SIZE) problems.push(`A deck needs ${DECK_SIZE} cards; this one has ${deck.length}`);
+  if (deck.length > DECK_SIZE) problems.push(sizeProblem(deck));
   const counts = new Map<string, number>();
   for (const id of deck) counts.set(id, (counts.get(id) ?? 0) + 1);
   for (const [id, count] of counts) {
@@ -45,6 +54,38 @@ export const STARTER_DECKS = {
     "electric": 14, "electric-x2": 2, "no-type": 2,
     "spark": 3, "electric-eel": 3, "twinkle": 2, "live-wire": 2, "light-bulb": 2, "grunt": 2,
     "zap": 2, "energy-shield": 2, "resistance-skin": 1, "dry": 1, "untap": 1, "boost": 1,
+  }),
+} as const satisfies Record<string, readonly string[]>;
+
+/** What the computer plays with on Hard. Found by playing many decks against the starters; `server/test/computer.test.ts` checks them. */
+export const HARD_DECKS = {
+  fire: deck({
+    "fire": 15, "fire-x2": 3,
+    "fire-ball": 3, "candle": 3, "lava-lump": 3, "fire-worm": 3, "flash-bomb": 2, "worker": 2, "flaming-sword": 2, "fire-shield": 2, "rock-skin": 2,
+  }),
+  water: deck({
+    "water": 15, "water-x2": 3,
+    "dace": 3, "trout": 3, "mackerel": 2, "barracuda": 2, "soldier": 2, "fencer": 3, "splash": 3, "water-shield": 2, "fizz-blizz": 1, "block": 1,
+  }),
+  food: deck({
+    "food": 13, "food-x2": 3,
+    "furry": 2, "fox": 3, "spy-bush": 2, "blob": 2, "tree": 2, "grunt": 2, "soldier": 3, "fencer": 3, "rot": 3, "untap": 2,
+  }),
+  electric: deck({
+    "electric": 14, "electric-x2": 3,
+    "electric-eel": 3, "live-wire": 2, "grunt": 3, "soldier": 3, "fencer": 3, "wizard-thief": 2, "zap": 3, "energy-shield": 2, "dry": 1, "block": 1,
+  }),
+  fireWater: deck({
+    "fire": 6, "water": 8, "fire-x2": 3, "water-x2": 3,
+    "phoenix": 2, "trout": 3, "mackerel": 1, "grunt": 2, "soldier": 2, "fencer": 3, "fire-shield": 3, "water-shield": 1, "rock-skin": 1, "restore": 2,
+  }),
+  fireFood: deck({
+    "fire": 6, "food": 6, "fire-x2": 3, "food-x2": 2,
+    "fire-ball": 2, "candle": 2, "lava-lump": 2, "fox": 3, "leech": 2, "tree": 2, "soldier": 3, "fencer": 2, "flaming-sword": 3, "rot": 1, "shield": 1,
+  }),
+  waterElectric: deck({
+    "water": 6, "electric": 7, "water-x2": 2, "electric-x2": 2,
+    "electric-eel": 3, "trout": 2, "flare-squid": 2, "grunt": 3, "soldier": 3, "fencer": 3, "splash": 2, "zap": 2, "shock": 2, "rock-skin": 1,
   }),
 } as const satisfies Record<string, readonly string[]>;
 

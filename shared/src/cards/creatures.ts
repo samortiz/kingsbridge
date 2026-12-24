@@ -193,7 +193,7 @@ const NO_TYPE = [
   creature("wizard-thief", "Wizard Thief", "***", 7, [
     attack("Magic Missile", "*", "2U", anywhere(false)),
     ability("Steal Enchantment", "**", {
-      target: { who: "enchanted", range: 1 },
+      target: { who: "enchanted", range: "anywhere" },
       effects: [{ op: "stealEnchantment" }],
     }),
     attack("Strike", "**", "4U"),

@@ -4,6 +4,8 @@ import { promisify } from "node:util";
 
 const derive = promisify<string, Buffer, number, Buffer>(scrypt);
 const KEY_LENGTH = 32;
+export const MIN_PASSWORD = 8;
+export const MAX_PASSWORD = 200;
 
 /** "salt.hash", both in base64url. */
 export async function hashPassword(password: string): Promise<string> {
