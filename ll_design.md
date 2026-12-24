@@ -418,7 +418,8 @@ Each action returns ordered events (`cardPlayed`, `attackDeclared`, `damageDealt
 | `sessions` | token_hash, user_id, expires_at |
 | `collection` | user_id, card_id, count |
 | `decks` | id, user_id, name, cards (JSON), updated_at |
-| `matches` | id, player_a, player_b (null for AI), winner, seed, actions (JSON), ended_at |
+| `matches` | id, player_a, player_b (null for AI), setup (JSON: seats, decks and seed), started_at, ended_at, winner, reason |
+| `match_actions` | match_id, n, player, action (JSON) |
 | `ledger` | id, user_id, change, reason, match_id |
 
 Coin changes and the cards they buy are written in one transaction. `ledger` is unique on user + match, so a match can't pay twice.
@@ -428,8 +429,9 @@ Coin changes and the cards they buy are written in one transaction. `ledger` is 
 | Route | Purpose |
 |---|---|
 | `POST /api/register`, `/login`, `/logout` | Accounts |
-| `GET /api/me` | Coins and collection |
-| `GET/POST/PUT/DELETE /api/decks` | Decks; the server checks legality and ownership |
+| `GET /api/me` | Coins, collection and decks. Every change below answers with the same data |
+| `GET /api/invite` | Whether signing up needs an invite code |
+| `POST /api/decks`, `PUT/DELETE /api/decks/:id` | Decks; the server checks legality and ownership |
 | `POST /api/starter` | Choose a starter deck, once |
 | `POST /api/shop/pack`, `/api/shop/card` | Purchases |
 
@@ -437,13 +439,14 @@ Coin changes and the cards they buy are written in one transaction. `ledger` is 
 
 | Client to server | Server to client |
 |---|---|
-| `createRoom`, `joinRoom {code, deckId}` | `roomState` |
-| `playAi {deckId, level}` | `gameState {view, legalActions, version}` |
-| `action {version, action}` | `events {events, view, legalActions, version}` |
-| `challenge {userId, deckId}`, `answerChallenge` | `onlineList`, `challengeReceived`, `challengeClosed` |
-| `concede` | `responseWindow {deadline}`, `gameOver {result, reward}`, `error` |
+| `createRoom {deck}`, `joinRoom {code, deck}`, `leaveRoom` | `lobby {online, incoming, outgoing, room}` |
+| `challenge {player, deck}`, `cancelChallenge`, `answerChallenge {player, deck or null}` | (the same `lobby` message) |
+| `playBot {deck, level}` | `match {view, legal, version, events, log, clock, opponentAway, result}` |
+| `action {match, version, action}` | (the same `match` message) |
+| `rematch`, `leaveMatch` | `noMatch` |
+| `hide {hidden}` | `me` (coins or cards changed), `error` |
 
-`version` rejects actions based on an outdated state, such as a double click.
+The server always sends the whole current situation, not just the difference, so a browser that missed something is right again after the next message. The formats are in `shared/src/protocol.ts`. `version` rejects actions based on an outdated state, such as a double click.
 
 ### 6.4 Match rooms
 
@@ -451,6 +454,11 @@ Coin changes and the cards they buy are written in one transaction. `ledger` is 
 - The online list shows signed-in players as available or in a match. A player can hide from it. **[D]**
 - A challenge expires after 60 seconds, and a player can have one outgoing challenge at a time. Accepting asks for a deck, then opens a normal room. **[D]**
 - Turn clock: 2 minutes, then the server draws for that player. **[D]**
+- After 4 choices in a row made by the clock, that player loses. **[D]**
+- Raising a creature or choosing a Salvage card has 30 seconds. **[D]**
+- There is no clock against the computer, and that match waits until the player comes back. **[D]**
+- A room stays open for 3 minutes while its host is disconnected. **[D]**
+- If both players stay away, the match ends without a winner. **[D]**
 - A disconnected player has 3 minutes to return and gets the full current view. After that they forfeit. **[D]**
 - Active matches are saved as seed + actions, so they survive a server restart.
 
@@ -589,11 +597,11 @@ Response windows, instants, enchantments, statuses, effects, special creatures.
 Match screen with both players on one browser, simple card frames.
 **Done when** you can play a whole game with a friend at one computer. **Best moment to try the rules and the section 12 defaults, before building more.**
 
-### Step 6: Online play
+### Step 6: Online play (done)
 Rooms by code, WebSocket messages, hidden information, timers, reconnecting.
 **Done when** two browsers can finish a game, a refresh restores it, and a test confirms that no hidden card is ever sent.
 
-### Step 7: Accounts, collection, decks and online list
+### Step 7: Accounts, collection, decks and online list (done)
 Database, login, starter choice, collection, deck editor, online players and challenges.
 **Done when** two signed-in players can start a match by challenge, a new user can register, choose a starter, build a legal deck and play with it, and illegal decks are refused by the server.
 
@@ -638,3 +646,17 @@ All earlier questions are answered and included above. These remaining defaults 
 | Misses still cost the attacker everything, including its own HP or life | 3.6 |
 | Napalm burns kings at the end of the round | 3.6 |
 | A 2-minute turn clock and 3 minutes to reconnect | 6.4 |
+
+## 13. Questions to review
+
+I chose a default for each of these so that work could continue. Change any you disagree with; most are one setting.
+
+| # | Question | Default I chose | Where |
+|---|---|---|---|
+| 1 | Can people play online without an account? | No. Playing on one screen needs no account | 6.1 |
+| 2 | What if someone forgets their password? There is no email address to recover it | It can't be recovered; the sign-up form says so | 6.5 |
+| 3 | Should half-finished decks be saved? | No, only legal decks can be saved | 6.2 |
+| 4 | How long may each choice take? | 2 minutes a turn, 15 seconds to answer an attack, 30 seconds for Raise and Salvage. Four in a row made by the clock loses the match | `server/src/settings.ts` |
+| 5 | What happens to a match that both players leave? | After 3 minutes it ends without a winner | 6.4 |
+| 6 | Do both players have to agree to a rematch? | Yes, with the same decks | 6.4 |
+| 7 | Can signing up be limited to people you invite? | It is open. Start the server with `INVITE_CODE=something` to require a code | 6.5 |

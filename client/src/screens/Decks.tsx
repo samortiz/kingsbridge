@@ -1,0 +1,125 @@
+import { useState } from "preact/hooks";
+import {
+  DECK_NAME_LENGTH, DECK_SIZE, findDeckProblemsFor, getCard, isBasic, MAX_COPIES, RESOURCE_TYPES, type Card, type Me,
+} from "@last-liege/shared";
+import { ActionButton } from "../components/ActionButton.tsx";
+import { CardBrowser } from "../components/CardBrowser.tsx";
+import { PipIcon } from "../components/Symbols.tsx";
+import { change } from "../net.ts";
+
+interface Draft {
+  /** Null for a deck that isn't saved yet. */
+  id: number | null;
+  name: string;
+  cards: string[];
+}
+
+const KIND_ORDER = ["resource", "creature", "instant", "enchantment", "effect"];
+
+export function Decks({ me }: { me: Me }) {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  if (draft) return <DeckEditor me={me} start={draft} onClose={() => setDraft(null)} />;
+  return (
+    <main class="page">
+      <h1>Your decks</h1>
+      <ul class="decks">
+        {me.decks.map((deck) => (
+          <li key={deck.id} class="panel">
+            <h2>{deck.name}</h2>
+            <Balance cards={deck.cards} />
+            <div class="actions">
+              <button onClick={() => setDraft(deck)}>Edit</button>
+              <button onClick={() => setDraft({ ...deck, id: null, name: `${deck.name} copy`.slice(0, DECK_NAME_LENGTH) })}>Copy</button>
+              <ActionButton
+                onClick={async () => {
+                  if (confirm(`Delete ${deck.name}? You keep its cards.`)) await change("DELETE", `/decks/${deck.id}`);
+                }}
+              >
+                Delete
+              </ActionButton>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <button class="primary" onClick={() => setDraft({ id: null, name: "New deck", cards: [] })}>New deck</button>
+    </main>
+  );
+}
+
+/** How many symbols of each type a deck's resources give, next to how many its cards ask for. */
+function Balance({ cards }: { cards: readonly string[] }) {
+  const all = cards.map(getCard);
+  const count = (list: Card[], type: string) =>
+    list.reduce((sum, card) => sum + (card.kind === "resource" ? card.gives : card.cost.pips).filter((one) => one === type).length, 0);
+  const resources = all.filter(({ kind }) => kind === "resource");
+  const others = all.filter(({ kind }) => kind !== "resource");
+  return (
+    <p class="balance">
+      {resources.length} resources, {others.filter(({ kind }) => kind === "creature").length} creatures, {others.filter(({ kind }) => kind !== "creature").length} other
+      {RESOURCE_TYPES.map((type) => {
+        const [gives, needs] = [count(resources, type), count(others, type)];
+        return (gives > 0 || needs > 0) && (
+          <span key={type} title={`Resources give ${gives} ${type}; playing every card once costs ${needs}`}><PipIcon type={type} /> {gives} for {needs}</span>
+        );
+      })}
+    </p>
+  );
+}
+
+function DeckEditor({ me, start, onClose }: { me: Me; start: Draft; onClose: () => void }) {
+  const [name, setName] = useState(start.name);
+  const [cards, setCards] = useState(start.cards);
+  const counts = new Map<string, number>();
+  for (const id of cards) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const problems = findDeckProblemsFor(cards, me.collection);
+  const isChanged = name !== start.name || String(cards) !== String(start.cards) || start.id === null;
+
+  const limitOf = (card: Card) => (isBasic(card) ? DECK_SIZE : Math.min(MAX_COPIES, me.collection[card.id] ?? 0));
+  const isFull = (card: Card) => cards.length >= DECK_SIZE || (counts.get(card.id) ?? 0) >= limitOf(card);
+  const add = (card: Card) => !isFull(card) && setCards([...cards, card.id]);
+  const remove = (id: string) => setCards(cards.toSpliced(cards.lastIndexOf(id), 1));
+
+  const listed = [...counts.keys()].map(getCard)
+    .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.name.localeCompare(b.name));
+
+  return (
+    <main class="page editor">
+      <section class="deck-list panel">
+        <label>Name<input value={name} maxLength={DECK_NAME_LENGTH} onInput={(e) => setName(e.currentTarget.value)} /></label>
+        <p class={cards.length === DECK_SIZE ? "count full" : "count"} data-count><strong>{cards.length}</strong> / {DECK_SIZE} cards</p>
+        <Balance cards={cards} />
+        <ul>
+          {listed.map((card) => (
+            <li key={card.id}>
+              <span>{card.name}</span>
+              <button aria-label={`Remove one ${card.name}`} onClick={() => remove(card.id)}>−</button>
+              <span class="number">{counts.get(card.id)}</span>
+              <button aria-label={`Add one ${card.name}`} disabled={isFull(card)} onClick={() => add(card)}>+</button>
+            </li>
+          ))}
+        </ul>
+        {problems.length > 0 && <ul class="problem" role="status">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>}
+        <div class="actions">
+          <ActionButton
+            class="primary"
+            disabled={problems.length > 0 || !name.trim()}
+            onClick={async () => {
+              await change(start.id === null ? "POST" : "PUT", start.id === null ? "/decks" : `/decks/${start.id}`, { name, cards });
+              onClose();
+            }}
+          >
+            Save
+          </ActionButton>
+          <button onClick={() => { if (!isChanged || confirm("Close without saving?")) onClose(); }}>Close</button>
+        </div>
+      </section>
+      <CardBrowser
+        collection={me.collection}
+        ownedOnly
+        onPick={add}
+        isDisabled={isFull}
+        caption={(card, owned) => `${counts.get(card.id) ?? 0} in deck${owned === Infinity ? "" : `, ${owned} owned`}`}
+      />
+    </main>
+  );
+}

@@ -1,0 +1,88 @@
+import { CARDS, getCard, type Card } from "./cards/index.ts";
+import { findDeckProblems, MAX_COPIES, STARTER_DECKS } from "./decks.ts";
+
+// Every coin and pack number lives here (ll_design.md section 9).
+
+export const BOT_LEVELS = ["easy", "normal", "hard"] as const;
+export type BotLevel = (typeof BOT_LEVELS)[number];
+
+export const REWARDS = {
+  person: { win: 100, loss: 40 },
+  easy: { win: 30, loss: 15 },
+  normal: { win: 50, loss: 15 },
+  hard: { win: 80, loss: 15 },
+  draw: 50,
+  /** Conceding before this round pays the loser nothing. */
+  concedeRound: 3,
+} as const;
+
+export const RARITIES = ["common", "uncommon", "rare"] as const;
+export type Rarity = (typeof RARITIES)[number];
+
+export const PACK_PRICE = 100;
+/** Each card of a pack: the chance of every rarity it can have. */
+export const PACK_SLOTS: readonly Partial<Record<Rarity, number>>[] = [
+  { common: 1 },
+  { common: 1 },
+  { common: 1 },
+  { common: 0.6, uncommon: 0.4 },
+  { uncommon: 0.75, rare: 0.25 },
+];
+export const CARD_PRICES: Record<Rarity, number> = { common: 40, uncommon: 100, rare: 250 };
+/** What an extra copy beyond the deck limit is worth, as a share of the card's price. */
+export const DUPLICATE_SHARE = 0.25;
+
+export const isBasic = (card: Card): boolean => card.kind === "resource" && card.basic;
+
+/** Null for basic resources, which everyone has without limit. */
+export function rarityOf(card: Card): Rarity | null {
+  if (isBasic(card)) return null;
+  if (card.kind === "resource") return "uncommon";
+  const pips = card.cost.pips.length;
+  return pips <= 1 ? "common" : pips === 2 ? "uncommon" : "rare";
+}
+
+export type Collection = Readonly<Record<string, number>>;
+
+export type StarterName = keyof typeof STARTER_DECKS;
+export const isStarterName = (name: unknown): name is StarterName => typeof name === "string" && Object.hasOwn(STARTER_DECKS, name);
+
+/** Counts the cards of a deck that have to be owned. */
+export function countOwnable(cardIds: readonly string[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const id of cardIds) if (!isBasic(getCard(id))) counts[id] = (counts[id] ?? 0) + 1;
+  return counts;
+}
+
+/** Why a player can't use this deck: broken rules first, then missing cards. */
+export function findDeckProblemsFor(deck: readonly string[], collection: Collection): string[] {
+  const problems = findDeckProblems(deck);
+  if (deck.some((id) => !CARDS.some((card) => card.id === id))) return problems;
+  for (const [id, count] of Object.entries(countOwnable(deck))) {
+    const owned = collection[id] ?? 0;
+    if (count > owned) problems.push(`${getCard(id).name}: ${count} in the deck, but you own ${owned}`);
+  }
+  return problems;
+}
+
+export interface OpenedCard {
+  cardId: string;
+  /** Coins given instead, when the player already had the most a deck can hold. */
+  coins: number;
+}
+
+/** Opens a pack. `random` gives numbers from 0 to 1. */
+export function openPack(collection: Collection, random: () => number): OpenedCard[] {
+  const owned: Record<string, number> = { ...collection };
+  return PACK_SLOTS.map((chances) => {
+    let roll = random();
+    const options = Object.entries(chances) as [Rarity, number][];
+    const rarity = (options.find(([, chance]) => (roll -= chance) < 0) ?? options.at(-1)!)[0];
+    const cards = CARDS.filter((card) => rarityOf(card) === rarity);
+    const { id } = cards[Math.floor(random() * cards.length)]!;
+    const count = owned[id] ?? 0;
+    if (count >= MAX_COPIES) return { cardId: id, coins: Math.floor(CARD_PRICES[rarity] * DUPLICATE_SHARE) };
+    owned[id] = count + 1;
+    return { cardId: id, coins: 0 };
+  });
+}

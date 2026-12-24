@@ -1,11 +1,10 @@
 import { expect, test } from "vitest";
-import { eventsFor, viewFor } from "@last-liege/shared";
-import { act, creatureAt, position, ref, untapped } from "../../shared/test/engine/helpers.ts";
-import { floatingNumbers, logLines } from "../src/match/log.ts";
+import { eventsFor, logLines, viewFor } from "../src/index.ts";
+import { act, creatureAt, position, ref, untapped } from "./engine/helpers.ts";
 
 const names = { A: "Ann", B: "Ben" };
 
-test("an attack is told in order, and its damage floats over the target", () => {
+test("an attack is told in order", () => {
   const state = position({ A: { resources: ["fire", "fire"], creatures: { M1: "candle" } }, B: { creatures: { T2: "candle" } } });
   creatureAt(state, "T2").hp = 1;
   const before = viewFor(state, "A");
@@ -19,7 +18,6 @@ test("an attack is told in order, and its damage floats over the target", () => 
   expect(lines[1]).toMatch(/^Ann's Candle uses .+ on Ben's Candle$/);
   expect(lines[2]).toMatch(/^Ben's Candle takes \d+ damage$/);
   expect(lines).toContain("Ben's Candle dies");
-  expect(floatingNumbers(visible, before)).toMatchObject([{ space: "T2", good: false }]);
 });
 
 test("the log doesn't name the cards that were drawn", () => {

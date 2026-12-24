@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useLayoutEffect, useMemo, useState } from "preact/hooks";
 import {
-  applyAction, createGame, eventsFor, legalActions, playerToAct, randomDeck, STARTER_DECKS, viewFor,
+  applyAction, createGame, eventsFor, legalActions, logLines, playerToAct, randomDeck, STARTER_DECKS, viewFor,
   type Action, type GameState, type PlayerId,
 } from "@last-liege/shared";
-import { floatingNumbers, logLines, type Floating } from "../match/log.ts";
+import { floatingNumbers, type Floating } from "../match/floating.ts";
 import { MatchScreen } from "../match/MatchScreen.tsx";
 
 // Two players sharing one screen. The match is kept in the browser, so a reload doesn't lose it.
@@ -91,7 +91,8 @@ export function LocalMatch() {
   const [floating, setFloating] = useState<Floating[]>([]);
   const [uncoveredFor, setUncoveredFor] = useState<PlayerId | null>(null);
 
-  useEffect(() => store(saved), [saved]);
+  // Before the screen is drawn, so that a reload right after a move keeps it.
+  useLayoutEffect(() => store(saved), [saved]);
 
   const state = saved?.state;
   const player = state && playerToAct(state);

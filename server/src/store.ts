@@ -1,0 +1,192 @@
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import {
+  countOwnable, DECK_NAME_LENGTH, findDeckProblemsFor, MAX_DECKS, STARTER_DECKS,
+  type Action, type BotLevel, type Deck, type EndReason, type Me, type PlayerId, type StarterName,
+} from "@last-liege/shared";
+import { transaction } from "./db.ts";
+
+/** A refusal that can be shown to the player. */
+export class Refused extends Error {
+  readonly status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export interface User {
+  id: number;
+  name: string;
+}
+
+export interface Seat {
+  /** Null for the computer. */
+  user: number | null;
+  name: string;
+  deck: string[];
+}
+
+/** Everything needed to start a match, or to replay it. */
+export interface MatchSetup {
+  id: string;
+  seed: string;
+  seats: Record<PlayerId, Seat>;
+  bot: BotLevel | null;
+}
+
+/** All reading and writing of the database. */
+export class Store {
+  readonly db: DatabaseSync;
+
+  constructor(db: DatabaseSync) {
+    this.db = db;
+  }
+
+  #get<T>(sql: string, ...values: SQLInputValue[]): T | undefined {
+    return this.db.prepare(sql).get(...values) as T | undefined;
+  }
+
+  #all<T>(sql: string, ...values: SQLInputValue[]): T[] {
+    return this.db.prepare(sql).all(...values) as T[];
+  }
+
+  #run(sql: string, ...values: SQLInputValue[]) {
+    return this.db.prepare(sql).run(...values);
+  }
+
+  // Accounts
+
+  /** Null when the name is taken. */
+  createUser(username: string, passwordHash: string): User | null {
+    const { changes, lastInsertRowid } = this.#run(
+      "INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?) ON CONFLICT (username) DO NOTHING",
+      username, passwordHash, Date.now(),
+    );
+    return changes === 1 ? { id: Number(lastInsertRowid), name: username } : null;
+  }
+
+  findLogin(username: string): (User & { passwordHash: string }) | undefined {
+    return this.#get("SELECT id, username AS name, password_hash AS passwordHash FROM users WHERE username = ?", username);
+  }
+
+  addSession(tokenHash: string, user: number, expiresAt: number): void {
+    this.#run("DELETE FROM sessions WHERE expires_at < ?", Date.now());
+    this.#run("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)", tokenHash, user, expiresAt);
+  }
+
+  findSession(tokenHash: string): User | undefined {
+    return this.#get(
+      "SELECT users.id, username AS name FROM sessions JOIN users ON users.id = user_id WHERE token_hash = ? AND expires_at > ?",
+      tokenHash, Date.now(),
+    );
+  }
+
+  endSession(tokenHash: string): void {
+    this.#run("DELETE FROM sessions WHERE token_hash = ?", tokenHash);
+  }
+
+  // Cards and decks
+
+  me(user: number): Me {
+    const row = this.#get<{ id: number; name: string; coins: number; starter: string | null; hidden: number }>(
+      "SELECT id, username AS name, coins, starter, hidden FROM users WHERE id = ?", user,
+    );
+    if (!row) throw new Refused("That account no longer exists", 401);
+    return { ...row, hidden: row.hidden === 1, collection: this.#collection(user), decks: this.#decks(user) };
+  }
+
+  #collection(user: number): Record<string, number> {
+    const rows = this.#all<{ card: string; count: number }>("SELECT card_id AS card, count FROM collection WHERE user_id = ?", user);
+    return Object.fromEntries(rows.map(({ card, count }) => [card, count]));
+  }
+
+  #decks(user: number): Deck[] {
+    return this.#all<{ id: number; name: string; cards: string }>("SELECT id, name, cards FROM decks WHERE user_id = ? ORDER BY id", user)
+      .map((deck) => ({ ...deck, cards: JSON.parse(deck.cards) as string[] }));
+  }
+
+  addCards(user: number, counts: Record<string, number>): void {
+    for (const [card, count] of Object.entries(counts)) {
+      this.#run(
+        "INSERT INTO collection (user_id, card_id, count) VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET count = count + excluded.count",
+        user, card, count,
+      );
+    }
+  }
+
+  chooseStarter(user: number, name: StarterName): void {
+    transaction(this.db, () => {
+      const { changes } = this.#run("UPDATE users SET starter = ? WHERE id = ? AND starter IS NULL", name, user);
+      if (changes === 0) throw new Refused("You already chose a starter deck", 409);
+      this.addCards(user, countOwnable(STARTER_DECKS[name]));
+      this.saveDeck(user, null, `${name[0]!.toUpperCase()}${name.slice(1)} starter`, STARTER_DECKS[name]);
+    });
+  }
+
+  /** Saves a new deck, or changes one. Refuses decks that couldn't be played. */
+  saveDeck(user: number, id: number | null, name: string, cards: readonly string[]): void {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed.length > DECK_NAME_LENGTH) throw new Refused(`Deck names have 1 to ${DECK_NAME_LENGTH} letters`);
+    const problems = findDeckProblemsFor(cards, this.#collection(user));
+    if (problems.length > 0) throw new Refused(problems.join(". "));
+    const text = JSON.stringify(cards);
+    if (id === null) {
+      if (this.#decks(user).length >= MAX_DECKS) throw new Refused(`You can keep up to ${MAX_DECKS} decks`);
+      this.#run("INSERT INTO decks (user_id, name, cards, updated_at) VALUES (?, ?, ?, ?)", user, trimmed, text, Date.now());
+      return;
+    }
+    const { changes } = this.#run(
+      "UPDATE decks SET name = ?, cards = ?, updated_at = ? WHERE id = ? AND user_id = ?", trimmed, text, Date.now(), id, user,
+    );
+    if (changes === 0) throw new Refused("That deck doesn't exist", 404);
+  }
+
+  deleteDeck(user: number, id: number): void {
+    const { changes } = this.#run("DELETE FROM decks WHERE id = ? AND user_id = ?", id, user);
+    if (changes === 0) throw new Refused("That deck doesn't exist", 404);
+  }
+
+  /** The cards of a deck, checked again in case the rules have changed since it was saved. */
+  playableDeck(user: number, id: number): string[] {
+    const deck = this.#decks(user).find((one) => one.id === id);
+    if (!deck) throw new Refused("Choose a deck first");
+    const problems = findDeckProblemsFor(deck.cards, this.#collection(user));
+    if (problems.length > 0) throw new Refused(`${deck.name} can't be used: ${problems.join(". ")}`);
+    return deck.cards;
+  }
+
+  setHidden(user: number, hidden: boolean): void {
+    this.#run("UPDATE users SET hidden = ? WHERE id = ?", hidden ? 1 : 0, user);
+  }
+
+  // Matches
+
+  addMatch(setup: MatchSetup): void {
+    const { A, B } = setup.seats;
+    this.#run(
+      "INSERT INTO matches (id, player_a, player_b, setup, started_at) VALUES (?, ?, ?, ?, ?)",
+      setup.id, A.user, B.user, JSON.stringify(setup), Date.now(),
+    );
+  }
+
+  addAction(match: string, n: number, player: PlayerId, action: Action): void {
+    this.#run("INSERT INTO match_actions (match_id, n, player, action) VALUES (?, ?, ?, ?)", match, n, player, JSON.stringify(action));
+  }
+
+  /** Records the end of a match. False if it had already ended. */
+  endMatch(id: string, winner: PlayerId | "draw" | null, reason: EndReason): boolean {
+    const { changes } = this.#run(
+      "UPDATE matches SET ended_at = ?, winner = ?, reason = ? WHERE id = ? AND ended_at IS NULL", Date.now(), winner, reason, id,
+    );
+    return changes === 1;
+  }
+
+  /** Matches that were still being played when the server stopped. */
+  openMatches(): { setup: MatchSetup; actions: { player: PlayerId; action: Action }[] }[] {
+    return this.#all<{ id: string; setup: string }>("SELECT id, setup FROM matches WHERE ended_at IS NULL").map(({ id, setup }) => ({
+      setup: JSON.parse(setup) as MatchSetup,
+      actions: this.#all<{ player: PlayerId; action: string }>("SELECT player, action FROM match_actions WHERE match_id = ? ORDER BY n", id)
+        .map(({ player, action }) => ({ player, action: JSON.parse(action) as Action })),
+    }));
+  }
+}

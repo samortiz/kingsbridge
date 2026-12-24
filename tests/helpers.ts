@@ -1,0 +1,106 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+export function watchErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  return errors;
+}
+
+/** The same chances every time for each test, so that a failure can be repeated. */
+export async function fixRandomness(page: Page): Promise<void> {
+  await page.addInitScript((text) => {
+    let seed = [...text].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 2147483647, 7);
+    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    crypto.getRandomValues = (array) => {
+      if (array instanceof Uint32Array) array.forEach((_, i) => (array[i] = Math.floor(Math.random() * 2 ** 32)));
+      return array;
+    };
+  }, test.info().title);
+}
+
+/** Plays by clicking whatever the screen offers, until the match ends. Runs inside the page, for speed. */
+export async function clickThroughMatch(page: Page, seed: number, maxActions = 6000) {
+  return page.evaluate(async ([start, maxActions]) => {
+    let seed = start;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
+    const pick = (items: HTMLElement[]) => items[Math.floor(random() * items.length)]!;
+    const click = async (item: HTMLElement) => {
+      item.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    let actions = 0;
+    let gaveUp = 0;
+    let waits = 0;
+    const oddLines = new Set<string>();
+    while (actions + gaveUp < maxActions && waits < 4000 && all("[data-finish]").length === 0) {
+      for (const line of all(".log li").slice(-12)) {
+        if (/Not possible|undefined|NaN|A creature/.test(line.textContent ?? "")) oddLines.add(line.textContent!);
+      }
+      const answers = all("[data-answer]");
+      if (answers.length > 0) {
+        await click(pick(answers));
+        actions++;
+        continue;
+      }
+      const draw = all("[data-draw]")[0];
+      if (!draw) {
+        // Someone else's turn.
+        waits++;
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        continue;
+      }
+      waits = 0;
+      const usable = all(".usable");
+      if (usable.length === 0 || random() < 0.12) {
+        await click(draw);
+        actions++;
+        continue;
+      }
+      await click(pick(usable));
+      let done = false;
+      for (let tries = 0; tries < 10 && !done; tries++) {
+        const confirm = all("[data-confirm]:not(:disabled)")[0];
+        if (confirm && random() < (all(".king.target:not(.chosen)").length > 0 ? 0.2 : 0.7)) {
+          await click(confirm);
+          done = true;
+          actions++;
+          break;
+        }
+        const next = [...all(".slot:not(:disabled):not(.chosen)"), ...all(".target:not(.chosen)"), ...all("[data-ability]:not(:disabled):not(.on)"), ...all(".controls input")];
+        // Resources only when there is nothing better, since clicking them changes the suggested payment.
+        const choices = next.length > 0 ? next : all(".resource-chip:not(:disabled):not(.marked)");
+        // Going for the king keeps matches short.
+        const king = all(".king.target:not(.chosen)")[0];
+        if (choices.length > 0) await click(king ?? pick(choices));
+      }
+      if (!done) {
+        gaveUp++;
+        const cancel = all("[data-cancel]")[0];
+        if (cancel) await click(cancel);
+      }
+    }
+    return { actions, gaveUp, finished: all("[data-finish]").length === 1, oddLines: [...oddLines] };
+  }, [seed, maxActions] as const);
+}
+
+let players = 0;
+
+/** Opens a new browser and creates an account in it. */
+export async function newPlayer(browser: Browser, name: string, starter: string, path = "/"): Promise<{ page: Page; name: string; errors: string[] }> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  const errors = watchErrors(page);
+  const unique = `${name}_${test.info().workerIndex}_${++players}`;
+  await page.goto(path);
+  await page.getByRole("button", { name: /create an account/ }).click();
+  await page.getByLabel("Name").fill(unique);
+  await page.getByLabel("Password").fill("correct horse");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: `Take the ${starter} deck` }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  // Asking who is signed in answers 401 before there is an account, which Chrome reports as an error.
+  errors.length = 0;
+  return { page, name: unique, errors };
+}

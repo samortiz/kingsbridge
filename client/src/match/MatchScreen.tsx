@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   damageTo, getCard, opponentOf, previewDamage, sameTarget,
@@ -6,7 +7,7 @@ import {
 import { CardView } from "../components/CardView.tsx";
 import { CostView, PipIcon } from "../components/Symbols.tsx";
 import { Board } from "./Board.tsx";
-import type { Floating } from "./log.ts";
+import type { Floating } from "./floating.ts";
 import { Resources } from "./Resources.tsx";
 import {
   abilityOptions, actionFor, canAddBonus, chooseAbility, chooseKingTarget, chooseSpace, costOf, isPaid, isPickable,
@@ -25,7 +26,14 @@ export interface MatchProps {
   log: readonly string[];
   floating: readonly Floating[];
   onAction: (action: Action) => void;
-  onLeave: () => void;
+  /** Left out while leaving isn't possible, as in an online match. */
+  onLeave?: () => void;
+  /** When the server will choose for whoever has to act, in this computer's time. */
+  clock?: number | null;
+  /** News about the opponent's connection. */
+  notice?: string | null;
+  /** Shown instead of the plain result when the match is over. */
+  result?: ComponentChildren;
   /** Covers the hand, for two people sharing a screen. */
   covered?: { onUncover: () => void };
 }
@@ -160,7 +168,10 @@ export function MatchScreen(props: MatchProps) {
         {side(bottom)}
 
         <section class={`controls player-${player}`} aria-live="polite">
-          {view.winner ? <Result {...props} />
+          {props.notice && <p class="notice" role="alert">{props.notice}</p>}
+          {props.clock != null && <Clock until={props.clock} />}
+          {props.result ? props.result
+            : view.winner ? <Result {...props} />
             : covered ? (
               <>
                 <p><strong>{names[player]}</strong>, it's your turn to choose.</p>
@@ -209,12 +220,12 @@ export function MatchScreen(props: MatchProps) {
       <aside>
         <div class="detail">{looking && !covered ? <Detail of={looking} /> : <p>Point at a card or creature to read it here.</p>}</div>
         <Log lines={props.log} />
-        {!view.winner && (
+        {!view.winner && !props.result && (
           <button onClick={() => { if (confirm(`${names[player]}, do you want to give up this game?`)) act({ type: "concede" }); }}>
             Give up
           </button>
         )}
-        <button onClick={props.onLeave}>Leave</button>
+        {props.onLeave && <button onClick={props.onLeave}>Leave</button>}
       </aside>
     </main>
   );
@@ -257,6 +268,18 @@ function Log({ lines }: { lines: readonly string[] }) {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [lines]);
   return <ol class="log" ref={list} aria-label="Game log" tabIndex={0}>{lines.map((line, i) => <li key={i}>{line}</li>)}</ol>;
+}
+
+/** Counts down the seconds. */
+function Clock({ until }: { until: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.ceil((until - now) / 1000));
+  const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  return <span class={`clock ${seconds <= 10 ? "low" : ""}`} role="timer" aria-live="off" title="Time to choose">{text}</span>;
 }
 
 function Result({ view, names, onLeave }: MatchProps) {

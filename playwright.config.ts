@@ -12,5 +12,5 @@ export default defineConfig({
     channel: "chrome",
     viewport: { width: 1280, height: 800 },
   },
-  webServer: { command: "npm run start -w server", env: { PORT: String(port) }, port },
+  webServer: { command: "node --import tsx tests/server.ts", env: { PORT: String(port) }, port },
 });

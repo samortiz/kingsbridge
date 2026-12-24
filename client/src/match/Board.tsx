@@ -3,7 +3,7 @@ import {
   type Creature, type CreatureSpace, type PlayerId, type PlayerView, type Space, type TargetRef,
 } from "@last-liege/shared";
 import { PipIcon } from "../components/Symbols.tsx";
-import type { Floating } from "./log.ts";
+import type { Floating } from "./floating.ts";
 
 /** Where each space is, in percent of the board, with player A at the bottom. */
 const PLACES: Record<Space, readonly [number, number]> = {
