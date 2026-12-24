@@ -26,7 +26,7 @@ export function damage(text: string): Damage[] {
 }
 
 /** An attack on one enemy at range 1, including a king, unless `more` says otherwise. */
-export function attack(name: string | null, pips: string, amount: string, more: Partial<Ability> = {}): Ability {
+export function attack(name: string, pips: string, amount: string, more: Partial<Ability> = {}): Ability {
   return {
     name,
     cost: cost(pips),

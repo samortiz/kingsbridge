@@ -55,8 +55,7 @@ export type AbilityEffect =
   | { op: "teleport" };
 
 export interface Ability {
-  /** Null when the card prints no name. */
-  name: string | null;
+  name: string;
   cost: Cost;
   /** The cost is paid once for every this many HP left on the target, rounded up. */
   costPerTargetHp?: number;

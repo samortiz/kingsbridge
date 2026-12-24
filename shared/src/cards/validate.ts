@@ -15,7 +15,7 @@ export function findCardProblems(cards: readonly Card[]): string[] {
       if (mix && pips.filter((pip) => pip === "any").length < 2) problem(`${what} says "mix" without two black pips`);
     };
     const checkAbility = (ability: Ability) => {
-      const what = ability.name ?? "unnamed ability";
+      const what = ability.name;
       checkCost(what, ability.cost);
       if (ability.cost.pips.length === 0) problem(`${what} has no cost`);
       if (ability.damage.length === 0 && ability.effects.length === 0) problem(`${what} does nothing`);

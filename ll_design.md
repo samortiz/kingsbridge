@@ -184,7 +184,7 @@ Electric x2 needs new art, made from the Electric card's symbol.
 | Dace | W | 5 | Nibble W: 2W. Bite W*: 3W | Def -2F. Haste |
 | Trout | W | 5 | Bite W*: 3W. Chomp WW*: 5W | Def -2F. Haste |
 | Minnows | W* | 5 | Drip W: 2W. Leap W*: 3W | Def -2F. +2W against food |
-| Mackerel | WW | 7 | Bite W: 2 untyped. Slap WW: 4W | Def -2F |
+| Mackerel | WW | 7 | Bite W: 2W (untyped on the paper card). Slap WW: 4W | Def -2F |
 | The Spy | WW | 7 | Splash W: 2W. Slosh W*: 3W | Can share a space. Haste |
 | Barracuda | WW* | 9 | Snap W*: 3W. Splash WWW: 6W | |
 
@@ -193,7 +193,7 @@ Electric x2 needs new art, made from the Electric card's symbol.
 | Card | Cost | HP | Abilities | Traits |
 |---|---|---|---|---|
 | Furry | G | 5 | Bite G: 2G. Claws GG: 4G | Haste |
-| Fox | G | 5 | (unnamed) G: 2G. (unnamed) G*: 4G | Def -2E |
+| Fox | G | 5 | Nip G: 2G. Pounce G*: 4G (named for the digital game) | Def -2E |
 | Chompy | G | 5 | Nibble G: 2G. Bite GG*: 5G | Moves 2 |
 | Parasite | G | 5 | Bleed G: 2G. Infect GG: 4G, kills the Parasite; target takes 2G at the end of every round, including this one, until it dies | |
 | Leech | GG | 7 | Drain G*: 2G and heal self 3. Bite GG: 4G | |
@@ -340,31 +340,34 @@ A pure library: no I/O, no clock, and all randomness from a seed stored in the s
 applyAction(state, player, action): { state, events } | { error }
 legalActions(state, player): Action[]
 viewFor(state, player): PlayerView      // hides the opponent's hand and both decks
+eventsFor(events, player)               // the opponent's drawn cards are only counted
 ```
+
+- `applyAction` never changes the state it is given.
+- `legalActions` lists each action once, with the least wasteful payment. Other payments for the same action are also accepted. King attacks are listed once per damage amount.
+- An action's `pay` names the resource cards to tap.
 
 ### 5.1 State
 
 ```ts
 interface GameState {
-  seed: number; rngCursor: number; round: number;
+  rng: RngState;                     // the seeded generator's position
+  round: number;
   active: PlayerId; firstToDraw: PlayerId | null;
   players: Record<PlayerId, {
     kingHp: number; hand: CardInstance[]; deck: CardInstance[];
     discard: CardInstance[]; discardedThisRound: CardInstance[];
     resources: { card: CardInstance; tapped: boolean }[];
-    hasDrawn: boolean;
+    hasDrawn: boolean; canRedeal: boolean;
   }>;
-  creatures: {
-    card: CardInstance; controller: PlayerId; space: SpaceId;
-    hp: number; tapped: boolean; enchantments: CardInstance[];
-    statuses: Status[];              // infected, burning, blinded
-  }[];
-  pending: PendingAttack | PendingRaise | PendingSalvage | null;
+  creatures: { card: CardInstance; space: CreatureSpace; hp: number; tapped: boolean }[];
   winner: PlayerId | "draw" | null;
 }
 ```
 
-`CardInstance` is `{ id, cardId, owner }`. The owner decides whose discard pile it returns to.
+`CardInstance` is `{ id, cardId, owner }`. The owner controls the creature and decides whose discard pile a card returns to.
+
+Step 4 adds enchantments and statuses to creatures, and `pending` for attacks, raises and Salvage choices that wait for a player.
 
 ### 5.2 Cards as data
 
@@ -560,7 +563,7 @@ Workspaces, TypeScript, Vite, Vitest, lint, git repository.
 Enter all 80 cards as data, the board graph, and validation.
 **Done when** tests confirm the counts in section 3, valid costs, and a symmetrical board. You check a generated card sheet against the real cards.
 
-### Step 3: Core engine
+### Step 3: Core engine (done)
 Setup, turns, payment, resources, creatures, movement, basic attacks, king attack, draw rule, rounds, winning.
 **Done when** a scripted full game passes, and thousands of random games finish with no lost or duplicated cards.
 

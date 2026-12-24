@@ -63,7 +63,7 @@ const WATER = [
     defence: [less("fire", 2)],
     bonus: { against: "food", damage: { type: "water", amount: 2 } },
   }),
-  creature("mackerel", "Mackerel", "WW", 7, [attack("Bite", "W", "2U"), attack("Slap", "WW", "4W")], {
+  creature("mackerel", "Mackerel", "WW", 7, [attack("Bite", "W", "2W"), attack("Slap", "WW", "4W")], {
     defence: [less("fire", 2)],
   }),
   creature("the-spy", "The Spy", "WW", 7, [attack("Splash", "W", "2W"), attack("Slosh", "W*", "3W")], {
@@ -75,7 +75,7 @@ const WATER = [
 
 const FOOD = [
   creature("furry", "Furry", "G", 5, [attack("Bite", "G", "2G"), attack("Claws", "GG", "4G")], { haste: true }),
-  creature("fox", "Fox", "G", 5, [attack(null, "G", "2G"), attack(null, "G*", "4G")], {
+  creature("fox", "Fox", "G", 5, [attack("Nip", "G", "2G"), attack("Pounce", "G*", "4G")], {
     defence: [less("electric", 2)],
   }),
   creature("chompy", "Chompy", "G", 5, [attack("Nibble", "G", "2G"), attack("Bite", "GG*", "5G")], { moves: 2 }),
