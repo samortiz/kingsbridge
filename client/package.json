@@ -1,0 +1,14 @@
+{
+  "name": "@last-liege/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@last-liege/shared": "0.1.0",
+    "preact": "11.3.0"
+  }
+}

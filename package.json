@@ -1,0 +1,35 @@
+{
+  "name": "last-liege",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n client,server \"npm run dev -w client\" \"npm run dev -w server\"",
+    "build": "npm run build -w client",
+    "start": "npm run build && npm run start -w server",
+    "lan": "npm run build && npm run lan -w server",
+    "tunnel": "cloudflared tunnel --url http://127.0.0.1:2580",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p client && tsc -p .",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "concurrently -g -n types,lint,test,build \"npm run typecheck\" \"npm run lint\" \"npm test\" \"npm run build\""
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.8",
+    "concurrently": "10.1.0",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}
