@@ -2,15 +2,70 @@
   font-family: system-ui, sans-serif;
   color: #f3eee3;
   background: #2a211c;
+  --fire: #c62828;
+  --water: #1565c0;
+  --food: #2e7d32;
+  --electric: #9a6b00;
+  --any: #2b2b2b;
 }
 
-body {
-  margin: 0;
-}
+body { margin: 0; }
+a { color: #ffd28a; }
 
-main {
+.home {
   display: grid;
   min-height: 100vh;
   place-content: center;
   text-align: center;
 }
+
+.sheet { padding: 1rem 1.5rem 3rem; }
+.cards { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+
+/* Cards */
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  min-height: 320px;
+  padding: 0.7rem;
+  border-radius: 10px;
+  color: #222;
+  background: #fffdf8;
+  break-inside: avoid;
+}
+.card header { display: flex; justify-content: space-between; align-items: center; min-height: 26px; }
+.card header strong { text-transform: capitalize; }
+.card.creature header strong { text-transform: none; font-size: 1.15rem; }
+.card h3 { margin: 0.4rem 0 0.8rem; text-align: center; font-size: 1.15rem; }
+.card ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.card p { margin: 0.15rem 0 0; font-size: 0.8rem; line-height: 1.3; }
+.card .note { color: #555; }
+.card .rules { margin-top: auto; padding-top: 0.6rem; }
+.ability { display: flex; align-items: center; gap: 0.3rem; font-size: 0.92rem; }
+.ability .damage { margin-left: auto; }
+
+.card.resource { justify-content: center; align-items: center; text-align: center; }
+.gives { display: flex; align-items: center; gap: 0.4rem; }
+.gives .pip { width: 72px; height: 72px; }
+
+/* Symbols */
+.type-fire { --type: var(--fire); }
+.type-water { --type: var(--water); }
+.type-food { --type: var(--food); }
+.type-electric { --type: var(--electric); }
+.type-any, .type-none, .type-untyped { --type: var(--any); }
+
+.cost { display: inline-flex; align-items: center; gap: 2px; }
+.cost small { margin-left: 2px; color: #555; }
+.pip { width: 20px; height: 20px; flex: none; }
+.pip circle { fill: var(--type); }
+.pip.type-electric circle { fill: #ffd21f; stroke: var(--electric); }
+.pip path { fill: #fff; }
+.pip.type-electric path { fill: #4a3300; }
+
+.damage { white-space: nowrap; font-size: 1.05rem; font-weight: 700; }
+.damage > span { color: var(--type); }
+.damage svg { width: 18px; height: 18px; vertical-align: -3px; fill: var(--type); }
+.damage svg.small { width: 13px; height: 13px; vertical-align: -1px; }

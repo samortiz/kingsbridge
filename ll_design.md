@@ -556,7 +556,7 @@ Each step ends with something that can be checked.
 Workspaces, TypeScript, Vite, Vitest, lint, git repository.
 **Done when** build and an example test pass, and the client loads from the server.
 
-### Step 2: Cards and board
+### Step 2: Cards and board (done; card sheet at `/cards`)
 Enter all 80 cards as data, the board graph, and validation.
 **Done when** tests confirm the counts in section 3, valid costs, and a symmetrical board. You check a generated card sheet against the real cards.
 

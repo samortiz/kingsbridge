@@ -1,7 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { GAME_NAME, type Health } from "@last-liege/shared";
+import { CardSheet } from "./screens/CardSheet.tsx";
 
-export function App() {
+function Home() {
   const [status, setStatus] = useState("Connecting to the server...");
 
   useEffect(() => {
@@ -15,9 +16,14 @@ export function App() {
   }, []);
 
   return (
-    <main>
+    <main class="home">
       <h1>{GAME_NAME}</h1>
       <p role="status">{status}</p>
+      <p><a href="/cards">See all cards</a></p>
     </main>
   );
+}
+
+export function App() {
+  return location.pathname === "/cards" ? <CardSheet /> : <Home />;
 }
