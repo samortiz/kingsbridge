@@ -63,6 +63,13 @@ function play(notes: Note[], start: number): void {
   }
 }
 
+/** Calls a player who was waiting: for a turn, or more urgently for an instant. */
+export function playCall(call: "turn" | "instant"): void {
+  if (!isOn || context?.state !== "running") return;
+  // After the sounds of what the opponent did.
+  play(call === "turn" ? tune(523, 659) : tune(784, 587, 784), 0.35);
+}
+
 /** Plays what happened. `you` decides whether the end of the game sounds happy. */
 export function playSounds(events: readonly VisibleEvent[], you?: PlayerId): void {
   // While it isn't running, sounds would pile up and all play at once later.

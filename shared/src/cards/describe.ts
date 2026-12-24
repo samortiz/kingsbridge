@@ -16,7 +16,7 @@ function targetText(target: Target): string | null {
   switch (target.who) {
     case "enemy":
       if (target.range === "anywhere") return `Hits anywhere on the board${kingText(target)}`;
-      if (target.range > 1) return `Range ${target.range}${kingText(target)}`;
+      if (target.range > 1) return `Range ${target.range}${kingText(target)}, blocked by creatures in between`;
       return target.king === true ? null : `Can't target a king`;
     case "area":
       return `Hits all creatures within ${target.range}, yours too${target.king ? ", and kings" : ""}`;

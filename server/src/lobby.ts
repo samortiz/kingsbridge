@@ -1,7 +1,7 @@
 import { randomBytes, randomInt } from "node:crypto";
 import {
   opponentOf, ROOM_CODE_LENGTH, ROOM_CODE_LETTERS,
-  type BotLevel, type Challenge, type ClientMessage, type LobbyMessage, type PlayerId, type ServerMessage,
+  type BotDeck, type BotLevel, type Challenge, type ClientMessage, type LobbyMessage, type PlayerId, type ServerMessage,
 } from "@kingsbridge/shared";
 import { RateLimit } from "./auth.ts";
 import { Match, type MatchHooks } from "./match.ts";
@@ -29,7 +29,7 @@ export type Think = NonNullable<MatchHooks["think"]>;
 export interface Computer {
   think: Think;
   /** Picks the deck it plays with. */
-  botDeck: (level: BotLevel) => string[];
+  botDeck: (kind: BotDeck) => string[];
 }
 
 const BOT_NAMES: Record<BotLevel, string> = { easy: "Easy computer", normal: "Normal computer", hard: "Hard computer" };
@@ -145,7 +145,7 @@ export class Lobby {
       case "leaveRoom":
         return this.#closeRoom(player);
       case "playBot":
-        return this.#playBot(player, message.deck, message.level);
+        return this.#playBot(player, message.deck, message.level, message.botDeck);
       case "challenge":
         return this.#challenge(player, message.player, message.deck);
       case "cancelChallenge":
@@ -254,11 +254,11 @@ export class Lobby {
     this.#begin({ id: newId(), seed: newId(), seats: { A: seat(first), B: seat(second) }, bot: null });
   }
 
-  #playBot(player: Player, deck: number, level: BotLevel): void {
+  #playBot(player: Player, deck: number, level: BotLevel, botDeck: BotDeck): void {
     this.#mustBeFree(player);
     const mine = { user: player.id, name: player.name, deck: this.#store.playableDeck(player.id, deck) };
-    const bot = { user: null, name: BOT_NAMES[level], deck: this.#computer.botDeck(level) };
-    this.#begin({ id: newId(), seed: newId(), seats: { A: mine, B: bot }, bot: level });
+    const bot = { user: null, name: BOT_NAMES[level], deck: this.#computer.botDeck(botDeck) };
+    this.#begin({ id: newId(), seed: newId(), seats: { A: mine, B: bot }, bot: level, botDeck });
   }
 
   #begin(setup: MatchSetup): void {

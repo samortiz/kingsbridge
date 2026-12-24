@@ -47,6 +47,15 @@ test("a challenge from the online list", async ({ browser }) => {
   await challenge.getByRole("button", { name: "Accept" }).click();
   for (const { page } of [cas, dee]) await expect(page.locator(".board")).toBeVisible();
   await expect(dee.page.locator(".hand-card .name").filter({ hasText: /^Fire$/ })).toHaveCount(10);
+  // One has the turn, and the other sees who they are waiting for.
+  const isCas = (await cas.page.locator(".turn").getAttribute("data-turn")) === "mine";
+  const [first, second] = isCas ? [cas, dee] : [dee, cas];
+  await expect(first.page.locator(".turn")).toContainText("Your turn");
+  await expect(second.page.locator(".turn.theirs")).toContainText(`${first.name}'s turn`);
+  await expect(second.page.locator(".match.waiting")).toHaveCount(1);
+  await first.page.locator(".hand-card").filter({ hasText: "Resource" }).first().click();
+  await expect(second.page.locator(".turn")).toContainText("Your turn");
+  await expect(first.page.locator(".turn.theirs")).toContainText(`${second.name}'s turn`);
   // Each sits at the bottom of their own screen.
   for (const { page, name } of [cas, dee]) {
     const heights = await page.locator(".king").evaluateAll((kings) => kings.map((king) => [king.getBoundingClientRect().y, king.textContent] as const));
@@ -84,7 +93,7 @@ test("building a deck and playing with it", async ({ browser }) => {
   await expect(page.locator(".coins")).toHaveText("310 coins");
   expect(warning).toContain("unfinished without it: Fire starter");
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
-  await page.locator('[data-card-id="candle"]').click();
+  await page.locator('[data-card-id="fire-ball"]').click();
   await expect(page.getByRole("button", { name: "Sell one" })).toBeDisabled();
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
@@ -103,6 +112,9 @@ test("building a deck and playing with it", async ({ browser }) => {
 test("beating or losing to the computer pays coins, which buy cards", async ({ browser }) => {
   test.setTimeout(60_000);
   const { page, errors } = await newPlayer(browser, "Fox", "electric");
+  await expect(page.getByRole("button", { name: "Easy" })).toContainText("30 coins");
+  await page.getByLabel("It plays with").selectOption("strong");
+  await expect(page.getByRole("button", { name: "Easy" })).toContainText("40 coins");
   await page.getByRole("button", { name: "Easy" }).click();
   await expect(page.locator(".board")).toBeVisible();
   expect(await clickThroughMatch(page, 31)).toMatchObject({ finished: true, oddLines: [] });
@@ -119,5 +131,42 @@ test("beating or losing to the computer pays coins, which buy cards", async ({ b
   const before = Number((await dialog.getByText(/owned,/).textContent())!.match(/^\d+/)![0]);
   await dialog.getByRole("button", { name: "Buy for 100 coins" }).click();
   await expect(dialog.getByText(/owned,/)).toContainText(`${before + 1} owned`);
+  expect(errors).toEqual([]);
+});
+
+test("a choice is forgotten when the position changes before it is confirmed", async ({ browser }) => {
+  const { page, errors } = await newPlayer(browser, "Gil", "fire");
+  // Real messages, with an enemy next to the king that is gone in the second one, as when the time runs out.
+  let send: ((hasEnemy: boolean) => void) | undefined;
+  await page.routeWebSocket(/.*/, (socket) => {
+    const server = socket.connectToServer();
+    server.onMessage((text) => {
+      const message = JSON.parse(String(text));
+      if (message.type !== "match") return socket.send(text);
+      // The computer may move first, which would change the position again.
+      if (send) return;
+      const { view } = message;
+      const [enemy, space] = view.you === "A" ? ["B", "B2"] : ["A", "T2"];
+      const mine = { card: { id: 950, cardId: "fire", owner: view.you }, tapped: false };
+      send = (hasEnemy) => socket.send(JSON.stringify({
+        ...message,
+        version: message.version + (hasEnemy ? 1 : 2),
+        view: {
+          ...view, active: view.you, toAct: view.you, me: { ...view.me, resources: [mine] },
+          creatures: hasEnemy ? [{ card: { id: 901, cardId: "grunt", owner: enemy }, space, hp: 5, tapped: false, enchantments: [], statuses: [], missChance: 0 }] : [],
+        },
+        legal: [...(hasEnemy ? [{ type: "kingAttack", damageType: "fire", target: 901, pay: [950] }] : []), { type: "draw" }],
+      }));
+      send(true);
+    });
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Easy" }).click();
+  await page.locator(".king.usable").click();
+  await expect(page.locator("[data-confirm]")).toBeVisible();
+  send!(false);
+  await expect(page.locator(".creature")).toHaveCount(0);
+  await expect(page.locator("[data-confirm]")).toHaveCount(0);
+  await expect(page.locator("[data-draw]")).toBeVisible();
   expect(errors).toEqual([]);
 });

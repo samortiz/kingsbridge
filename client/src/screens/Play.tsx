@@ -1,9 +1,11 @@
 import { useState } from "preact/hooks";
-import { BOT_LEVELS, ROOM_CODE_LENGTH, type LobbyMessage, type Me } from "@kingsbridge/shared";
+import { BOT_DECKS, BOT_LEVELS, REWARDS, ROOM_CODE_LENGTH, type BotDeck, type LobbyMessage, type Me } from "@kingsbridge/shared";
 import { useChosenDeck } from "../chosenDeck.ts";
 import { DeckSelect } from "../components/DeckSelect.tsx";
 import { Link, navigate } from "../router.tsx";
 import { send, showError } from "../net.ts";
+
+const BOT_DECK_NAMES: Record<BotDeck, string> = { starter: "A starter deck", strong: "A strong deck" };
 
 /** Copying needs a secure page, which a LAN address isn't, so there is an old-fashioned way too. */
 async function copy(text: string, input: HTMLInputElement | null): Promise<void> {
@@ -35,6 +37,7 @@ function Room({ code }: { code: string }) {
 export function Play({ me, lobby, joinCode = "" }: { me: Me; lobby: LobbyMessage | null; joinCode?: string }) {
   const [deck, setDeck] = useChosenDeck(me);
   const [code, setCode] = useState(joinCode);
+  const [botDeck, setBotDeck] = useState<BotDeck>("starter");
 
   if (!deck) return <main class="page"><p>You have no complete deck. <Link to="/decks">Make one</Link> to play.</p></main>;
 
@@ -88,11 +91,21 @@ export function Play({ me, lobby, joinCode = "" }: { me: Me; lobby: LobbyMessage
 
         <section class="panel">
           <h2>Play the computer</h2>
-          <div class="actions">
+          <label>
+            It plays with
+            <select value={botDeck} onChange={(e) => setBotDeck(e.currentTarget.value as BotDeck)}>
+              {BOT_DECKS.map((kind) => <option key={kind} value={kind}>{BOT_DECK_NAMES[kind]}</option>)}
+            </select>
+          </label>
+          <div class="actions levels">
             {BOT_LEVELS.map((level) => (
-              <button key={level} onClick={() => send({ type: "playBot", deck, level })}>{level[0]!.toUpperCase() + level.slice(1)}</button>
+              <button key={level} onClick={() => send({ type: "playBot", deck, level, botDeck })}>
+                {level[0]!.toUpperCase() + level.slice(1)}
+                <small>{REWARDS.computer[level][botDeck]} coins</small>
+              </button>
             ))}
           </div>
+          <p class="muted">The coins are for a win. A loss pays {REWARDS.computer.loss}.</p>
           <p class="muted">There is no clock, and you can come back to the match later.</p>
         </section>
 

@@ -14,7 +14,8 @@ The AI uses `legalActions` and receives the same restricted view as a human, so 
 - It draws when no action beats the value of the extra cards. This matters because tapping more means drawing fewer.
 - It uses a shield when that saves a creature or a significant share of king HP.
 - Measured over simulated games with starter decks: Normal beat Easy in 60 of 60, and Hard beat Normal in 57 of 60. Repeat with `npm run simulate -- hard normal 60`.
-- Easy and Normal play with a random starter deck. Hard picks one of the decks in `HARD_DECKS` (`shared/src/decks.ts`): fire, water, food, electric, fire + water, fire + food or water + electric. They win 75% of 1,000 games against the starters when Normal plays both sides (`npm run simulate -- normal normal 1000 hard`), and 76% of 336 when Hard does. The other pairs are left out: fire + electric reached 64%, and food + electric and water + food did no better than 59% in the search that found the decks.
+- The player chooses its deck, whatever the level: a random starter, or one of the `STRONG_DECKS` (`shared/src/decks.ts`): fire, water, food, electric, fire + water, fire + food or water + electric. A win against a strong deck pays more ([economy.md](economy.md)).
+- The strong decks win 67% of 1,000 games against the starters when Normal plays both sides (`npm run simulate -- normal normal 1000 hard`). Against each other they win 48-54% overall. Pairs of types that are left out did worse in the search that found the decks.
 - Its search has a time limit and runs in a worker thread, so it can't stall other matches. A short delay makes its turns readable.
 
 `npm run balance` plays Normal against itself with many decks and writes [balance_report.md](balance_report.md), which shows how often each card wins.

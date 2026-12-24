@@ -4,10 +4,10 @@ import { PipIcon } from "../components/Symbols.tsx";
 import { change } from "../net.ts";
 
 const ABOUT: Record<StarterName, string> = {
-  fire: "Quick creatures that hit hard, and burn food.",
+  fire: "Quick creatures that hit hard, and a phoenix that comes back.",
   water: "Tough against fire, with strong late attacks.",
   food: "Healing, long walks and creatures that swallow others whole.",
-  electric: "Fast attackers, blinding light and explosions.",
+  electric: "Fast attackers, power surges and a creature that jumps anywhere.",
 };
 
 export function StarterChoice() {

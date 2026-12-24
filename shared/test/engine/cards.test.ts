@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { getCard, legalActions, tappedUnits, type Action, type CreatureCard, type EnchantmentCard, type GameState } from "../../src/index.ts";
+import { getCard, legalActions, tappedUnits, type Action, type CreatureCard, type CreatureSpace, type EnchantmentCard, type GameState } from "../../src/index.ts";
 import { seedRng } from "../../src/engine/rng.ts";
 import { act, creatureAt, doLegal, enchant, handCard, play, position, ref, refusal, use } from "./helpers.ts";
 
@@ -268,6 +268,33 @@ describe("creature specials", () => {
     const stolen = doLegal(state, "A", (a) => a.type === "useCreature" && !a.moveTo && a.ability?.enchantment === 1000);
     expect(creatureAt(stolen, "T4")!.enchantments).toEqual([]);
     expect(stolen.players.A.hand.map(({ cardId }) => cardId)).toEqual(["dry"]);
+  });
+
+  test("Lunge reaches 2 spaces, but not through creatures", () => {
+    // B2 to T2 only goes through M3; B2 to M2 through M3 or B1.
+    const lunges = (blockers: Partial<Record<CreatureSpace, string>>, own: Partial<Record<CreatureSpace, string>> = {}) => {
+      const state = position({ A: { resources: RICH, creatures: { B2: "fencer", ...own } }, B: { creatures: { T2: "soldier", M2: "soldier", ...blockers } } });
+      const fencer = creatureAt(state, "B2").card.id;
+      return legalActions(state, "A").flatMap((action) =>
+        action.type === "useCreature" && action.creature === fencer && !action.moveTo && action.ability?.index === 1 && action.ability.target?.kind === "creature"
+          ? [state.creatures.find(({ card }) => card.id === (action.ability!.target as { id: number }).id)!.space] : []).sort();
+    };
+    expect(lunges({})).toEqual(["M2", "T2"]);
+    expect(lunges({ M3: "grunt" })).toEqual(["M2", "M3"]); // around it, through B1
+    expect(lunges({}, { M3: "grunt" })).toEqual(["M2"]); // your own creatures block too
+    expect(lunges({ M3: "grunt" }, { B1: "grunt" })).toEqual(["M3"]);
+
+    const atKing = (blockers: Partial<Record<CreatureSpace, string>>) => {
+      const state = position({ A: { resources: RICH, creatures: { M3: "fencer" } }, B: { creatures: blockers } });
+      return legalActions(state, "A").some((action) => action.type === "useCreature" && !action.moveTo && action.ability?.target?.kind === "king");
+    };
+    expect(atKing({ T2: "grunt" })).toBe(true); // through T3
+    expect(atKing({ T2: "grunt", T3: "grunt" })).toBe(false);
+
+    // Walking away frees the space the Fencer stood on.
+    const state = position({ A: { resources: RICH, creatures: { M3: "fencer" } }, B: { creatures: { T2: "soldier" } } });
+    expect(hpAt(use(state, "M3", "Lunge", "T2"), "T2")).toBe(3);
+    expect(legalActions(state, "A")).toContainEqual(expect.objectContaining({ moveTo: "B2", ability: { index: 1, target: ref(state, "T2") } }));
   });
 
   test("The Spy shares a space and is in range there", () => {

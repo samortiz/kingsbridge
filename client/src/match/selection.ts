@@ -1,6 +1,6 @@
 import {
-  abilitiesOf, canPayWith, costToUse, getCard, kingDamageFrom, resourceCard, sameTarget,
-  type AbilityUse, type Action, type Cost, type CreatureSpace, type DamageType, type PlayerView, type ResourceInPlay,
+  abilitiesOf, canPayWith, costToUse, creatureCard, distance, getCard, kingDamageFrom, previewDamage, resourceCard, routes, sameTarget,
+  type Ability, type AbilityUse, type Action, type Cost, type CreatureSpace, type Creature, type DamageType, type PlayerView, type ResourceInPlay,
   type TargetRef,
 } from "@kingsbridge/shared";
 
@@ -13,6 +13,10 @@ export interface Selection {
   source: Source;
   /** Where a new creature enters, or where a creature moves first. */
   space?: CreatureSpace;
+  /** The space came with the target, so another target may still bring another space. */
+  auto?: boolean;
+  /** The target can be attacked from several spaces, and the player still has to pick one. */
+  asking?: boolean;
   ability?: number;
   target?: TargetRef;
   enchantment?: number;
@@ -48,10 +52,25 @@ const kingAttacks = (legal: readonly Action[], target?: TargetRef): KingAttack[]
     (action) => !target || (target.kind === "creature" && action.target === target.id),
   );
 
-/** The spaces to light up. A jump costs extra. */
-export function spacesFor(legal: readonly Action[], selection: Selection): Map<CreatureSpace, "enter" | "walk" | "jump"> {
+const creatureOf = (view: PlayerView, selection: Selection): Creature | undefined =>
+  view.creatures.find(({ card }) => selection.source.kind === "creature" && card.id === selection.source.id);
+
+/** The space the player picked, if any. */
+const fixedSpace = (selection: Selection) => (selection.auto ? undefined : selection.space);
+
+/** The ways to use the chosen ability: from the picked space, or else from every space the creature can reach. */
+function abilityUses(legal: readonly Action[], selection: Selection, space = fixedSpace(selection)): UseCreature[] {
+  if (selection.ability === undefined) return [];
+  return uses(legal, selection).filter(({ ability, moveTo }) =>
+    ability?.index === selection.ability && Boolean(ability?.withBonus) === Boolean(selection.withBonus) && (!space || moveTo === space));
+}
+
+/** The spaces to light up. A jump costs extra. With an ability chosen, only the spaces where it can be used. */
+export function spacesFor(view: PlayerView, legal: readonly Action[], selection: Selection): Map<CreatureSpace, "enter" | "walk" | "jump"> {
   const spaces = new Map<CreatureSpace, "enter" | "walk" | "jump">();
-  for (const action of from(legal, selection.source)) {
+  let actions = selection.ability === undefined ? from(legal, selection.source) : abilityUses(legal, { ...selection, space: undefined });
+  if (selection.asking) actions = approaches(view, legal, selection, selection.target!);
+  for (const action of actions) {
     if (action.type === "playCreature") spaces.set(action.space, "enter");
     if (action.type === "useCreature" && action.moveTo) spaces.set(action.moveTo, action.jump ? "jump" : "walk");
   }
@@ -60,28 +79,37 @@ export function spacesFor(legal: readonly Action[], selection: Selection): Map<C
 
 export interface AbilityOption {
   index: number;
-  name: string;
-  /** Usable from where the creature is, or will have moved to. */
-  now: boolean;
-  /** Usable after some other move. */
-  elsewhere: boolean;
+  ability: Ability;
+  /** Usable from where the creature is, or after moving. */
+  usable: boolean;
 }
 
+/** The abilities to choose from. Jumping isn't one: that is done by clicking a space. */
 export function abilityOptions(view: PlayerView, legal: readonly Action[], selection: Selection): AbilityOption[] {
-  if (selection.source.kind !== "creature") return [];
-  const { id } = selection.source;
-  const creature = view.creatures.find(({ card }) => card.id === id);
+  const creature = creatureOf(view, selection);
   if (!creature) return [];
   const actions = uses(legal, selection);
-  return abilitiesOf(creature).flatMap((ability, index) => {
-    if (ability.asMove) return [];
-    const possible = actions.filter((action) => action.ability?.index === index);
-    const now = possible.some((action) => action.moveTo === selection.space);
-    return [{ index, name: ability.name, now, elsewhere: possible.length > 0 && !now }];
-  });
+  return abilitiesOf(creature).flatMap((ability, index) =>
+    ability.asMove ? [] : [{ index, ability, usable: actions.some((action) => action.ability?.index === index) }]);
 }
 
-/** What can be picked as a target with the choices made so far. */
+/** The ability that was chosen. */
+export function chosenAbility(view: PlayerView, selection: Selection): Ability | undefined {
+  const creature = creatureOf(view, selection);
+  return creature && selection.ability !== undefined ? abilitiesOf(creature)[selection.ability] : undefined;
+}
+
+/** What can be clicked to use an ability this way: its target, the user itself, or any enemy in the area. */
+function aimsOf(view: PlayerView, action: UseCreature): TargetRef[] {
+  if (action.ability?.target) return [action.ability.target];
+  const hits = previewDamage(view, view.you, action, []).map(({ target }) => target);
+  return hits.length > 0 ? hits.filter((target) => !isOwn(view, target)) : [{ kind: "creature", id: action.creature }];
+}
+
+const isOwn = (view: PlayerView, target: TargetRef): boolean =>
+  (target.kind === "king" ? target.player : view.creatures.find(({ card }) => card.id === target.id)!.card.owner) === view.you;
+
+/** What can be picked as a target with the choices made so far, including what a creature has to move for. */
 export function targetsFor(view: PlayerView, legal: readonly Action[], selection: Selection): TargetRef[] {
   const { source } = selection;
   const targets: TargetRef[] = [];
@@ -91,9 +119,7 @@ export function targetsFor(view: PlayerView, legal: readonly Action[], selection
   if (source.kind === "king") {
     for (const action of kingAttacks(legal)) add({ kind: "creature", id: action.target });
   } else if (source.kind === "creature") {
-    for (const { moveTo, ability } of uses(legal, selection)) {
-      if (ability?.target && ability.index === selection.ability && moveTo === selection.space) add(ability.target);
-    }
+    for (const action of abilityUses(legal, selection)) aimsOf(view, action).forEach(add);
   } else {
     for (const action of from(legal, source)) {
       if (action.type === "playEnchantment") add({ kind: "creature", id: action.creature });
@@ -103,29 +129,72 @@ export function targetsFor(view: PlayerView, legal: readonly Action[], selection
   return targets;
 }
 
+/** The ways to reach a target by moving. Jumps, which cost extra, only count when walking isn't enough. */
+function approaches(view: PlayerView, legal: readonly Action[], selection: Selection, target: TargetRef): UseCreature[] {
+  const all = abilityUses(legal, selection).filter((action) => action.moveTo && aimsOf(view, action).some((one) => sameTarget(one, target)));
+  const walks = all.filter(({ jump }) => !jump);
+  return walks.length > 0 ? walks : all;
+}
+
+/** Picks a target the player clicked. If the creature has to move and could go to several spaces, the player is asked which. */
+export function chooseTarget(view: PlayerView, legal: readonly Action[], selection: Selection, target: TargetRef): Selection {
+  const aimed = aim(view, legal, selection, target);
+  if (!aimed.auto || !aimed.space) return aimed;
+  const spaces = new Set(approaches(view, legal, selection, target).map(({ moveTo }) => moveTo));
+  return spaces.size > 1 ? { ...aimed, space: undefined, auto: false, target, asking: true } : aimed;
+}
+
+/**
+ * Picks a target. If it is out of reach, the creature moves too: walking before a jump that costs extra,
+ * as few steps as possible, and then to where the fewest enemies are next to it.
+ */
+export function aim(view: PlayerView, legal: readonly Action[], selection: Selection, target: TargetRef): Selection {
+  const creature = creatureOf(view, selection);
+  if (!creature) return { ...selection, target };
+  const walks = routes(view, creature);
+  const score = (action: UseCreature): number[] => {
+    const space = action.moveTo ?? creature.space;
+    const hits = action.ability!.target ? [] : previewDamage(view, view.you, action, []);
+    const enemies = view.creatures.filter(({ card, space: other }) => card.owner !== view.you && distance(space, other) <= 1);
+    return [
+      action.jump ? 1 : 0,
+      action.moveTo ? (walks.get(action.moveTo)?.length ?? 0) : 0,
+      hits.reduce((sum, hit) => sum + (isOwn(view, hit.target) ? 1 : -1), 0),
+      enemies.length,
+    ];
+  };
+  const [best] = abilityUses(legal, selection)
+    .filter((action) => aimsOf(view, action).some((one) => sameTarget(one, target)))
+    .map((action) => ({ action, score: score(action) }))
+    .sort((a, b) => a.score.map((value, i) => value - b.score[i]!).find((difference) => difference !== 0) ?? 0);
+  if (!best) return selection;
+  const { moveTo, ability } = best.action;
+  return keepPayment(view, legal, selection, {
+    ...selection, space: moveTo, auto: fixedSpace(selection) === undefined, target: ability!.target, enchantment: undefined, asking: false,
+  });
+}
+
 function effectOf(view: PlayerView, id: number): string | undefined {
   const instance = view.hand.find((card) => card.id === id);
   const card = instance && getCard(instance.cardId);
   return card?.kind === "effect" ? card.use.op : undefined;
 }
 
-/** Picks an ability, along with its target if there is only one. */
-export function chooseAbility(view: PlayerView, legal: readonly Action[], selection: Selection, index: number): Selection {
-  const next: Selection = { ...selection, ability: index, target: undefined, enchantment: undefined, withBonus: false, pay: undefined };
-  const targets = targetsFor(view, legal, next);
-  return targets.length === 1 ? { ...next, target: targets[0] } : next;
-}
+export const chooseAbility = (selection: Selection, index: number): Selection => ({ ...select(selection.source), ability: index });
 
-/** Picks a space. An ability and target stay picked if they still work from there. */
-export function chooseSpace(view: PlayerView, legal: readonly Action[], selection: Selection, space?: CreatureSpace): Selection {
-  const next: Selection = { ...selection, space, pay: undefined };
-  if (next.ability === undefined) return next;
-  if (!abilityOptions(view, legal, next).some(({ index, now }) => index === next.ability && now)) {
-    return { ...next, ability: undefined, target: undefined, enchantment: undefined, withBonus: false };
-  }
-  const targets = targetsFor(view, legal, next);
-  const kept = targets.find((target) => next.target && sameTarget(target, next.target));
-  return { ...next, target: kept ?? (targets.length === 1 ? targets[0] : undefined) };
+/** Picks a space, or none. The target has to be picked again, unless the space was asked for because of it. */
+export const chooseSpace = (view: PlayerView, legal: readonly Action[], selection: Selection, space?: CreatureSpace): Selection =>
+  selection.asking && selection.target && space ? aim(view, legal, { ...selection, space, asking: false }, selection.target)
+  : keepPayment(view, legal, selection, { ...selection, space, auto: false, asking: false, target: undefined, enchantment: undefined });
+
+/** Resources that the player picked stay picked while the price is the same. */
+function keepPayment(view: PlayerView, legal: readonly Action[], before: Selection, next: Selection): Selection {
+  if (!before.pay) return next;
+  const price = (selection: Selection) => {
+    const action = draftFor(view, legal, selection);
+    return action && costOf(view, action);
+  };
+  return price(before) === price(next) ? next : { ...next, pay: undefined };
 }
 
 /** How many resources an effect card needs picked from each side. */
@@ -199,6 +268,7 @@ export function chooseKingTarget(view: PlayerView, legal: readonly Action[], sel
 /** The action these choices make, or null while something is still missing. */
 export function actionFor(view: PlayerView, legal: readonly Action[], selection: Selection): Action | null {
   const { source, space, target } = selection;
+  if (selection.asking) return null;
   let action: Action | undefined;
   if (source.kind === "king") {
     if (!target || target.kind !== "creature" || !selection.damageType || !selection.pay?.length) return null;
@@ -231,10 +301,53 @@ export function actionFor(view: PlayerView, legal: readonly Action[], selection:
   return selection.pay && "pay" in action ? { ...action, pay: selection.pay } : action;
 }
 
-/** Whether an attack's extra damage (Shock) can be added to the current choices. */
-export const canAddBonus = (view: PlayerView, legal: readonly Action[], selection: Selection): boolean =>
-  actionFor(view, legal, { ...selection, withBonus: true, pay: undefined }) !== null &&
-  uses(legal, selection).some(({ ability }) => ability?.index === selection.ability && ability?.withBonus);
+/** The action so far, to show its price before everything has been chosen. Null when the price isn't known yet. */
+export function draftFor(view: PlayerView, legal: readonly Action[], selection: Selection): Action | null {
+  const action = actionFor(view, legal, selection);
+  if (action) return action;
+  if (selection.source.kind === "king" || chosenAbility(view, selection)?.costPerTargetHp) return null;
+  // Marking resources for the price would look like picking them for the card.
+  if (resourcePicks(view, selection).mine > 0) return null;
+  const options = selection.source.kind === "hand" ? from(legal, selection.source) : abilityUses(legal, selection);
+  const draft = options.find((one) => !("jump" in one)) ?? options[0];
+  if (!draft) return null;
+  return selection.pay && "pay" in draft ? { ...draft, pay: selection.pay } : draft;
+}
+
+/** Whether to ask before doing this, because the last click doesn't make clear what will happen. */
+export function needsConfirming(view: PlayerView, action: Action): boolean {
+  if (action.type === "playEffect") return !view.creatures.some(({ card }) => card.id === action.choose[0]);
+  if (action.type !== "useCreature") return action.type === "kingAttack";
+  if (!action.ability) return false;
+  const { target, index, withBonus } = action.ability;
+  // It hits a whole area, or needs no target at all.
+  if (!target) return true;
+  const creature = view.creatures.find(({ card }) => card.id === action.creature)!;
+  // More expensive than the ability says, for a jump or a big meal.
+  const price = costOf(view, action)!.pips.length;
+  const printed = abilitiesOf(creature)[index]!.cost.pips.length;
+  if (price > printed + (withBonus ? costToUse(view, creature, false, action.ability).pips.length - costToUse(view, creature, false, { index, target }).pips.length : 0)) return true;
+  // Several enchantments to choose from.
+  return action.ability.enchantment !== undefined
+    && view.creatures.find(({ card }) => target.kind === "creature" && card.id === target.id)!.enchantments.length > 1;
+}
+
+/** Whether an attack's extra damage (Shock) can be added to the chosen ability. */
+export const canAddBonus = (legal: readonly Action[], selection: Selection): boolean =>
+  abilityUses(legal, { ...selection, withBonus: true }).length > 0;
+
+export function chooseBonus(view: PlayerView, legal: readonly Action[], selection: Selection, withBonus: boolean): Selection {
+  const next: Selection = { ...selection, withBonus, pay: undefined };
+  // A target that can't be paid for with the bonus has to be picked again.
+  return actionFor(view, legal, next) ? next : { ...next, target: undefined, asking: false, space: fixedSpace(selection) };
+}
+
+/** The jump of a creature that has one, which is used by clicking a space. */
+export function jumpFor(view: PlayerView, legal: readonly Action[], selection: Selection): Ability | undefined {
+  const creature = creatureOf(view, selection);
+  if (!creature || !uses(legal, selection).some(({ jump }) => jump)) return undefined;
+  return creatureCard(creature).abilities.find(({ asMove }) => asMove);
+}
 
 /** The price of an action, or null when it is free or has no fixed price. */
 export function costOf(view: PlayerView, action: Action): Cost | null {

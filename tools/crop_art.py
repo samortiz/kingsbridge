@@ -1,4 +1,6 @@
-"""Cuts the drawings out of the photos of the cards, into client/public/art/<card id>.webp.
+"""Cuts the drawings out of the photos of the cards, into assets/photo_drawings/<card id>.webp.
+
+The game shows the redrawn versions in client/public/art/. These are the originals to compare them with.
 
 Setup:  python3 -m venv /tmp/art && /tmp/art/bin/pip install opencv-python-headless
 Run:    /tmp/art/bin/python tools/crop_art.py
@@ -11,7 +13,7 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "client/public/art"
+OUT = ROOT / "assets/photo_drawings"
 CARD = (600, 960)  # every card is straightened to this size
 LONGEST = 360  # pixels of a finished drawing
 

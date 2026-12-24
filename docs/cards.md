@@ -78,7 +78,7 @@ Notation: `F` fire, `E` electric, `G` food (green), `W` water, `*` any (black). 
 | Grunt | * | 5 | Punch *: 2. Kick **: 3 | Haste |
 | Worker | ** | 6 | Smack *: 2. Shovel Whack **: 4. Help **: heal another creature 4 | |
 | Soldier | ** | 7 | Slash *: 2. Pierce **: 4. Berzerk ***: 6 | |
-| Fencer | ** | 7 | Stab *: 2. Lunge **: 4, range 2 | |
+| Fencer | ** | 7 | Stab *: 2. Lunge **: 4, range 2, blocked by creatures in between | |
 | Wizard Thief | *** | 7 | Magic Missile *: 2, anywhere, not king. Steal Enchantment **: take one into your hand. Strike **: 4 | |
 | Catapult | *** | 7 | Shoot **: 3, anywhere, not king | |
 
@@ -137,11 +137,15 @@ A new player chooses one. 40 cards each.
 | Part | Fire | Water | Food | Electric |
 |---|---|---|---|---|
 | Resources (18) | 14 Fire, 2 Fire x2, 2 No Type | 14 Water, 2 Water x2, 2 No Type | 14 Food, 2 Food x2, 2 No Type | 14 Electric, 2 Electric x2, 2 No Type |
-| 3 copies (6) | Fire Ball, Candle | Dace, Trout | Furry, Fox | Spark, Electric Eel |
-| 2 copies (8) | Campfire, Lava Lump, Fire Worm, Grunt | Minnows, Mackerel, Barracuda, Grunt | Chompy, Leech, Blob, Grunt | Twinkle, Live Wire, Light Bulb, Grunt |
-| Instants, 2 each (4) | Flaming Sword, Fire Shield | Splash, Water Shield | Rot, Leaf Shield | Zap, Energy Shield |
-| 1 copy (4) | Obsidian Skin, Fizz Blizz, Untap, Boost | Liquid Skin, Wet, Untap, Boost | Bark Skin, Block, Untap, Boost | Resistance Skin, Dry, Untap, Boost |
+| Own creatures | 3 Fire Ball, 3 Campfire, 2 Lava Lump, 1 Phoenix | 3 Dace, 3 Trout, 2 Mackerel, 2 Barracuda | 3 Furry, 3 Leech, 2 Fox, 1 Chompy, 1 Blob, 1 Princess | 3 Electric Eel, 3 Live Wire, 1 Spark, 1 Twinkle, 1 Tentacular |
+| Creatures without a type | 3 Grunt, 2 Soldier | 2 Grunt, 2 Soldier | 2 Grunt, 2 Soldier | 3 Grunt, 2 Soldier |
+| Instants | 2 Flaming Sword, 2 Fire Shield | 2 Splash, 2 Water Shield | 2 Rot, 1 Shield | 3 Zap, 1 Energy Shield |
+| Enchantments and effects | Obsidian Skin, Salvage, Untap, Boost | Liquid Skin, Block, Untap, Boost | 2 Wet, Untap, Boost | Fizz Blizz, Wet, Untap, Boost |
 
-## Decks for the Hard computer
+They are made to be even: in simulated games each wins about 43-57% against each other one ([balance_report.md](balance_report.md)). The matchups are easily upset by cards that work against one type. Candle and Fire Worm (+2F against food) and Fox (Def -2E) made fire beat food and food beat electric about two times in three. After a change, run `npm run balance`.
 
-`HARD_DECKS` in `shared/src/decks.ts`. [computer.md](computer.md) says how they were chosen.
+Players keep the cards and the deck they were given when they chose, so a change here only reaches new players.
+
+## Strong decks for the computer
+
+`STRONG_DECKS` in `shared/src/decks.ts`. [computer.md](computer.md) says how they were chosen.

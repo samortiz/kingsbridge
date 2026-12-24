@@ -5,7 +5,7 @@ Preact, in `client/src/`.
 | Screen | Contents |
 |---|---|
 | Login | Sign in, register |
-| Play (home) | Choose a deck, then play the computer, create or join a room, or challenge someone who is online |
+| Play (home) | Choose a deck, then play the computer (level and kind of deck, with the coins for a win), create or join a room, or challenge someone who is online |
 | Starter choice | Four starter decks |
 | Collection | Card grid with filters for type, kind, cost and owned; click to enlarge or sell |
 | Deck editor | Collection on one side, deck on the other; running count to 40, resource balance, live legality messages. Unfinished decks can be saved, and are marked |
@@ -18,46 +18,73 @@ A challenge from another player shows as a notice at the top of every screen exc
 ## Match screen
 
 ```text
-┌──────────────────────────────────────────────────────────┐
-│ Opponent: name, king HP, hand count, deck, resources     │
-├──────────────────────────────────────────────┬───────────┤
-│                                              │ Card      │
-│        Board: river, bridges, trees,         │ detail    │
+┌──────────────────────────────────────────────┬───────────┐
+│ Opponent: name, hand count, deck, resources  │ Whose turn│
+├──────────────────────────────────────────────┼───────────┤
+│                                              │ Draw,     │
+│        Board: river, bridges, trees,         │ choices   │
 │        13 spaces, 2 kings                    ├───────────┤
-│                                              │ Game log  │
+│                                              │ Card      │
+├──────────────────────────────────────────────┤ detail    │
+│ You: resources (tapped ones turned)          │ Game log  │
 ├──────────────────────────────────────────────┴───────────┤
-│ Your resources (tapped ones turned)     [Draw 2 cards]   │
 │ Your hand                                                │
 └──────────────────────────────────────────────────────────┘
 ```
 
 - The board is always turned so your king is at the bottom.
+- The banner (`TurnBanner.tsx`) says whose turn it is: filled when you have to do something, dark with moving dots when you wait. The strip of whoever has to act lights up, and the hand is dimmed while waiting. Two notes call a player who was waiting.
+- While an attack can be answered with an instant, for either player, the banner and the edge of the board turn red, a line runs from the attacker to its target, and the banner says who may play an instant.
+- Yours is always purple and the opponent's orange, whichever side the server gave you. Creatures have their name on that colour, a tint of it as background, and an arrow pointing at the enemy side, for whoever can't tell the colours apart.
 - Selecting a card or creature highlights its legal spaces and targets, taken from `legalActions`.
-- Using a creature: click it, click a space (optional), click an ability, click a target, confirm the payment. The predicted damage is shown before confirming, leaving out cards the opponent might play.
+- The panel shows the card under the pointer, and keeps it when the pointer leaves. A clicked card comes back after pointing at others, also after the next move.
+- A creature in play adds up its enchantments (`creatureMarks`): all its abilities, its total defence and its attack bonuses. The large card also lists each enchantment.
+- Clicking a resource card in the hand plays it.
+- Clicking a card or creature and then a space plays it there or moves it there, at once. Moving uses the creature for this round, so to move and attack, choose the ability first.
+- Using an ability: click the creature, choose from the menu next to it (`AbilityMenu.tsx`), click a target. Every target shows the predicted damage, leaving out cards the opponent might play. A target with a dashed line is out of reach, and the creature moves closer first. If it could attack from several spaces, those light up and the player clicks one (`chooseTarget` in `selection.ts`); a paid jump is only offered there when walking isn't enough. Clicking a space before the target works too, also for a jump.
+- A Use or Play button only appears when the last click doesn't make clear what will happen (`needsConfirming`): attacks on an area, abilities without a target, a price higher than the ability's own (a jump, Swallow), several enchantments to steal, effect cards that don't go on a creature, and the king's attack.
 - The Draw button always shows how many cards you would get.
 - Response prompt: the incoming attack, your playable instants, the resulting damage for each, Pass, and a countdown.
-- The suggested payment can be changed by clicking other resources. Enter confirms, Escape cancels.
+- The suggested payment is marked as soon as the price is known, and can be changed by clicking other resources before the last choice. Enter presses the Use or Play button, Escape cancels.
 - `MatchScreen` works from one player's view, their legal actions and a callback, so online play uses the same screen.
 - On one screen (`/local`), player A stays at the bottom and the hand shown is that of whoever has to choose. Hands can be covered between turns, and the match survives a reload.
 - Types have an icon as well as a colour, for colour-blind players.
 - The river, bridges, trees and reeds are drawn after the paper board. Creatures slide when they move and shake when they are hit; sounds are made by the browser and can be turned off.
 
+### Symbols on small cards
+
+Cards in the hand and on the board show their rules as symbols, made from the card data in `client/src/components/marks.ts`. A test checks that every line of rules text has one. The large card shows each symbol next to its sentence, which is how players learn them; pointing at a symbol shows the sentence too.
+
+| Symbol | Meaning | Symbol | Meaning |
+|---|---|---|---|
+| Double arrow | Haste (only in the hand) | Hourglass | Damage at the end of the round; with ∞, of every round |
+| Shield | Lowers damage | Struck-out eye | May miss |
+| Crossed swords | Extra damage against a type | Turning arrow | Taps, or untaps |
+| Heart | HP | Skull | Kills; with a minus, itself |
+| Footprints | Spaces per move | Star | The number of enchantments; with a tray, takes one |
+| Diagonal arrow | Range; struck out, safe from ranged attacks | Rays | Hits everything around it |
+| Crown | Kings; struck out, not kings | Two circles | Can share a space |
+
+A card that is too full leaves things out instead of shrinking its text (`fit.ts`): first the drawing, then what abilities cost, their side effects, all but one row of the other symbols, the abilities, and at last those symbols too. On phones much of this is left out on the board. The ability menu and the large card always show everything.
+
 ## Screen sizes
 
 - Works on computers, tablets and phones, upright or sideways, from 360 pixels wide. There are three layouts, chosen by the size of the window (`client/src/screen.ts`, `style.css`):
-  - Wide: the board, with the card being read and the log beside it. Computers, and tablets held sideways.
+  - Wide: the board, with the turn, the choices, the card being read and the log beside it, and the hand below across the whole width. Computers, and tablets held sideways. Up to 860 pixels high, the log makes room for the card being read; up to 760, sound and Give up are under Menu too.
   - Upright: board, choices and hand below each other. Phones and tablets.
   - Sideways with little height: the choices are beside the board. Phones.
 - The last two have no room for a panel. There, tapping a card that can't be used opens it large, a Read button opens the selected one, and the log, sound and Give up are under Menu.
+- On short phones the controls scroll sooner, so that cards on the board keep a readable height. Copies of an instant share one button.
 - Phones cut the connection when they are locked. The page connects again as soon as it is visible, and the match goes on. During a match the screen stays on, if the browser allows it (only over HTTPS).
 - Needs iOS or iPadOS 16.4, or Chrome 111, or newer.
 
 ## Card art
 
-1. A script straightens each card in the photos, crops the drawing area, and evens out lighting and background.
-2. Frame, name, cost, HP and rules text are drawn by the client from card data, so text stays sharp and a rule change needs no new image.
-3. The photos have uneven light and yellow ink is faint on white. The saved photos are 2212 x 1659, so one drawing is only about 150-200 pixels wide: fine for small cards on the board, soft when enlarged. They turned out clear enough to use. For sharper ones, scan the cards or photograph a few at a time, put the files in `assets/source_photos/`, and change the positions in `tools/crop_art.py`.
-4. The result is 67 drawings in `client/public/art/`, one for every card except the 13 resources, which keep their symbols: each type has its own shape, which helps colour-blind players.
+- `client/public/art/` has 67 SVG drawings, one for every card except the 13 resources, which keep their symbols: each type has its own shape, which helps colour-blind players.
+- They are redrawn after the drawings on the paper cards, in the same style: felt-tip lines with round ends, a few plain colours, stick figures, no shading. They stay sharp at any size, and together are about 60 kB.
+- To change one, edit its file. Lines are about 5 units wide in a drawing about 120 units long. The `viewBox` fits the drawing closely, and the longest side of `width` and `height` is 360. The background is transparent, because cards are tinted.
+- The originals, cropped from the photos by `tools/crop_art.py`, are in `assets/photo_drawings/`. The game doesn't use them.
+- Frame, name, cost, HP and rules text are drawn by the client from card data, so a rule change needs no new drawing.
 
 ### Layout of a card
 

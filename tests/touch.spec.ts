@@ -11,11 +11,16 @@ const SCREENS = {
 const touch = { hasTouch: true, isMobile: true };
 
 /** Text or buttons in a match that are cut off. */
-const cutOff = (page: Page) => page.evaluate(() => {
+const cutOff = (page: Page) => page.evaluate(async () => {
+  // Cards are fitted again just before the screen is drawn, after animation frames, so look once that has happened.
+  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
   const bad: string[] = [];
   // Damage previews stick out on purpose.
   const previews = [...document.querySelectorAll<HTMLElement>(".preview, .float")];
   for (const one of previews) one.style.display = "none";
+  // So do the arrows that show whose creature it is.
+  const noArrows = document.head.appendChild(document.createElement("style"));
+  noArrows.textContent = ".board .creature::after { display: none; }";
   for (const tile of document.querySelectorAll<HTMLElement>(".board .creature, .king, .hand-card")) {
     // Lines of text are a little taller than their letters.
     if (tile.scrollHeight > tile.clientHeight + 2 || tile.scrollWidth > tile.clientWidth + 1) {
@@ -28,6 +33,7 @@ const cutOff = (page: Page) => page.evaluate(() => {
     if (left < 0 || top < 0 || right > innerWidth + 1 || bottom > innerHeight + 1) bad.push(`off screen: ${button.textContent}`);
   }
   for (const one of previews) one.style.display = "";
+  noArrows.remove();
   return bad;
 });
 
@@ -42,7 +48,6 @@ for (const [name, [width, height]] of Object.entries(SCREENS)) {
       // A card from the hand to the board, only by tapping.
       const first = await page.locator(".controls strong").first().textContent();
       await page.locator(".hand-card.usable").filter({ hasText: "Resource" }).first().tap();
-      await page.locator("[data-confirm]").tap();
       await expect(page.locator(".controls strong").first()).not.toHaveText(first!);
 
       for (let round = 0; round < 6; round++) {
@@ -51,7 +56,7 @@ for (const [name, [width, height]] of Object.entries(SCREENS)) {
         if (process.env.SHOTS && round === 2) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${width}x${height}.png` }));
         expect(await spill(page)).toEqual([0, 0]);
         expect(await overlaps(page)).toEqual([]);
-        expect(await cutOff(page)).toEqual([]);
+        await expect.poll(() => cutOff(page), { timeout: 1000 }).toEqual([]);
         if (await page.locator("[data-finish]").count()) break;
       }
       // A creature can be read: beside the board, or on top of it.
@@ -78,12 +83,18 @@ for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()
   test.describe(`${width}x${height}`, () => {
     test.use({ viewport: { width, height }, ...touch });
     test("nothing is cut off during a long match", async ({ page }) => {
+      test.setTimeout(60_000);
       await startLocal(page, ["random", "random"]);
       for (let part = 0; part < 25 && !(await page.locator("[data-finish]").count()); part++) {
         await clickThroughMatch(page, 100 * (i + 1) + part, 10);
+        // Nothing appears by itself after a move and pushes the board away.
+        const height = () => page.locator(".board").evaluate((board) => board.clientHeight);
+        const before = await height();
+        await page.waitForTimeout(200);
+        expect(await height()).toBe(before);
         expect(await spill(page)).toEqual([0, 0]);
         expect(await overlaps(page)).toEqual([]);
-        expect(await cutOff(page)).toEqual([]);
+        await expect.poll(() => cutOff(page), { timeout: 1000 }).toEqual([]);
       }
     });
 
@@ -110,7 +121,7 @@ for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()
       await expect(page.locator(".space.shared")).toHaveCount(2);
       await shot("shared");
       expect(await overlaps(page)).toEqual([]);
-      expect(await cutOff(page)).toEqual([]);
+      await expect.poll(() => cutOff(page), { timeout: 1000 }).toEqual([]);
       // Both can be reached with a finger.
       await page.locator("[data-creature='902']").tap();
       await expect(page.getByRole("dialog")).toContainText("Burning Cheese");

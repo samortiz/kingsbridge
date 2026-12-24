@@ -33,6 +33,7 @@ There are 13 creature spaces and 2 king spaces, copied from the hand-drawn board
 | King A | B1, B2, B3, B4 |
 
 - Distance is the number of lines between two spaces. "Adjacent" or "in range" means distance 1 unless a card says otherwise.
+- An attack with range 2 (Lunge) needs a free space in between, on any route. Creatures of both players block it, the Spy and Spy Bush too. Attacks that reach anywhere on the board are never blocked.
 - Distance does not pass through a king space, so T1 is not 2 away from T4 through the king.
 - River, bridges, trees and reeds are decoration and don't affect movement.
 - One creature per space. The Spy and Spy Bush may share a space with one other creature, friend or enemy; creatures sharing a space are in range of each other.

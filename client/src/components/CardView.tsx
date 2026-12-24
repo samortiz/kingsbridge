@@ -1,18 +1,23 @@
 import { Fragment } from "preact";
-import { describeAbility, describeCard, type Ability, type Card } from "@kingsbridge/shared";
+import { creatureCard, getCard, maxHpOf, type Ability, type Card, type Creature } from "@kingsbridge/shared";
 import { Art } from "./Art.tsx";
-import { CostView, DamageView, PipIcon } from "./Symbols.tsx";
+import { abilityMarks, cardMarks, creatureMarks, type Mark } from "./marks.ts";
+import { CostView, DamageView, MarkView, PipIcon } from "./Symbols.tsx";
 
-function AbilityView({ ability }: { ability: Ability }) {
-  const notes = describeAbility(ability);
+/** Rules in words, each after the symbols that stand for it on small cards. */
+const Rules = ({ marks, note }: { marks: Mark[]; note?: boolean }) => (
+  <>{marks.map((mark) => <p key={mark.label} class={note ? "note" : ""}><MarkView mark={mark} silent /> {mark.label}</p>)}</>
+);
+
+function AbilityView({ ability, from }: { ability: Ability; from?: string }) {
   return (
     <li>
       <div class="ability">
-        <span>{ability.name}</span>
+        <span>{ability.name}{from && from !== ability.name && <small> ({from})</small>}</span>
         <CostView cost={ability.cost} />
         <DamageView damage={ability.damage} />
       </div>
-      {notes.length > 0 && <p class="note">{notes.join(". ")}.</p>}
+      <Rules marks={abilityMarks(ability)} note />
     </li>
   );
 }
@@ -31,7 +36,7 @@ export function CardView({ card }: { card: Card }) {
           ))}
         </div>
         <h3>{card.name}</h3>
-        {describeCard(card).map((line) => <p key={line} class="note">{line}</p>)}
+        <Rules marks={cardMarks(card)} note />
       </article>
     );
   }
@@ -56,8 +61,42 @@ export function CardView({ card }: { card: Card }) {
             <CostView cost={extraCost} />
           </div>
         )}
-        {describeCard(card).map((line) => <p key={line}>{line}</p>)}
+        <Rules marks={cardMarks(card)} />
       </div>
+    </article>
+  );
+}
+
+/** A creature in play: what it can do now, with its enchantments added up, and then each enchantment. */
+export function CreatureView({ creature }: { creature: Creature }) {
+  const card = creatureCard(creature);
+  const enchantments = creature.enchantments.map(({ id, cardId }) => ({ id, card: getCard(cardId) }));
+  const marks = creatureMarks(creature);
+  return (
+    <article class="card creature in-play">
+      <header>
+        <CostView cost={card.cost} free="Free" />
+        <strong>{creature.hp} / {maxHpOf(creature)} HP</strong>
+      </header>
+      <h3>{card.name}</h3>
+      <Art cardId={card.id} />
+      {marks.length > 0 && <div class="totals"><Rules marks={marks} /></div>}
+      <ul>
+        {card.abilities.map((ability, i) => <AbilityView key={i} ability={ability} />)}
+        {enchantments.map(({ id, card: one }) => one.kind === "enchantment" && one.ability && <AbilityView key={id} ability={one.ability} from="Enchantment" />)}
+      </ul>
+      {enchantments.length > 0 && (
+        <section class="enchantments" aria-label="Enchantments">
+          <h4>Enchantments</h4>
+          {enchantments.map(({ id, card: one }) => (
+            <div key={id}>
+              <strong>{one.name}</strong>
+              {cardMarks(one).map((mark) => <MarkView key={mark.label} mark={mark} />)}
+              {one.kind === "enchantment" && one.ability && <span>ability, above</span>}
+            </div>
+          ))}
+        </section>
+      )}
     </article>
   );
 }

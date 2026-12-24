@@ -30,8 +30,9 @@ button.primary { border-color: #ffd28a; color: #2a211c; background: #ffd28a; fon
 button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-.player-A { --player: #a48bff; }
-.player-B { --player: #ff9d5c; }
+.player-A, .turned .player-B { --player: #a48bff; --tint: #e6dfff; }
+/* Whoever sits at the bottom of the screen is always purple. */
+.player-B, .turned .player-A { --player: #ff9d5c; --tint: #ffe0c9; }
 
 .home {
   display: grid;
@@ -68,6 +69,15 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .ability { display: flex; align-items: center; gap: 0.3rem; font-size: 0.92rem; }
 .ability .damage { margin-left: auto; }
 
+/* A creature in play, with everything on it: compact, so that it fits beside the board without scrolling. */
+.card.in-play .art { height: 64px; margin-bottom: 0.3rem; }
+.card.in-play h3 { margin-bottom: 0.2rem; }
+.card.in-play ul { gap: 0.3rem; }
+.card.in-play .totals { margin-bottom: 0.4rem; }
+.enchantments { margin-top: 0.5rem; padding-top: 0.3rem; border-top: 2px solid #d8cdb8; font-size: 0.85rem; }
+.enchantments h4 { margin: 0 0 0.1rem; font-size: 0.85rem; color: #8a5a00; }
+.enchantments > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.4rem; margin-top: 0.15rem; }
+
 .card.resource h3 { margin-top: 0.8rem; }
 .card.resource { justify-content: center; align-items: center; text-align: center; }
 .gives { display: flex; align-items: center; gap: 0.4rem; }
@@ -93,6 +103,30 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .damage svg { width: 18px; height: 18px; vertical-align: -3px; fill: var(--type); }
 .damage svg.small { width: 13px; height: 13px; vertical-align: -1px; }
 
+.icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
+.icon path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon.filled path { fill: currentColor; stroke: none; }
+.icon-heart, .icon-skull { color: #b3203a; }
+.icon-king, .icon-star { color: #8a5a00; }
+.mark { display: inline-flex; align-items: center; gap: 1px; white-space: nowrap; }
+.mark .pip { width: 1.15em; height: 1.15em; }
+.mark b { font-weight: 700; }
+.card .mark { padding: 0 3px; border-radius: 5px; color: #222; background: #ece5d6; }
+
+/* Small cards: rules in symbols only. */
+.uses, .marks { display: flex; font-size: var(--marks, 13px); line-height: 1.15; }
+.uses { flex-direction: column; gap: 1px; }
+.marks { flex-wrap: wrap; justify-content: center; gap: 1px 5px; }
+.use { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.use .cost { gap: 0; }
+.use .cost small { font-size: 0.75em; }
+.use .pip, .board .creature .uses .pip, .board .creature .marks .pip { width: 1.1em; height: 1.1em; }
+.use .damage { display: inline-flex; font-size: 1.1em; }
+.use .damage > span { display: inline-flex; align-items: center; }
+.use .damage svg, .use .damage svg.small { width: 1em; height: 1em; }
+/* The type's shape is enough. */
+.use .damage svg:not(:last-child) { display: none; }
+
 /* Safari keeps its own light menus unless they are drawn here. */
 .page select, .setup select { -webkit-appearance: none; appearance: none; }
 .page label:has(> select), .setup label:has(> select) { position: relative; }
@@ -114,28 +148,35 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .match {
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 236px;
-  gap: 0.6rem;
+  grid-template: "far aside" auto "board aside" minmax(0, 1fr) "near aside" auto "hand hand" auto / minmax(0, 1fr) clamp(250px, 25vw, 330px);
+  gap: 0.4rem 0.6rem;
   height: 100dvh;
   padding: 0.5rem;
 }
-.table { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 0.4rem; min-width: 0; min-height: 0; }
-.match aside { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
-.match aside .actions { margin: 0; }
+.match .table { display: contents; }
+.side.far { grid-area: far; }
+.side.near { grid-area: near; }
+.board { grid-area: board; }
+.controls { grid-area: controls; }
+.hand { grid-area: hand; }
+.match aside { grid-area: aside; display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
+.match aside .actions { margin: auto 0 0; }
 .match aside .actions button { flex: 1; padding: 0.4rem 0.3rem; font-size: 0.85rem; }
 .match button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.match .detail { flex: 0 1 auto; min-height: min(324px, 50%); max-height: 60%; overflow: auto; }
+.match .detail { flex: 0 1 auto; min-height: 5rem; overflow: auto; }
+.match .detail .card { width: 100%; min-height: 0; }
 .match .detail > p { color: #cbbfae; }
-.match .detail .card + .card { margin-top: 0.5rem; min-height: 0; }
 .log {
-  flex: 1; min-height: 5rem; margin: 0; padding: 0.4rem 0.6rem; overflow: auto;
+  flex: 1 1 3rem; min-height: 3rem; margin: 0; padding: 0.4rem 0.6rem; overflow: auto;
   border-radius: 8px; background: #1d1613; font-size: 0.8rem; line-height: 1.4; list-style: none;
 }
 
 .side { display: flex; align-items: center; gap: 0.8rem; padding: 0.3rem 0.6rem; border-left: 6px solid var(--player); border-radius: 8px; background: #352a24; }
-.side.acting { box-shadow: 0 0 0 2px var(--player); }
+.side.acting { box-shadow: 0 0 0 3px var(--player); background: color-mix(in srgb, var(--player) 32%, #352a24); }
+.side.acting .who strong::before { content: ""; display: inline-block; width: 0.7em; height: 0.8em; margin-right: 0.4em; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .side .who { display: flex; flex-wrap: wrap; gap: 0 0.7rem; flex: none; max-width: 17rem; font-size: 0.82rem; }
 .side .who strong { width: 100%; font-size: 1rem; color: var(--player); }
+.menu-button { margin-left: auto; padding: 0 0.8rem; min-height: 36px; font-size: 0.85rem; }
 .badge { padding: 0 0.4rem; border-radius: 6px; color: #2a211c; background: #ffd28a; font-size: 0.75rem; }
 
 .resources { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
@@ -167,14 +208,16 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .reeds { width: 24px; }
 .reeds .stem { stroke: #4b8a45; }
 .reeds .head { stroke: #a25a22; stroke-width: 4.5; }
-.space { position: absolute; width: 15%; height: 17.5%; max-width: 150px; transform: translate(-50%, -50%); }
+.space { position: absolute; width: 18.5%; height: 21%; max-width: 200px; transform: translate(-50%, -50%); }
 .space.throne { width: 24%; height: 11%; max-width: 230px; }
 .throne .preview { top: 0; right: 0; }
 .slot, .board .creature, .king { position: absolute; inset: 0; width: 100%; height: 100%; padding: 2px 4px; }
-.slot { border: 2px dashed #f0e2bd; color: #f6ecd0; background: #5c6f41; }
+.slot { border: 2px dashed #f0e2bdaa; color: #f6ecd0cc; background: #6f8350; }
 .slot:disabled { opacity: 1; }
 .slot.enter, .slot.walk, .slot.jump { border: 3px solid #fff; background: #3f7a45; color: #fff; }
 .slot.jump { background: #8a7a1f; }
+.slot.asked { animation: asked 0.7s ease-in-out infinite alternate; }
+@keyframes asked { from { box-shadow: 0 0 0 1px #fff; } to { box-shadow: 0 0 0 7px #ffffff88; } }
 /* Sharing a space: the creature there stays visible, with a strip to click below it. */
 .occupied .slot:not(:disabled) { inset: auto 0 -10px; z-index: 2; height: 24px; padding: 0; font-size: 0.75rem; }
 .slot.chosen { background: #ffd28a; color: #2a211c; }
@@ -182,21 +225,50 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
   display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px;
   border: 3px solid var(--player); color: #222; background: #fffdf8; font-size: 0.85rem; line-height: 1.15;
 }
-.board .creature { display: grid; grid-template: "art name" auto "art stats" auto "art badges" auto / 42% minmax(0, 1fr); align-content: center; column-gap: 3px; }
+/* The name is on the colour of the player it belongs to. */
+.board .creature { display: grid; grid-template: "head head" auto "art uses" 1fr "marks marks" auto / 34% minmax(0, 1fr); gap: 1px 4px; padding: 0 0 2px; background: var(--tint); }
+.board .creature :is(.uses, .marks) { align-self: center; padding: 0 2px; }
+/* It also points at the enemy, for whoever can't tell the colours apart. */
+.board .creature::after {
+  content: ""; position: absolute; left: 50%; width: 22px; height: 9px; translate: -50% 0; background: var(--player); pointer-events: none;
+}
+.board .creature.own::after { bottom: calc(100% + 2px); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.board .creature.enemy::after { top: calc(100% + 2px); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 /* No height of its own, so the text decides how the rows are divided. */
-.board .creature .art { grid-area: art; width: 100%; height: 0; min-height: min(100%, 74px); align-self: center; object-fit: contain; }
-.board .creature .name { font-weight: 600; font-size: min(0.8rem, 1.5cqw); text-align: center; }
-.board .creature .stats { grid-area: stats; display: flex; justify-content: center; align-items: center; gap: 2px; }
+.board .creature .art { grid-area: art; width: 100%; height: 0; min-height: min(100%, 70px); align-self: center; object-fit: contain; }
+.board .creature .head { grid-area: head; display: flex; justify-content: center; align-items: center; gap: 0 6px; min-width: 0; padding: 1px 3px; border-radius: 3px 3px 0 0; color: #1d1613; background: var(--player); }
+.board .creature .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: min(0.85rem, 1.6cqw, 3.6cqh); text-align: center; }
+.board .creature .stats { display: flex; flex: none; justify-content: center; align-items: center; gap: 2px; padding: 0 4px; border-radius: 5px; background: #fffdf8; }
 .board .creature .stats strong { font-size: 1.15rem; }
 .board .creature .pip { width: 16px; height: 16px; }
-.board .creature .badges { grid-area: badges; max-width: 100%; overflow: hidden; font-size: 0.66rem; line-height: 1.1; color: #555; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.board .creature { --marks: clamp(10px, min(1.35cqw, 2.9cqh), 14px); }
+.board .creature .uses { grid-area: uses; }
+.board .creature .marks { grid-area: marks; }
+/* What is left out when a card is too full (fit.ts). */
+[data-fit]:not([data-fit="all"]) .art,
+[data-fit]:is([data-fit="no-costs"], [data-fit="only-damage"], [data-fit="one-row"]) .uses .cost,
+[data-fit]:is([data-fit="only-damage"], [data-fit="one-row"]) .uses .mark,
+[data-fit]:is([data-fit="no-abilities"], [data-fit="no-marks"]) .uses,
+[data-fit="no-marks"] .marks { display: none; }
+/* The first ones are burning, infected and blinded. */
+[data-fit]:is([data-fit="one-row"], [data-fit="no-abilities"]) .marks { height: 1.2em; overflow: hidden; }
+.board .creature[data-fit]:not([data-fit="all"]) { grid-template-areas: "head head" "uses uses" "marks marks"; }
+.board .creature[data-fit]:not([data-fit="all"]) .uses { justify-self: center; }
+.board .creature[data-fit]:not([data-fit="all"]) .uses, [data-fit]:is([data-fit="no-costs"], [data-fit="only-damage"], [data-fit="one-row"]) .uses { flex-flow: row wrap; justify-content: center; gap: 0 6px; }
+.board .shared .creature[data-fit] { grid-template-areas: "head" "uses" "marks"; }
 .art { mix-blend-mode: multiply; }
-.board .creature.tapped { background: #cfc8ba; transform: rotate(4deg); }
-.space.shared { width: 21%; max-width: 230px; }
+.board .creature.tapped { background: color-mix(in srgb, var(--tint) 40%, #a39c8f); transform: rotate(4deg); }
+.board .creature.tapped .head { background: color-mix(in srgb, var(--player) 65%, #8b8478); }
+.space.shared { width: 20%; max-width: 230px; }
 .space.shared:has([data-space="M1"]), .space.shared:has([data-space="M5"]) { width: 18%; }
-.board .shared .creature { right: 50%; width: 50%; padding: 2px 0; font-size: 0.75rem; }
+.board .shared .creature { right: 50%; width: 50%; font-size: 0.75rem; grid-template: "head" auto "uses" 1fr "marks" auto / minmax(0, 1fr); }
+.board .shared .creature .art { display: none; }
+.board .shared .creature .head { flex-direction: column; }
+.board .shared .creature .name { max-width: 100%; }
+.board .shared .creature { --marks: clamp(9px, min(1.1cqw, 2.4cqh), 12px); }
 .board .shared .creature ~ .creature { left: 50%; right: 0; }
-.king { flex-direction: row; gap: 0 0.4rem; white-space: nowrap; color: #fff; background: #3a2d26; }
+.king { flex-direction: row; gap: 0 0.4rem; white-space: nowrap; color: #fff; background: color-mix(in srgb, var(--player) 35%, #2a211c); }
+.king .icon { width: 1.2em; height: 1.2em; color: var(--player); }
 .king strong { font-size: 1.1rem; }
 .king .name { overflow: hidden; text-overflow: ellipsis; }
 /* Battlements, like the castles on the paper board. */
@@ -205,9 +277,18 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
   background: repeating-linear-gradient(90deg, var(--player) 0 14px, transparent 14px 26px);
 }
 .usable { box-shadow: 0 0 0 3px #ffd28a; }
+/* An attack that can still be answered. */
+.attack-lines { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.attack-lines line { stroke: #ff2e55; stroke-width: 5; stroke-dasharray: 9 9; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0.85; animation: attack 0.7s linear infinite; }
+@keyframes attack { to { stroke-dashoffset: -18; } }
+.board.answering { box-shadow: 0 0 0 4px #ff2e55; }
+.board .attacker { box-shadow: 0 0 0 4px #fff; }
+.board .attacked { box-shadow: 0 0 0 5px #ff2e55; animation: attacked 0.9s ease-in-out infinite alternate; }
+@keyframes attacked { to { box-shadow: 0 0 0 9px #ff2e5588; } }
 .board .creature.selected, .king.selected { box-shadow: 0 0 0 4px #fff; }
 .target { box-shadow: 0 0 0 4px #ff5b5b; }
-.target.chosen { box-shadow: 0 0 0 5px #ff5b5b, 0 0 0 8px #fff; }
+.target.far { box-shadow: none; outline: 3px dashed #ff5b5b; outline-offset: 1px; }
+.target.chosen { outline: none; box-shadow: 0 0 0 5px #ff5b5b, 0 0 0 8px #fff; }
 .preview {
   position: absolute; top: -10px; right: -8px; z-index: 2; padding: 0 0.4rem;
   border-radius: 8px; color: #fff; background: #c62828; font-size: 1rem; font-weight: 700;
@@ -227,9 +308,62 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
   @keyframes float { 0%, 90% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 }
 
+/* The abilities of the selected creature */
+.ability-menu {
+  position: fixed; z-index: 5; left: 0; top: 0; box-sizing: border-box; display: grid; gap: 4px;
+  width: max-content; max-width: min(300px, calc(100vw - 8px)); max-height: calc(100dvh - 8px); padding: 6px; overflow: auto;
+  border: 2px solid #ffd28a; border-radius: 10px; background: #2a211c; box-shadow: 0 4px 20px #000a; font-size: 1rem;
+}
+.ability-menu [data-ability] {
+  --marks: 1rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 0.8rem;
+  color: #222; background: #fffdf8; font-weight: 600; text-align: left;
+}
+.ability-menu p { margin: 0; font-size: 0.85rem; }
+.ability-menu .more { display: flex; gap: 4px; }
+.ability-menu .more button { flex: 1; }
+.ability-menu p .use, .controls .price .use { padding: 1px 5px; border-radius: 6px; color: #222; background: #fffdf8; }
+
+/* Who has to do something */
+.turn { box-sizing: border-box; width: 100%; padding: 0.35rem 0.7rem; border: 3px solid var(--player); border-radius: 8px; }
+.controls .turn p { width: auto; margin: 0; }
+.turn .title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+/* A long name pushes the dots and the clock to the next line. */
+.turn .title > span:first-of-type { flex: 1 1 9rem; overflow-wrap: anywhere; }
+.turn .title .icon { flex: none; width: 1.3em; height: 1.3em; }
+.turn .clock { margin-left: auto; color: #f3eee3; }
+.turn .clock.low { color: #fff; }
+.turn .more { font-size: 0.9rem; }
+.turn.mine { color: #1d1613; background: var(--player); }
+.turn.theirs { color: var(--player); background: #1d1613; }
+.turn.theirs .more { color: #f3eee3; }
+.turn.instant { border-color: #ff2e55; animation: instant 0.8s ease-in-out infinite alternate; }
+.turn.instant.mine { color: #fff; background: #b3123a; }
+.turn.instant.theirs { color: #ff9db0; border-style: dashed; }
+@keyframes instant { to { box-shadow: 0 0 0 4px #ff2e5577; } }
+.dots { display: inline-flex; flex: none; gap: 4px; }
+.dots i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: dot 1.2s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: 0.2s; }
+.dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { 0%, 70%, 100% { opacity: 0.25; } 35% { opacity: 1; } }
+/* Nothing in the hand can be played now, but it can still be read. */
+.waiting .hand-card { filter: brightness(0.6) saturate(0.6); }
+@media (prefers-reduced-motion: reduce) { .turn, .dots i, .slot.asked, .board .attacked, .attack-lines line { animation: none; } }
+
 /* Choices and hand */
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-height: 2.6rem; padding: 0.2rem 0.6rem; border-left: 6px solid var(--player); }
 .controls p { margin: 0; }
+aside .controls { flex: none; align-content: start; min-height: 6.5rem; max-height: 60%; padding: 0; border-left: 0; overflow: auto; }
+aside .controls > p { width: 100%; }
+/* With many choices they scroll, but these stay in sight. */
+aside .controls :is(.pass, [data-confirm]) { position: sticky; z-index: 1; bottom: 0; }
+aside .controls [data-confirm]:disabled { opacity: 1; color: #2a211c99; background: #8c7a5c; }
+aside .offers { flex-direction: column; gap: 0.35rem; }
+aside .offer { display: flex; align-items: center; }
+aside .salvage .hand-card { width: 140px; height: 56px; }
+/* All five cards in sight. */
+aside:has(.salvage) .controls { max-height: 100%; }
+aside:has(.salvage) :is(.detail > p, .log) { display: none; }
+aside .offer :is(.art, small) { display: none; }
 .controls .group { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
 .controls button .cost { vertical-align: middle; }
 .controls .price { display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -240,10 +374,10 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .offers { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .salvage .hand-card { flex: none; width: 96px; height: 100px; }
 .offer { display: grid; gap: 0.25rem; justify-items: center; }
-.hand { display: flex; gap: 0.35rem; min-height: 134px; padding: 6px 4px; overflow-x: auto; }
+.hand { display: flex; gap: 0.35rem; min-width: 0; padding: 6px 4px; overflow-x: auto; }
 .hand-card {
   display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-  flex: 1 0 74px; max-width: 104px; height: 124px; padding: 0.4rem 0.2rem;
+  position: relative; flex: 1 0 86px; min-width: 0; width: 86px; box-sizing: border-box; max-width: 132px; height: clamp(112px, 19.5dvh, 160px); padding: 0.3rem 0.25rem;
   color: #222; background: #fffdf8; font-size: 0.82rem; text-align: center;
 }
 .hand-card:not(.usable) { background: #c9c1b3; }
@@ -251,6 +385,14 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .hand-card.back { border-radius: 8px; background: repeating-linear-gradient(45deg, #6b4a86, #6b4a86 8px, #573a70 8px, #573a70 16px); }
 .hand-card .art { flex: 1; min-height: 0; max-width: 92%; margin: 2px 0; object-fit: contain; }
 .hand-card .name { font-weight: 600; line-height: 1.1; }
+.hand-card .price-hp { display: flex; justify-content: space-between; align-items: center; gap: 2px; width: 100%; }
+.hand-card .price-hp .cost { min-width: 0; }
+.hand-card .price-hp .pip { flex: 0 1 17px; min-width: 0; width: 17px; height: 17px; }
+.hand-card .price-hp .cost:not(:has(.pip)) { flex: none; }
+.hand-card .price-hp > small { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hand-card .marks .mark { flex-wrap: wrap; justify-content: center; }
+.hand-card .hp { flex: none; white-space: nowrap; font-size: 1.05rem; }
+.hand-card .uses { max-width: 100%; }
 .hand-card .big .pip { width: 32px; height: 32px; }
 .hand-card small { text-transform: capitalize; }
 
@@ -275,6 +417,8 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .page .deck-choice { max-width: 18rem; }
 .inline { display: flex; align-items: end; gap: 0.5rem; margin-top: 1rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+.levels button { flex: 1; padding-inline: 0.3rem; }
+.levels small { display: block; white-space: nowrap; }
 .code { font-size: 1.5rem; letter-spacing: 0.15em; color: #ffd28a; }
 .people { display: grid; gap: 0.4rem; max-height: 16rem; margin: 0; padding: 0; overflow: auto; list-style: none; }
 .people li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
@@ -352,19 +496,12 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
 
 
 /* Phones, and tablets held upright: no panel beside the board. Cards open on top, and the log is in the menu. (See screen.ts.) */
-@media (max-width: 900px), (max-height: 620px) {
+@media (max-width: 900px), (max-height: 560px) {
   .match { gap: 4px; padding: 4px; font-size: 0.9rem; }
-  .match .table { display: contents; }
-  .side.far { grid-area: far; }
-  .side.near { grid-area: near; }
-  .board { grid-area: board; }
-  .controls { grid-area: controls; }
-  .hand { grid-area: hand; }
-
   .side { gap: 0.2rem 0.6rem; min-width: 0; padding: 2px 6px; }
   .side .who { flex-wrap: nowrap; align-items: center; min-width: 0; max-width: none; font-size: 0.75rem; white-space: nowrap; }
   .side .who strong { width: auto; min-width: 2.5rem; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem; }
-  .menu-button { margin-left: auto; padding: 0 0.8rem; min-height: 30px; font-size: 0.85rem; }
+  .menu-button { min-height: 30px; }
   .resources { flex-wrap: nowrap; min-width: 0; padding: 2px 3px; overflow-x: auto; scrollbar-width: none; }
   .resources.empty { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .resource-chip { flex: none; }
@@ -372,20 +509,30 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
   .space { width: 18.5%; height: 19%; }
   .space.throne { width: 40%; height: 13%; }
   .space.shared, .space.shared:has([data-space="M1"]), .space.shared:has([data-space="M5"]) { width: 18.5%; }
-  .board .creature, .king { border-width: 2px; padding: 1px 2px; line-height: 1.05; }
+  .board .creature, .king { border-width: 2px; line-height: 1.05; }
+  .king { padding: 1px 2px; }
+  .board .creature { padding: 0 0 1px; }
+  .board .creature .head { padding: 1px 2px; }
+  .board .creature .stats { padding: 0 2px; }
+  .board .creature::after { width: 14px; height: 6px; }
+  .turn { padding: 0.2rem 0.5rem; border-width: 2px; }
+  .turn .title { font-size: 1.05rem; }
+  .turn .more { font-size: 0.8rem; }
+  .board .creature, .hand-card { --marks: 11.5px; }
+  .board .shared .creature { --marks: 10px; }
   .board .creature .stats { font-size: 0.75rem; }
   .board .creature .stats strong { font-size: 0.95rem; }
   .board .creature .pip { width: 12px; height: 12px; }
-  .board .creature .badges { -webkit-line-clamp: 1; }
-  /* Its colour and tilt show this too, and the drawing needs the room. Screen readers still say it. */
-  .board .creature .badges.only-tapped { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
-  .board .shared .creature .art, .board .shared .creature .badges { display: none; }
-  .board .shared .creature { display: flex; gap: 0; line-height: 1; }
+  /* Its colour and tilt show this too. */
+  .board .creature .stats .mark { display: none; }
+  .board .shared .creature { display: flex; justify-content: flex-start; align-items: stretch; gap: 0; line-height: 1; }
   .board .shared .creature .name { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 9px; white-space: nowrap; }
   .board .shared .creature .stats { gap: 1px; font-size: 0.65rem; }
+  .board .shared .creature .stats :is(.max, .icon) { display: none; }
   .board .shared .creature .stats strong { font-size: 0.75rem; }
   .board .shared .creature .pip { width: 9px; height: 9px; }
   .king strong { font-size: 0.9rem; }
+  .king .icon { width: 0.9em; height: 0.9em; }
   .king::before { display: none; }
   .usable { box-shadow: 0 0 0 2px #ffd28a; }
   .board .creature.selected, .king.selected { box-shadow: 0 0 0 3px #fff; }
@@ -404,11 +551,17 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
   .hand { padding: 5px 4px; }
   .hand-card { min-width: 0; padding: 3px 2px; font-size: 0.75rem; }
   .hand-card .big .pip { width: 26px; height: 26px; }
-  .hand-card .pip { width: 15px; height: 15px; }
+  .hand-card .price-hp .pip { width: 14px; height: 14px; }
+  .hand-card .hp { font-size: 0.9rem; }
+}
+
+/* The log is in the menu too, and a card needs the room. */
+@media (max-height: 860px) {
+  aside .detail:has(.card) + .log, aside .detail .card .art { display: none; }
 }
 
 /* Upright: everything below each other. */
-@media (max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 620.02px) {
+@media (max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 560.02px) {
   .match { grid-template: "far" auto "board" minmax(0, 1fr) "near" auto "controls" auto "hand" auto / minmax(0, 1fr); }
   .side { flex-wrap: wrap; }
   .side .who { flex: 1; }
@@ -421,24 +574,39 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
   .offers { flex-wrap: nowrap; gap: 0.5rem; max-width: 100%; padding: 4px; overflow-x: auto; }
   .salvage .hand-card { width: 74px; height: 76px; }
   .controls .offer button:not(.hand-card) { min-height: 34px; }
-  .controls { align-content: safe center; min-height: 88px; max-height: 42dvh; box-sizing: border-box; }
+  /* On short phones they scroll sooner, because cards on the board would become too low to read. */
+  .controls { align-content: safe center; min-height: 88px; max-height: clamp(162px, 100dvh - 392px, 42dvh); box-sizing: border-box; }
   .hand { min-height: 0; }
-  .hand-card { flex: 1 0 70px; height: clamp(82px, 14dvh, 124px); }
+  .hand-card { flex: 1 0 86px; height: clamp(96px, 15.5dvh, 150px); }
 
-  .board .creature { display: flex; gap: 1px; }
-  .board .creature .art { flex: 1 1 0; height: auto; min-height: 0; }
+  .board .creature { display: flex; justify-content: flex-start; align-items: stretch; gap: 1px; }
+  .board .creature :is(.uses, .marks) { margin-block: auto; }
+  .board .creature .head { flex-wrap: wrap; }
+  /* Squashed rows would look as if they fit. */
+  .board .creature :is(.head, .uses, .marks) { flex: none; }
+  .board .creature .art { flex: 1 1 0; height: auto; min-height: 26px; }
+  .board .creature .uses { max-width: 100%; }
+  .board .creature .name { max-width: 100%; }
   .board .creature .name { font-size: clamp(9px, 2.8cqw, 0.9rem); }
-  .board .creature .badges { font-size: clamp(8px, 2.3cqw, 0.75rem); }
   .space.shared { height: 22.5%; }
-  .board .shared .creature { right: 0; bottom: 50%; width: 100%; height: 50%; padding: 0 2px; border-width: 1px; }
+  .board .shared .creature { right: 0; bottom: 50%; width: 100%; height: 50%; padding: 0; border-width: 1px; }
   .board .shared .creature ~ .creature { left: 0; top: 50%; bottom: 0; }
+}
+/* Room for names. Tapped creatures are tilted and grey as well. */
+@container (max-width: 900px) {
+  .board .creature .stats .icon { display: none; }
+  .board .shared .creature .stats .max { display: none; }
+}
+/* Three attacks next to each other. */
+@container (max-width: 480px) {
+  .board .creature[data-fit]:is([data-fit="only-damage"], [data-fit="one-row"]) .uses { gap: 0 3px; padding: 0; }
 }
 /* Too little room for a drawing that can be recognized. */
 @container (max-height: 235px) and (max-width: 480px) {
   .board .creature .art { display: none; }
 }
 @container (max-height: 215px) and (max-width: 480px) {
-  .board .shared .creature { flex-direction: row; gap: 3px; }
+  .board .shared .creature .head { flex-flow: row; gap: 3px; }
   .board .shared .creature .name { flex: 0 1 auto; }
   .board .shared .creature .stats { flex: none; }
   .board .shared .creature .pip { display: none; }
@@ -448,13 +616,15 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
 }
 @media (max-height: 600px) and (orientation: portrait) {
   .hand-card { height: 78px; }
+  /* The banner says enough. */
+  .controls .hint { display: none; }
   .board .creature { gap: 0; line-height: 1; }
   .board .creature .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 9.5px; white-space: nowrap; }
   .board .creature .stats strong { font-size: 0.85rem; }
 }
 
 /* Sideways: the choices go beside the board, because height is scarce. */
-@media (max-height: 620px) and (orientation: landscape) {
+@media (max-height: 560px) and (orientation: landscape) {
   .match { grid-template: "far controls" auto "board controls" minmax(0, 1fr) "near controls" auto "hand hand" auto / minmax(0, 1fr) clamp(170px, 26vw, 300px); }
   .side .who { flex: none; max-width: 60%; }
   .resource-chip { padding: 1px 3px; }
@@ -466,26 +636,25 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
   .salvage .hand-card { width: 100px; height: 50px; }
   .offer .art, .offer small { display: none; }
   .hand { min-height: 0; }
-  .hand-card { flex: 1 0 70px; height: clamp(54px, 19dvh, 110px); }
+  .hand-card { flex: 1 0 100px; height: clamp(62px, 21dvh, 130px); }
 
   .board .creature { grid-template-columns: 36% minmax(0, 1fr); }
   .board .creature .name { font-size: clamp(8.5px, min(1.6cqw, 5cqh), 0.8rem); }
-  .board .creature .badges { font-size: 8.5px; }
   .dialog:has(.card)[open] { display: flex; gap: 1rem; }
   .dialog .content { overflow: auto; }
   .dialog .card { zoom: 1; }
   .dialog:has(.card) .actions { flex-direction: column; justify-content: center; }
 }
-@media (max-width: 900px) and (max-height: 620px) and (orientation: landscape) {
+@media (max-width: 900px) and (max-height: 560px) and (orientation: landscape) {
   .side .discarded { display: none; }
 }
 @media (max-height: 430px) and (orientation: landscape) {
   .match { gap: 3px; padding: 3px; }
   .side { padding-block: 0; }
   .hand { padding-block: 3px; }
-  .hand-card { height: clamp(49px, 15dvh, 60px); line-height: 1.1; }
+  .hand-card { height: clamp(56px, 18dvh, 66px); line-height: 1.1; }
   .hand-card .big .pip { width: 17px; height: 17px; }
-  .hand-card .art, .hand-card small, .board .creature .badges { display: none; }
+  .hand-card .art, .hand-card small, .board .creature .stats .max, .board .creature .stats .icon { display: none; }
   .board .creature, .king { padding-block: 0; line-height: 1; }
   .board .creature .stats strong, .king strong { font-size: 0.85rem; }
 }

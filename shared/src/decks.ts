@@ -33,32 +33,32 @@ function deck(counts: Record<string, number>): string[] {
   return Object.entries(counts).flatMap(([id, count]) => Array<string>(count).fill(getCard(id).id));
 }
 
-/** The decks a new player chooses from. */
+/** The decks a new player chooses from. Made to be even against each other: check with `npm run balance` after a change. */
 export const STARTER_DECKS = {
   fire: deck({
     "fire": 14, "fire-x2": 2, "no-type": 2,
-    "fire-ball": 3, "candle": 3, "campfire": 2, "lava-lump": 2, "fire-worm": 2, "grunt": 2,
-    "flaming-sword": 2, "fire-shield": 2, "obsidian-skin": 1, "fizz-blizz": 1, "untap": 1, "boost": 1,
+    "fire-ball": 3, "campfire": 3, "lava-lump": 2, "phoenix": 1, "grunt": 3, "soldier": 2,
+    "flaming-sword": 2, "fire-shield": 2, "obsidian-skin": 1, "salvage": 1, "untap": 1, "boost": 1,
   }),
   water: deck({
     "water": 14, "water-x2": 2, "no-type": 2,
-    "dace": 3, "trout": 3, "minnows": 2, "mackerel": 2, "barracuda": 2, "grunt": 2,
-    "splash": 2, "water-shield": 2, "liquid-skin": 1, "wet": 1, "untap": 1, "boost": 1,
+    "dace": 3, "trout": 3, "mackerel": 2, "barracuda": 2, "grunt": 2, "soldier": 2,
+    "splash": 2, "water-shield": 2, "liquid-skin": 1, "block": 1, "untap": 1, "boost": 1,
   }),
   food: deck({
     "food": 14, "food-x2": 2, "no-type": 2,
-    "furry": 3, "fox": 3, "chompy": 2, "leech": 2, "blob": 2, "grunt": 2,
-    "rot": 2, "leaf-shield": 2, "bark-skin": 1, "block": 1, "untap": 1, "boost": 1,
+    "furry": 3, "leech": 3, "fox": 2, "chompy": 1, "blob": 1, "princess": 1, "grunt": 2, "soldier": 2,
+    "rot": 2, "shield": 1, "wet": 2, "untap": 1, "boost": 1,
   }),
   electric: deck({
     "electric": 14, "electric-x2": 2, "no-type": 2,
-    "spark": 3, "electric-eel": 3, "twinkle": 2, "live-wire": 2, "light-bulb": 2, "grunt": 2,
-    "zap": 2, "energy-shield": 2, "resistance-skin": 1, "dry": 1, "untap": 1, "boost": 1,
+    "electric-eel": 3, "live-wire": 3, "spark": 1, "twinkle": 1, "tentacular": 1, "grunt": 3, "soldier": 2,
+    "zap": 3, "energy-shield": 1, "fizz-blizz": 1, "wet": 1, "untap": 1, "boost": 1,
   }),
 } as const satisfies Record<string, readonly string[]>;
 
-/** What the computer plays with on Hard. Found by playing many decks against the starters; `server/test/computer.test.ts` checks them. */
-export const HARD_DECKS = {
+/** Stronger decks that the computer can play with. Found by playing many decks against the starters; `server/test/computer.test.ts` checks them. */
+export const STRONG_DECKS = {
   fire: deck({
     "fire": 15, "fire-x2": 3,
     "fire-ball": 3, "candle": 3, "lava-lump": 3, "fire-worm": 3, "flash-bomb": 2, "worker": 2, "flaming-sword": 2, "fire-shield": 2, "rock-skin": 2,
@@ -76,12 +76,12 @@ export const HARD_DECKS = {
     "electric-eel": 3, "live-wire": 2, "grunt": 3, "soldier": 3, "fencer": 3, "wizard-thief": 2, "zap": 3, "energy-shield": 2, "dry": 1, "block": 1,
   }),
   fireWater: deck({
-    "fire": 6, "water": 8, "fire-x2": 3, "water-x2": 3,
-    "phoenix": 2, "trout": 3, "mackerel": 1, "grunt": 2, "soldier": 2, "fencer": 3, "fire-shield": 3, "water-shield": 1, "rock-skin": 1, "restore": 2,
+    "fire": 7, "water": 7, "fire-x2": 2, "water-x2": 2,
+    "fire-ball": 3, "lava-lump": 2, "trout": 3, "mackerel": 2, "soldier": 3, "fencer": 2, "flaming-sword": 2, "splash": 2, "water-shield": 2, "block": 1,
   }),
   fireFood: deck({
     "fire": 6, "food": 6, "fire-x2": 3, "food-x2": 2,
-    "fire-ball": 2, "candle": 2, "lava-lump": 2, "fox": 3, "leech": 2, "tree": 2, "soldier": 3, "fencer": 2, "flaming-sword": 3, "rot": 1, "shield": 1,
+    "fire-ball": 3, "campfire": 2, "lava-lump": 2, "fox": 2, "leech": 2, "tree": 2, "fire-flower": 1, "soldier": 2, "fencer": 2, "flaming-sword": 3, "rot": 1, "shield": 1,
   }),
   waterElectric: deck({
     "water": 6, "electric": 7, "water-x2": 2, "electric-x2": 2,

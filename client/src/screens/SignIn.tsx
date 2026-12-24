@@ -28,7 +28,7 @@ export function SignIn() {
       <h1>{GAME_NAME}</h1>
       <form onSubmit={submit}>
         <h2>{isNew ? "Create an account" : "Sign in"}</h2>
-        <label>Name<input name="username" autocomplete="username" autocapitalize="none" spellcheck={false} required minLength={3} maxLength={20} pattern="[A-Za-z0-9_\-]+" title="Letters, digits, - and _" /></label>
+        <label>Name<input name="username" autocomplete="username" autocapitalize="none" spellcheck={false} required minLength={2} maxLength={20} pattern="[A-Za-z0-9_\-]+" title="Letters, digits, - and _" /></label>
         <label>
           Password
           <input name="password" type="password" autocomplete={isNew ? "new-password" : "current-password"} required minLength={isNew ? 8 : undefined} maxLength={200} />

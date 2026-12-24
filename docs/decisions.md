@@ -23,6 +23,7 @@ Why the game is the way it is, where the paper cards and the original idea left 
 | When are instants played? | Only in answer to an attack. The game pauses only for a player who has a useful one that they can pay for |
 | Does pausing reveal that someone has an instant? | Yes, and that is accepted |
 | Do shields played after drawing lower the draw? | No, the count is fixed when you draw |
+| Can the Fencer lunge past other creatures? | No, a creature in between blocks it, yours or the enemy's |
 | How often do black reductions apply? | Once per attack |
 | Can shields protect a king? | Yes |
 | Can instants answer Napalm burn or Infect? | No |
@@ -53,19 +54,20 @@ Why the game is the way it is, where the paper cards and the original idea left 
 | Selling cards | For a quarter of the price, if a complete deck is left. At half, packs would earn more than they cost |
 | Unfinished decks | Can be saved, but not played |
 | Easy computer | Stays weak, so that beginners can win |
-| The computer's deck | Easy and Normal play a random starter, Hard a deck made for it |
+| The computer's deck | The player chooses at every level: a random starter, or a stronger deck |
+| Coins against the computer | More for a harder level and for a stronger deck |
 
 ## Drawings
 
 | Question | Decision |
 |---|---|
 | Resource cards | Keep their symbols instead of drawings |
-| Sharper scans of the cards | Not needed; the photos are good enough |
+| Drawings of the other cards | Redrawn as SVG in the style of the paper cards, so no sharper scans are needed |
 | Tapping a card you can't use on a phone | Opens it, because a finger can't point at a card to read it |
 
 ## To watch
 
-- **Fire may be too strong and food too weak.** In simulations the fire starter wins 60% and electric 42% ([balance_report.md](balance_report.md)). Nothing was changed, because the computer may simply play food badly. Try it with people first.
+- **The starter decks are even for the computer, not yet for people.** They were changed until each won about 43-57% against each other one with Normal playing ([balance_report.md](balance_report.md)). With Hard playing there are fewer games to go by: totals of 46-53%, and fire may have an edge over water. Try them with people.
 - **The king's attack is efficient.** 5 resources kill most small creatures next to the king, and a boost makes it stronger still.
 - **Four enemies next to a king stop new creatures.** The king's attack helps to clear them. All 8,000 simulated games ended with a winner or a draw.
 - **Drawing first gives the first turn of the next round,** which could reward waiting. Simulations don't show it: whoever is more often first to draw wins only about 3 in 10 games.

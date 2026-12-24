@@ -6,7 +6,8 @@ All numbers are in `shared/src/economy.ts`.
 |---|---|
 | Win against a person | 100 |
 | Loss against a person | 40 |
-| Win against AI (easy / normal / hard) | 30 / 50 / 80 |
+| Win against AI with a starter deck (easy / normal / hard) | 30 / 50 / 80 |
+| Win against AI with a strong deck (easy / normal / hard) | 40 / 70 / 110 |
 | Loss against AI | 15 |
 | Draw | 50 |
 

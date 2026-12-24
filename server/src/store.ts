@@ -1,7 +1,7 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import {
   CARD_PRICES, CARDS, checkSale, countOwnable, DECK_NAME_LENGTH, findDeckProblemsFor, findDraftProblems, MAX_COPIES, MAX_DECKS, openPack, PACK_PRICE, rarityOf, rewardFor,
-  sellPrice, STARTER_DECKS, type Action, type BotLevel, type Deck, type EndReason, type Me, type OpenedCard, type PlayerId, type StarterName,
+  sellPrice, STARTER_DECKS, type Action, type BotDeck, type BotLevel, type Deck, type EndReason, type Me, type OpenedCard, type PlayerId, type StarterName,
 } from "@kingsbridge/shared";
 import { transaction } from "./db.ts";
 
@@ -32,6 +32,8 @@ export interface MatchSetup {
   seed: string;
   seats: Record<PlayerId, Seat>;
   bot: BotLevel | null;
+  /** Which kind of deck the computer has. Missing in older matches. */
+  botDeck?: BotDeck;
 }
 
 /** All reading and writing of the database. */
@@ -183,14 +185,14 @@ export class Store {
 
   /** Records the end of a match and pays its players, once. Returns what each of them got. */
   endMatch(setup: MatchSetup, winner: PlayerId | "draw" | null, reason: EndReason, round: number): Record<PlayerId, number> {
-    const { id, seats, bot } = setup;
+    const { id, seats, bot, botDeck } = setup;
     const coins = { A: 0, B: 0 };
     return transaction(this.db, () => {
       if (!this.#closeMatch(id, winner, reason)) return coins;
       for (const seat of ["A", "B"] as const) {
         const { user } = seats[seat];
         const outcome = winner === null || winner === "draw" ? winner : winner === seat ? "win" : "loss";
-        const reward = rewardFor({ bot, outcome, reason, round });
+        const reward = rewardFor({ bot, botDeck, outcome, reason, round });
         if (user === null || reward === 0) continue;
         this.#pay(user, reward, `match ${outcome}`, id);
         coins[seat] = reward;

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { CARDS, getCard, isBasic, openPack, PACK_SLOTS, rarityOf, rewardFor, seedRng, nextRandom } from "../src/index.ts";
+import { CARDS, getCard, isBasic, openPack, PACK_SLOTS, BOT_LEVELS, rarityOf, rewardFor, seedRng, nextRandom } from "../src/index.ts";
 
 test("rarity follows the cost", () => {
   expect(["fire", "candle", "untap", "fire-x2", "leech", "phoenix"].map((id) => rarityOf(getCard(id))))
@@ -13,6 +13,12 @@ test("matches pay by opponent and result, but not for giving up early or walking
     .toEqual([100, 40, 30, 80, 15, 50]);
   expect([pay(null, "win", "concede", 2), pay(null, "loss", "concede", 2), pay(null, "win", "king", 2)]).toEqual([0, 0, 100]);
   expect([pay(null, "loss", "concede"), pay(null, "loss", "away"), pay(null, "win", "away"), pay(null, null, "abandoned")]).toEqual([40, 0, 100, 0]);
+});
+
+test("a win against the computer pays more for a harder level and for a stronger deck", () => {
+  const pay = (botDeck: "starter" | "strong") => BOT_LEVELS.map((bot) => rewardFor({ bot, botDeck, outcome: "win", reason: "king", round: 9 }));
+  expect([pay("starter"), pay("strong")]).toEqual([[30, 50, 80], [40, 70, 110]]);
+  expect(rewardFor({ bot: "hard", botDeck: "strong", outcome: "loss", reason: "king", round: 9 })).toBe(15);
 });
 
 test("packs hold the promised rarities, and extra copies become coins", () => {

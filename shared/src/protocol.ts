@@ -1,5 +1,5 @@
 import { SPACES, isKingSpace, type CreatureSpace } from "./board.ts";
-import { BOT_LEVELS, type BotLevel, type Collection, type OpenedCard } from "./economy.ts";
+import { BOT_DECKS, BOT_LEVELS, type BotDeck, type BotLevel, type Collection, type OpenedCard } from "./economy.ts";
 import type { AbilityUse, Action, PlayerId, PlayerView, TargetRef, VisibleEvent } from "./engine/index.ts";
 import { RESOURCE_TYPES, type DamageType } from "./types.ts";
 
@@ -100,7 +100,7 @@ export type ClientMessage =
   | { type: "createRoom"; deck: number }
   | { type: "joinRoom"; code: string; deck: number }
   | { type: "leaveRoom" }
-  | { type: "playBot"; deck: number; level: BotLevel }
+  | { type: "playBot"; deck: number; level: BotLevel; botDeck: BotDeck }
   | { type: "challenge"; player: number; deck: number }
   | { type: "cancelChallenge" }
   | { type: "answerChallenge"; player: number; deck: number | null }
@@ -212,8 +212,9 @@ function read(fields: Fields): ClientMessage {
       return { type: "joinRoom", code: need(fields.code, isText).trim().toUpperCase(), deck: need(fields.deck, isId) };
     case "playBot": {
       const level = BOT_LEVELS.find((one) => one === fields.level);
-      if (!level) throw new Malformed();
-      return { type: "playBot", deck: need(fields.deck, isId), level };
+      const botDeck = BOT_DECKS.find((one) => one === fields.botDeck);
+      if (!level || !botDeck) throw new Malformed();
+      return { type: "playBot", deck: need(fields.deck, isId), level, botDeck };
     }
     case "challenge":
       return { type: "challenge", player: need(fields.player, isId), deck: need(fields.deck, isId) };

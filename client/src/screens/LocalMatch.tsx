@@ -123,6 +123,7 @@ export function LocalMatch() {
       legal={legal}
       names={saved.names}
       bottom="A"
+      oneScreen
       log={saved.log}
       floating={floating}
       onAction={onAction}

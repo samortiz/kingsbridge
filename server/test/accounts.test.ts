@@ -28,6 +28,7 @@ test("registering, signing out and signing in again", async () => {
 
 test("bad names, short passwords and taken names are refused", async () => {
   await post("/api/register", { username: "Dora", password });
+  expect((await post("/api/register", { username: "Al", password })).body.name).toBe("Al");
   for (const [username, secret] of [["x", password], ["<b>hi</b>", password], ["Dorian", "short"], ["DORA", password], [7, password]]) {
     expect((await post("/api/register", { username, password: secret })).status).toBeGreaterThanOrEqual(400);
   }
@@ -62,7 +63,7 @@ test("a starter deck can be chosen once", async () => {
   expect((await post("/api/starter", { name: "constructor" }, cookie)).status).toBe(400);
   const { body } = await post("/api/starter", { name: "water" }, cookie);
   expect(body).toMatchObject({ starter: "water", decks: [{ name: "Water starter", cards: STARTER_DECKS.water }] });
-  expect(body.collection).toMatchObject({ dace: 3, minnows: 2, "water-x2": 2 });
+  expect(body.collection).toMatchObject({ dace: 3, mackerel: 2, "water-x2": 2 });
   expect(body.collection).not.toHaveProperty("water"); // basics are free for everyone
   expect((await post("/api/starter", { name: "fire" }, cookie)).status).toBe(409);
 });
@@ -93,8 +94,8 @@ test("unfinished decks can be saved, but not played", async () => {
   const save = async (cards: string[]) => (await post("/api/decks", { name: "Draft", cards }, oda.cookie)).body.decks!.at(-1)!.id;
   const short = await save(["fire", "candle"]);
   expect(await oda.refusal({ type: "createRoom", deck: short })).toContain("this one has 2");
-  const missing = await save([...STARTER_DECKS.fire.slice(0, 39), "phoenix"]);
-  expect(await oda.refusal({ type: "playBot", deck: missing, level: "easy" })).toContain("you own 0");
+  const missing = await save([...STARTER_DECKS.fire.slice(0, 39), "candle"]);
+  expect(await oda.refusal({ type: "playBot", deck: missing, level: "easy", botDeck: "starter" })).toContain("you own 0");
 });
 
 test("a new password replaces the old one and signs the player out", async () => {

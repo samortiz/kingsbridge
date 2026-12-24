@@ -43,7 +43,7 @@ export function createApi(store: Store, settings: Settings, options: ApiOptions 
 
   api.post("/register", async (req, res) => {
     const { username, password } = credentials(req);
-    if (!/^[A-Za-z0-9_-]{3,20}$/.test(username)) throw new Refused("Names have 3 to 20 letters, digits, - or _");
+    if (!/^[A-Za-z0-9_-]{2,20}$/.test(username)) throw new Refused("Names have 2 to 20 letters, digits, - or _");
     if (password.length < MIN_PASSWORD) throw new Refused(`Passwords need at least ${MIN_PASSWORD} characters`);
     if (settings.inviteCode && fieldsOf(req).invite !== settings.inviteCode) throw new Refused("That invite code isn't right", 403);
     if (!registrations.allows(clientAddress(req))) throw new Refused("Too many new accounts. Try again later", 429);

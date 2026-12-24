@@ -2,7 +2,7 @@ import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import {
-  applyAction, createGame, legalActions, playerToAct, randomDeck, nextRandom, seedRng, HARD_DECKS, STARTER_DECKS, viewFor,
+  applyAction, createGame, legalActions, playerToAct, randomDeck, nextRandom, seedRng, STRONG_DECKS, STARTER_DECKS, viewFor,
   type BotLevel, type PlayerId,
 } from "../shared/src/index.ts";
 import { chooseAction } from "../server/src/ai/choose.ts";
@@ -41,7 +41,7 @@ export function playGame(game: number, levels: readonly [BotLevel, BotLevel], de
   const pair = { A: deck(), B: deck() };
   const first: PlayerId = game % 2 === 0 ? "A" : "B";
   if (decks === "hard") {
-    const strong = Object.values(HARD_DECKS);
+    const strong = Object.values(STRONG_DECKS);
     pair[first] = [...strong[Math.floor(nextRandom(rng) * strong.length)]!];
   }
   let state = createGame({ seed: deal, decks: pair });

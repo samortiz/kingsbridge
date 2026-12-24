@@ -23,7 +23,7 @@ kingsbridge/
     cards/        card data, one file per kind
     engine/       state, legal actions, apply, damage, payment
     board.ts      spaces and lines
-    decks.ts      deck rules, starter decks, Hard's decks
+    decks.ts      deck rules, starter decks, the computer's strong decks
     economy.ts    coins, packs, prices, selling
     protocol.ts   message types, and checking what browsers send
   server/src/
@@ -32,9 +32,10 @@ kingsbridge/
     lobby.ts  match.ts  sockets.ts  ai/
   client/
     src/          screens/  components/  match/  net.ts  sound.tsx
-    public/art/   cropped drawings
+    public/art/   drawings of the cards, as SVG
   assets/
     source_photos/  board.jpg, cards_1.jpg, cards_2.jpg, cards_3.jpg
+    photo_drawings/ the drawings cropped from those photos, not used by the game
   tools/          art cropping, AI-vs-AI simulation, balance report
   docs/           this documentation
   tests/          browser tests (the others are in each part's own test/ folder)
@@ -144,7 +145,7 @@ Coin changes and the cards they buy are written in one transaction. `ledger` is 
 |---|---|
 | `createRoom {deck}`, `joinRoom {code, deck}`, `leaveRoom` | `lobby {online, incoming, outgoing, room}` |
 | `challenge {player, deck}`, `cancelChallenge`, `answerChallenge {player, deck or null}` | (the same `lobby` message) |
-| `playBot {deck, level}` | `match {view, legal, version, events, log, clock, opponentAway, result}` |
+| `playBot {deck, level, botDeck}` | `match {view, legal, version, events, log, clock, opponentAway, result}` |
 | `action {match, version, action}` | (the same `match` message) |
 | `rematch`, `leaveMatch` | `noMatch` |
 | `hide {hidden}` | `me` (coins or cards changed), `error` |

@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "vitest";
 import {
-  applyAction, BOT_LEVELS, createGame, HARD_DECKS, legalActions, playerToAct, STARTER_DECKS, viewFor, type BotLevel, type GameState, type PlayerId,
+  applyAction, BOT_DECKS, BOT_LEVELS, createGame, STRONG_DECKS, legalActions, playerToAct, STARTER_DECKS, viewFor, type BotLevel, type GameState, type PlayerId,
 } from "@kingsbridge/shared";
 import { chooseAction } from "../src/ai/choose.ts";
 import { guessState } from "../src/ai/guess.ts";
@@ -63,27 +63,28 @@ test("Normal beats Easy", () => {
   expect(wins.length).toBeGreaterThanOrEqual(16);
 }, 30_000);
 
-test("the decks made for Hard beat the starter decks", () => {
+test("the strong decks beat the starter decks", () => {
   const wins = Array.from({ length: 60 }, (_, game) => playGame(game, ["normal", "normal"], "hard")).filter(({ winner, first }) => winner === first);
   expect(wins.length).toBeGreaterThanOrEqual(36);
 }, 30_000);
 
-test("only Hard plays the decks made for it", async () => {
+test("the computer plays the kind of deck that was asked for, at any level", async () => {
   server = await startServer();
-  const strong = Object.values(HARD_DECKS).map(String);
-  for (const level of BOT_LEVELS) {
-    const player = await TestPlayer.join(server.url, `Player_${level}`);
-    player.send({ type: "playBot", deck: player.deck, level });
+  const strong = Object.values(STRONG_DECKS).map(String);
+  for (const level of BOT_LEVELS) for (const botDeck of BOT_DECKS) {
+    const player = await TestPlayer.join(server.url, `${level}_${botDeck}`);
+    player.send({ type: "playBot", deck: player.deck, level, botDeck });
     await player.match();
-    const { setup } = server.store.openMatches().find(({ setup }) => setup.bot === level)!;
-    expect(strong.includes(String(setup.seats.B.deck)), level).toBe(level === "hard");
+    const { setup } = server.store.openMatches().find(({ setup }) => setup.seats.A.user === player.me.id)!;
+    expect(setup).toMatchObject({ bot: level, botDeck });
+    expect(strong.includes(String(setup.seats.B.deck)), `${level} ${botDeck}`).toBe(botDeck === "strong");
   }
 });
 
 test("a player beats or loses to the computer over the network, at their own pace", async () => {
   server = await startServer({ settings: { turnTime: 1, awayTime: 1 } });
   const ann = await TestPlayer.join(server.url, "Ann");
-  ann.send({ type: "playBot", deck: ann.deck, level: "easy" });
+  ann.send({ type: "playBot", deck: ann.deck, level: "easy", botDeck: "starter" });
   const { view, clock } = await ann.match(({ view }) => view.toAct === "A");
   expect(clock).toBeNull();
   expect(view.winner).toBeNull();

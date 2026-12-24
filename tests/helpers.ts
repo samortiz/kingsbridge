@@ -61,6 +61,12 @@ export async function clickThroughMatch(page: Page, seed: number, maxActions = 6
       await click(pick(usable));
       let done = false;
       for (let tries = 0; tries < 10 && !done; tries++) {
+        // Most things happen as soon as the last choice is made.
+        if (all("[data-cancel]").length === 0) {
+          done = true;
+          actions++;
+          break;
+        }
         const confirm = all("[data-confirm]:not(:disabled)")[0];
         if (confirm && random() < (all(".king.target:not(.chosen)").length > 0 ? 0.2 : 0.7)) {
           await click(confirm);
@@ -68,12 +74,19 @@ export async function clickThroughMatch(page: Page, seed: number, maxActions = 6
           actions++;
           break;
         }
-        const next = [...all(".slot:not(:disabled):not(.chosen)"), ...all(".target:not(.chosen)"), ...all("[data-ability]:not(:disabled):not(.on)"), ...all(".controls input")];
+        const abilities = all("[data-ability]:not(:disabled)");
+        // A click on a space only moves, and matches need fighting to end.
+        if (abilities.length > 0 && random() < 0.8) {
+          await click(pick(abilities));
+          continue;
+        }
+        const next = [...all(".slot:not(:disabled):not(.chosen)"), ...all(".target:not(.chosen)"), ...abilities, ...all(".controls input")];
         // Resources only when there is nothing better, since clicking them changes the suggested payment.
         const choices = next.length > 0 ? next : all(".resource-chip:not(:disabled):not(.marked)");
         // Going for the king keeps matches short.
         const king = all(".king.target:not(.chosen)")[0];
-        if (choices.length > 0) await click(king ?? pick(choices));
+        const target = king ?? (random() < 0.7 ? all(".target:not(.chosen)")[0] : undefined);
+        if (choices.length > 0) await click(target ?? pick(choices));
       }
       if (!done) {
         gaveUp++;

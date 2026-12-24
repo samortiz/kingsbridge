@@ -1,20 +1,28 @@
 import {
-  creatureCard, getCard, maxHpOf, sameTarget, SPACES, typesOf,
+  abilitiesOf, creatureCard, maxHpOf, sameTarget, SPACES, typesOf,
   type Creature, type CreatureSpace, type PlayerId, type PlayerView, type TargetRef,
 } from "@kingsbridge/shared";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { Art } from "../components/Art.tsx";
-import { PipIcon } from "../components/Symbols.tsx";
+import { creatureMarks, enchantmentsMark, statusMark, type Mark } from "../components/marks.ts";
+import { IconView, MarkView, PipIcon } from "../components/Symbols.tsx";
+import { AttackLines } from "./AttackLines.tsx";
+import { useFit } from "./fit.ts";
 import type { Floating } from "./floating.ts";
 import { place } from "./places.ts";
 import { Scenery } from "./Scenery.tsx";
+import { AbilityLine } from "./SmallCard.tsx";
 
 export interface BoardProps {
   view: PlayerView;
   names: Record<PlayerId, string>;
   bottom: PlayerId;
   spaces: Map<CreatureSpace, "enter" | "walk" | "jump">;
+  /** The player has to pick one of the spaces now. */
+  asking: boolean;
   targets: readonly TargetRef[];
+  /** Targets that the creature has to move for. */
+  far: readonly TargetRef[];
   /** Damage previews for the chosen action. */
   previews: readonly { target: TargetRef; amount: number }[];
   selected?: TargetRef;
@@ -23,14 +31,19 @@ export interface BoardProps {
   floating: readonly Floating[];
   onSpace: (space: CreatureSpace) => void;
   onPiece: (ref: TargetRef) => void;
-  onLook: (creature: Creature | null) => void;
+  /** The card the pointer is on, or null when it leaves. */
+  onLook: (id: number | null) => void;
 }
 
 export function Board(props: BoardProps) {
   const { view, names, bottom, spaces, targets, previews, selected, chosen, floating } = props;
   const isTarget = (ref: TargetRef) => targets.some((target) => sameTarget(target, ref));
+  const attack = view.pending?.type === "attack" ? view.pending.attack : null;
   const pieceState = (ref: TargetRef) => [
+    attack && sameTarget(attack.source, ref) && "attacker",
+    attack?.targets.some((target) => sameTarget(target, ref)) && "attacked",
     isTarget(ref) && "target",
+    props.far.some((target) => sameTarget(target, ref)) && "far",
     chosen.target && sameTarget(chosen.target, ref) && "chosen",
     selected && sameTarget(selected, ref) && "selected",
     props.usable(ref) && "usable",
@@ -42,10 +55,12 @@ export function Board(props: BoardProps) {
 
   const board = useRef<HTMLDivElement>(null);
   useMotion(board, view, floating);
+  useFit(board, ".creature", [view]);
 
   return (
-    <div class="board" ref={board}>
+    <div class={`board player-${view.toAct} ${attack ? "answering" : ""}`} ref={board}>
       <Scenery bottom={bottom} />
+      {attack && <AttackLines view={view} attack={attack} bottom={bottom} />}
       {SPACES.map((space) => {
         const [left, top] = place(space, bottom);
         const style = { left: `${left}%`, top: `${top}%` };
@@ -61,9 +76,9 @@ export function Board(props: BoardProps) {
           return (
             <div key={space} class="space throne" style={style}>
               <button class={`king player-${player} ${pieceState(ref)}`} data-king={player} onClick={() => props.onPiece(ref)}>
-                <span aria-hidden="true">♚</span> <span class="name">{names[player]}</span>
+                <IconView icon="king" /> <span class="name">{names[player]}</span>
                 <strong>{side.kingHp} HP</strong>
-                {side.kingStatuses.length > 0 && <small class="badge">Burning</small>}
+                {side.kingStatuses.map((status, i) => <MarkView key={i} mark={statusMark(status)} />)}
               </button>
               {preview(ref)}
               {floats}
@@ -76,7 +91,7 @@ export function Board(props: BoardProps) {
         return (
           <div key={space} class={`space ${here.length > 1 ? "shared" : ""} ${here.length > 0 ? "occupied" : ""}`} style={style}>
             <button
-              class={`slot ${offer ?? ""} ${chosen.space === space ? "chosen" : ""}`}
+              class={`slot ${offer ?? ""} ${offer && props.asking ? "asked" : ""} ${chosen.space === space ? "chosen" : ""}`}
               data-space={space}
               disabled={!offer}
               aria-label={offer ? `${offer === "enter" ? "Enter on" : offer === "jump" ? "Jump to" : "Move to"} ${space}` : space}
@@ -90,6 +105,7 @@ export function Board(props: BoardProps) {
                 <CreatureTile
                   key={creature.card.id}
                   creature={creature}
+                  isOwn={creature.card.owner === bottom}
                   state={pieceState(ref)}
                   onClick={() => props.onPiece(ref)}
                   onLook={props.onLook}
@@ -142,36 +158,40 @@ function useMotion(board: { current: HTMLDivElement | null }, view: PlayerView, 
 
 interface TileProps {
   creature: Creature;
+  /** Of the player at the bottom of the board. */
+  isOwn: boolean;
   state: string;
   onClick: () => void;
   onLook: BoardProps["onLook"];
   children?: preact.ComponentChildren;
 }
 
-function CreatureTile({ creature, state, onClick, onLook, children }: TileProps) {
+const TAPPED: Mark = { label: "Tapped", pieces: [{ icon: "tap" }] };
+
+function CreatureTile({ creature, isOwn, state, onClick, onLook, children }: TileProps) {
   const card = creatureCard(creature);
-  const badges = [
-    creature.tapped && "Tapped",
-    creature.missChance > 0 && "Blinded",
-    creature.statuses.some(({ type }) => type === "burn") && "Burning",
-    creature.statuses.some(({ type }) => type === "infect") && "Infected",
-    ...creature.enchantments.map(({ cardId }) => getCard(cardId).name),
-  ].filter(Boolean);
+  const abilities = abilitiesOf(creature);
+  const marks = [...creatureMarks(creature), ...enchantmentsMark(creature)];
   return (
     <button
-      class={`creature player-${creature.card.owner} ${creature.tapped ? "tapped" : ""} ${state}`}
+      class={`creature player-${creature.card.owner} ${isOwn ? "own" : "enemy"} ${creature.tapped ? "tapped" : ""} ${state}`}
       data-creature={creature.card.id}
       onClick={onClick}
-      onPointerEnter={() => onLook(creature)}
-      onFocus={() => onLook(creature)}
+      onPointerEnter={() => onLook(creature.card.id)}
+      onPointerLeave={() => onLook(null)}
+      onFocus={() => onLook(creature.card.id)}
     >
       <Art cardId={card.id} />
-      <span class="name">{card.name}</span>
-      <span class="stats">
-        {typesOf(card.cost).map((type) => <PipIcon key={type} type={type} />)}
-        <strong>{creature.hp}</strong>/{maxHpOf(creature)}
+      <span class="head">
+        <span class="name">{card.name}</span>
+        <span class="stats">
+          {creature.tapped && <MarkView mark={TAPPED} />}
+          {typesOf(card.cost).map((type) => <PipIcon key={type} type={type} />)}
+          <strong>{creature.hp}</strong><span class="max">/{maxHpOf(creature)}</span><IconView icon="heart" />
+        </span>
       </span>
-      {badges.length > 0 && <span class={`badges ${creature.tapped && badges.length === 1 ? "only-tapped" : ""}`}>{badges.join(", ")}</span>}
+      <span class="uses">{abilities.map((ability, i) => <AbilityLine key={i} ability={ability} />)}</span>
+      {marks.length > 0 && <span class="marks">{marks.map((mark, i) => <MarkView key={i} mark={mark} />)}</span>}
       {children}
     </button>
   );

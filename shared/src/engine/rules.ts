@@ -1,4 +1,4 @@
-import { CREATURE_SPACES, distance, isKingSpace, neighbours, type CreatureSpace, type KingSpace } from "../board.ts";
+import { CREATURE_SPACES, distance, isKingSpace, neighbours, type CreatureSpace, type KingSpace, type Space } from "../board.ts";
 import {
   getCard, typesOf, type Ability, type Cost, type CreatureCard, type Defence, type EnchantmentCard,
 } from "../cards/index.ts";
@@ -98,6 +98,18 @@ export const isAttack = (ability: Ability): boolean => ability.target.who === "e
 /** Whether the player picks one target for an ability. */
 export const needsTarget = (ability: Ability): boolean => !["self", "area", "space"].includes(ability.target.who);
 
+/** Whether an attack gets from one space to another within its range. Creatures in between block it, whoever owns them. */
+function reaches(others: readonly Creature[], from: Space, to: Space, range: number): boolean {
+  if (distance(from, to) > range) return false;
+  let edge = [from];
+  for (let step = 1; step <= range; step++) {
+    const next = edge.flatMap((space) => neighbours(space));
+    if (next.includes(to)) return true;
+    edge = next.filter((space) => !isKingSpace(space) && !others.some((creature) => creature.space === space));
+  }
+  return from === to;
+}
+
 /** What an ability can be used on from a space. For an area attack: everything it hits. */
 export function targetsFor(state: Board, user: Creature, from: CreatureSpace, ability: Ability): TargetRef[] {
   const { target } = ability;
@@ -111,11 +123,11 @@ export function targetsFor(state: Board, user: Creature, from: CreatureSpace, ab
     case "enemy": {
       const enemy = opponentOf(player);
       const targets = others
-        .filter((creature) => creature.card.owner === enemy && within(target.range)(creature))
+        .filter((creature) => creature.card.owner === enemy && (target.range === "anywhere" || reaches(others, from, creature.space, target.range)))
         .filter((creature) => distance(from, creature.space) <= 1 || !creatureCard(creature).traits.rangedImmune)
         .map(creatureRef);
-      const reach = target.king === "adjacent" ? 1 : !target.king ? 0 : target.range === "anywhere" ? Infinity : target.range;
-      if (distance(from, kingSpace(enemy)) <= reach) targets.push({ kind: "king", player: enemy });
+      const reach = target.king === "adjacent" ? 1 : !target.king ? 0 : target.range;
+      if (reach === "anywhere" || reaches(others, from, kingSpace(enemy), reach)) targets.push({ kind: "king", player: enemy });
       return targets;
     }
     case "area": {

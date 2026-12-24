@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 0 77 130" width="213" height="360" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M14 6 L28 20 L46 18 L62 4 L66 34 C64 48 52 56 40 56 C26 56 16 44 16 32Z" stroke="#a8291f" stroke-width="4.5" fill="none"/>
+  <path d="M20 14 L28 24 L21 30Z" fill="#a8291f" stroke="none"/>
+  <path d="M58 12 L52 22 L61 28Z" fill="#a8291f" stroke="none"/>
+  <ellipse cx="31" cy="34" rx="2.6" ry="2.6" fill="#211c1a" stroke="none"/>
+  <ellipse cx="51" cy="33" rx="2.6" ry="2.6" fill="#211c1a" stroke="none"/>
+  <path d="M34 42 L48 41 L41 51Z" stroke="#a8291f" stroke-width="2" fill="#a8291f"/>
+  <path d="M32 60 C24 80 28 98 36 104 L48 104 C58 94 58 76 50 60Z" stroke="#a8291f" stroke-width="4.5" fill="none"/>
+  <path d="M28 66 C14 62 8 72 14 82 M54 66 C68 60 78 66 74 78" stroke="#a8291f" stroke-width="4.5" fill="none"/>
+  <ellipse cx="35" cy="112" rx="5" ry="8" stroke="#a8291f" stroke-width="4" fill="none"/>
+  <ellipse cx="49" cy="112" rx="5" ry="8" stroke="#a8291f" stroke-width="4" fill="none"/>
+  <path d="M12 84 L8 90 M16 84 L15 91 M74 80 L72 87 M78 78 L80 85 M32 122 L30 128 M37 122 L37 128 M47 122 L47 128 M53 121 L55 127" stroke="#211c1a" stroke-width="2" fill="none"/>
+</svg>

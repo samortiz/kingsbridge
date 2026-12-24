@@ -6,11 +6,19 @@ import { findDeckProblems, MAX_COPIES, STARTER_DECKS } from "./decks.ts";
 export const BOT_LEVELS = ["easy", "normal", "hard"] as const;
 export type BotLevel = (typeof BOT_LEVELS)[number];
 
+/** What the computer plays with: a deck new players get, or one that was made to win. */
+export const BOT_DECKS = ["starter", "strong"] as const;
+export type BotDeck = (typeof BOT_DECKS)[number];
+
 export const REWARDS = {
   person: { win: 100, loss: 40 },
-  easy: { win: 30, loss: 15 },
-  normal: { win: 50, loss: 15 },
-  hard: { win: 80, loss: 15 },
+  /** Against the computer, a win pays more for a better player and for a better deck. */
+  computer: {
+    easy: { starter: 30, strong: 40 },
+    normal: { starter: 50, strong: 70 },
+    hard: { starter: 80, strong: 110 },
+    loss: 15,
+  },
   draw: 50,
   /** A match that someone gives up or leaves before this round pays nobody. */
   earliestRound: 3,
@@ -19,16 +27,19 @@ export const REWARDS = {
 /** What a finished match pays one player. */
 export function rewardFor(match: {
   bot: BotLevel | null;
+  /** Missing in matches from before it could be chosen. */
+  botDeck?: BotDeck | undefined;
   outcome: "win" | "loss" | "draw" | null;
   reason: "king" | "concede" | "away" | "idle" | "abandoned";
   round: number;
 }): number {
-  const { bot, outcome, reason, round } = match;
+  const { bot, botDeck = "starter", outcome, reason, round } = match;
   if (outcome === null || (reason !== "king" && round < REWARDS.earliestRound)) return 0;
   if (outcome === "draw") return REWARDS.draw;
   // Walking away isn't paid, however long the match was.
   if (outcome === "loss" && (reason === "away" || reason === "idle")) return 0;
-  return REWARDS[bot ?? "person"][outcome];
+  if (bot === null) return REWARDS.person[outcome];
+  return outcome === "win" ? REWARDS.computer[bot][botDeck] : REWARDS.computer.loss;
 }
 
 export const RARITIES = ["common", "uncommon", "rare"] as const;

@@ -1,4 +1,5 @@
 import type { Cost, Damage, DamageType, Pip } from "@kingsbridge/shared";
+import type { Icon, Mark } from "./marks.ts";
 
 type SymbolType = Pip | "none" | DamageType;
 
@@ -54,4 +55,51 @@ export function DamageView({ damage }: { damage: readonly Damage[] }) {
       ))}
     </span>
   );
+}
+
+const circle = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+
+/** Drawn as lines, except for the filled ones. */
+const ICONS: Record<Icon, string> = {
+  haste: "M4 5l7 7-7 7M12 5l7 7-7 7",
+  shield: "M12 3l8 3v6c0 5-3.500 8-8 9.500C7.500 20 4 17 4 12V6z",
+  heart: "M12 21C5 15 2.500 12 2.500 8.500A4.700 4.700 0 0 1 12 7a4.700 4.700 0 0 1 9.500 1.500C21.500 12 19 15 12 21z",
+  steps: "M8 3c2 0 3 2 3 4.500S10 12 8 12s-3-2-3-4.500S6 3 8 3zM6 14h4v1.500a2 2 0 0 1-4 0zM16 7c2 0 3 2 3 4.500S18 16 16 16s-3-2-3-4.500S14 7 16 7zM14 18h4v1.500a2 2 0 0 1-4 0z",
+  share: circle(8.5, 12, 6) + circle(15.5, 12, 6),
+  range: "M5 19 19 5M9 5h10v10",
+  noRange: `${circle(12, 12, 9.500)}M7.500 16.500l9-9M11 7.500h5.500V13M5.500 5.500l13 13`,
+  versus: "M4 4l14 14M20 4 6 18M14.500 21l6-6M9.500 21l-6-6",
+  king: "M3 19h18l1-12-6 4-4-7-4 7-6-4z",
+  noKing: "M4 19h16l1-11-5 3.500L12 5l-4 6.500L3 8zM3 2l18 20",
+  burst: "M12 1.500v6M12 16.500v6M1.500 12h6M16.500 12h6M4.500 4.500 8.700 8.700M15.300 15.300l4.200 4.200M19.500 4.500l-4.200 4.200M8.700 15.300l-4.200 4.200",
+  skull: "M12 3a8.500 8.500 0 0 0-5 15v3h10v-3a8.500 8.500 0 0 0-5-15zM9 10.500v2.500M15 10.500v2.500M12 21v-3",
+  bolt: "M13.500 1.500 4 14h7l-1.500 8.500L20 9.500h-7.500z",
+  tap: "M19 12.500a7.500 7.500 0 1 1-2.500-5.500M17.500 2.500V7.500h-5",
+  untap: "M5 12.500a7.500 7.500 0 1 0 2.500-5.500M6.500 2.500V7.500h5",
+  blind: "M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM4 3l16 18",
+  roundEnd: "M6 3h12M6 21h12M7.500 3c0 6 9 12 9 18M16.500 3c0 6-9 12-9 18",
+  star: "M12 2l2.800 7H22l-6 4.500 2.300 7.500L12 16.500 5.700 21 8 13.500 2 9h7.200z",
+  take: "M12 3v12M6.500 10l5.500 5.500L17.500 10M4 21h16",
+  jump: "M3 19C4 5 16 3 19 14M13.500 11.500 19.500 15l2.500-6.500",
+  friend: `${circle(9, 8, 4)}M2 21c0-5 3-7 7-7s7 2 7 7M19 5v7M15.500 8.500h7`,
+  card: "M6 2.500h12v19H6z",
+  look: `${circle(10, 10, 7)}M15 15l6.500 6.500`,
+  swap: "M3 8h17l-4-4.500M21 16H4l4 4.500",
+  destroy: "M5 5l14 14M19 5 5 19",
+  rise: "M12 21V4M5 11l7-7 7 7",
+};
+const FILLED: readonly Icon[] = ["bolt", "heart", "steps", "king", "star"];
+
+export function IconView({ icon }: { icon: Icon }) {
+  return <svg class={`icon icon-${icon} ${FILLED.includes(icon) ? "filled" : ""}`} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[icon]} /></svg>;
+}
+
+/** A rule as symbols. `silent` when the same rule is written next to it. */
+export function MarkView({ mark, silent }: { mark: Mark; silent?: boolean }) {
+  const pieces = mark.pieces.map((piece, i) =>
+    typeof piece === "string" ? <b key={i}>{piece}</b>
+    : "pip" in piece ? <PipIcon key={i} type={piece.pip} />
+    : <IconView key={i} icon={piece.icon} />);
+  if (silent) return <span class="mark" aria-hidden="true">{pieces}</span>;
+  return <span class="mark" role="img" aria-label={mark.label} title={mark.label}>{pieces}</span>;
 }

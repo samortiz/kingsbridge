@@ -33,7 +33,7 @@ export function Shop({ me }: { me: Me }) {
           Open a pack for {PACK_PRICE} coins
         </ActionButton>
         {me.coins < PACK_PRICE && (
-          <p class="muted">You have {me.coins}. A win pays {REWARDS.person.win} against a person, and {REWARDS.easy.win} to {REWARDS.hard.win} against the computer.</p>
+          <p class="muted">You have {me.coins}. A win pays {REWARDS.person.win} against a person, and {REWARDS.computer.easy.starter} to {REWARDS.computer.hard.strong} against the computer.</p>
         )}
         <div class="cards small pack" key={pack} aria-live="polite">
           {opened.map(({ cardId, coins }, i) => (
