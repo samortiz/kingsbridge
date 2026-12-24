@@ -7,7 +7,7 @@ Needs Node 22.13 or newer.
 | Command | Use |
 |---|---|
 | `npm install` | First-time setup |
-| `npm run dev` | Development with live reload, at http://localhost:5190 |
+| `npm run dev` | Development with live reload, at http://localhost:5280 |
 | `npm start` | Build and run, at http://127.0.0.1:2580 (this computer only) |
 | `npm run lan` | Build and run, open to your network on port 2580 |
 | `npm run tunnel` | Share a running game over the internet (needs `cloudflared`) |

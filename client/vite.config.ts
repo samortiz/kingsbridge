@@ -5,7 +5,7 @@ const server = "127.0.0.1:2580";
 export default defineConfig({
   build: { target: "es2022" },
   server: {
-    port: 5190,
+    port: 5280,
     strictPort: true,
     proxy: {
       "/api": `http://${server}`,
