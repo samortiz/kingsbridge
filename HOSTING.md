@@ -6,7 +6,7 @@
 npm run lan
 ```
 
-Others open `http://<your computer's address>:2580`. `hostname -I` shows the address. Your firewall has to allow port 2580.
+Others open `http://<your computer's address>:2580`. `hostname -I` shows the address. Your firewall has to allow port 2580. Phones and tablets work too, on the same Wi-Fi.
 
 ## Over the internet
 

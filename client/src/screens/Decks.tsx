@@ -69,6 +69,8 @@ function Balance({ cards }: { cards: readonly string[] }) {
 function DeckEditor({ me, start, onClose }: { me: Me; start: Draft; onClose: () => void }) {
   const [name, setName] = useState(start.name);
   const [cards, setCards] = useState(start.cards);
+  // On a phone the list would push the cards to choose from off the screen.
+  const [isNarrow] = useState(() => matchMedia("(max-width: 760px)").matches);
   const counts = new Map<string, number>();
   for (const id of cards) counts.set(id, (counts.get(id) ?? 0) + 1);
   const problems = findDeckProblemsFor(cards, me.collection);
@@ -85,21 +87,8 @@ function DeckEditor({ me, start, onClose }: { me: Me; start: Draft; onClose: () 
   return (
     <main class="page editor">
       <section class="deck-list panel">
-        <label>Name<input value={name} maxLength={DECK_NAME_LENGTH} onInput={(e) => setName(e.currentTarget.value)} /></label>
-        <p class={cards.length === DECK_SIZE ? "count full" : "count"} data-count><strong>{cards.length}</strong> / {DECK_SIZE} cards</p>
-        <Balance cards={cards} />
-        <ul>
-          {listed.map((card) => (
-            <li key={card.id}>
-              <span>{card.name}</span>
-              <button aria-label={`Remove one ${card.name}`} onClick={() => remove(card.id)}>−</button>
-              <span class="number">{counts.get(card.id)}</span>
-              <button aria-label={`Add one ${card.name}`} disabled={isFull(card)} onClick={() => add(card)}>+</button>
-            </li>
-          ))}
-        </ul>
-        {problems.length > 0 && <ul class="problem" role="status">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>}
-        <div class="actions">
+        <div class="deck-bar">
+          <p class={cards.length === DECK_SIZE ? "count full" : "count"} data-count><strong>{cards.length}</strong> / {DECK_SIZE} cards</p>
           <ActionButton
             class="primary"
             disabled={problems.length > 0 || !name.trim()}
@@ -112,6 +101,22 @@ function DeckEditor({ me, start, onClose }: { me: Me; start: Draft; onClose: () 
           </ActionButton>
           <button onClick={() => { if (!isChanged || confirm("Close without saving?")) onClose(); }}>Close</button>
         </div>
+        <label>Name<input value={name} maxLength={DECK_NAME_LENGTH} onInput={(e) => setName(e.currentTarget.value)} /></label>
+        <Balance cards={cards} />
+        <details open={!isNarrow}>
+          <summary>Cards in this deck</summary>
+          <ul>
+            {listed.map((card) => (
+              <li key={card.id}>
+                <span>{card.name}</span>
+                <button aria-label={`Remove one ${card.name}`} onClick={() => remove(card.id)}>−</button>
+                <span class="number">{counts.get(card.id)}</span>
+                <button aria-label={`Add one ${card.name}`} disabled={isFull(card)} onClick={() => add(card)}>+</button>
+              </li>
+            ))}
+          </ul>
+        </details>
+        {problems.length > 0 && <ul class="problem" role="status">{problems.map((problem) => <li key={problem}>{problem}</li>)}</ul>}
       </section>
       <CardBrowser
         collection={me.collection}

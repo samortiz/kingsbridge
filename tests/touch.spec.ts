@@ -1,0 +1,187 @@
+import { expect, test, type Page } from "@playwright/test";
+import { clickThroughMatch, newPlayer, overlaps, spill, startLocal, watchErrors } from "./helpers.ts";
+
+// Phones and tablets, with the room that is left below the browser's own bars.
+const SCREENS = {
+  "small phone": [360, 560], "older iPhone": [375, 553], "iPhone": [390, 664], "Android phone": [412, 780],
+  "small phone, sideways": [640, 290], "older iPhone, sideways": [667, 320], "iPhone, sideways": [844, 340], "Android phone, sideways": [892, 360],
+  "small tablet": [600, 880], "iPad": [768, 954], "iPad Air": [820, 1106],
+  "small tablet, sideways": [960, 520], "iPad, sideways": [1024, 690], "iPad mini, sideways": [1133, 670],
+} as const;
+const touch = { hasTouch: true, isMobile: true };
+
+/** Text or buttons in a match that are cut off. */
+const cutOff = (page: Page) => page.evaluate(() => {
+  const bad: string[] = [];
+  // Damage previews stick out on purpose.
+  const previews = [...document.querySelectorAll<HTMLElement>(".preview, .float")];
+  for (const one of previews) one.style.display = "none";
+  for (const tile of document.querySelectorAll<HTMLElement>(".board .creature, .king, .hand-card")) {
+    // Lines of text are a little taller than their letters.
+    if (tile.scrollHeight > tile.clientHeight + 2 || tile.scrollWidth > tile.clientWidth + 1) {
+      bad.push(`${tile.className} "${tile.textContent}": ${tile.scrollWidth}x${tile.scrollHeight} in ${tile.clientWidth}x${tile.clientHeight}`);
+    }
+  }
+  // Other choices scroll when there are many.
+  for (const button of document.querySelectorAll<HTMLElement>("[data-confirm], [data-draw], .pass, .menu-button, .king")) {
+    const { left, right, top, bottom } = button.getBoundingClientRect();
+    if (left < 0 || top < 0 || right > innerWidth + 1 || bottom > innerHeight + 1) bad.push(`off screen: ${button.textContent}`);
+  }
+  for (const one of previews) one.style.display = "";
+  return bad;
+});
+
+for (const [name, [width, height]] of Object.entries(SCREENS)) {
+  test.describe(name, () => {
+    test.use({ viewport: { width, height }, ...touch });
+    test("a match fits and can be played by touch", async ({ page }, info) => {
+      const errors = watchErrors(page);
+      await startLocal(page, ["food", "water"]);
+      await expect(page.locator(".hand-card")).toHaveCount(10);
+
+      // A card from the hand to the board, only by tapping.
+      const first = await page.locator(".controls strong").first().textContent();
+      await page.locator(".hand-card.usable").filter({ hasText: "Resource" }).first().tap();
+      await page.locator("[data-confirm]").tap();
+      await expect(page.locator(".controls strong").first()).not.toHaveText(first!);
+
+      for (let round = 0; round < 6; round++) {
+        await clickThroughMatch(page, 5 + round, 14);
+        await page.locator("[data-cancel]").tap({ timeout: 300 }).catch(() => undefined);
+        if (process.env.SHOTS && round === 2) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${width}x${height}.png` }));
+        expect(await spill(page)).toEqual([0, 0]);
+        expect(await overlaps(page)).toEqual([]);
+        expect(await cutOff(page)).toEqual([]);
+        if (await page.locator("[data-finish]").count()) break;
+      }
+      // A creature can be read: beside the board, or on top of it.
+      const isCompact = (await page.locator("aside").count()) === 0;
+      const creature = page.locator(".board .creature").first();
+      await creature.tap();
+      if (isCompact) {
+        const dialog = page.getByRole("dialog");
+        if (!(await dialog.count())) await page.locator("[data-read]").tap();
+        await expect(dialog.locator(".card").first()).toBeVisible();
+        if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${width}x${height}-read.png` });
+        await dialog.getByRole("button", { name: "Close" }).tap();
+        await expect(dialog).toHaveCount(0);
+        await page.locator(".menu-button").tap();
+        await expect(dialog.locator(".log li").last()).toBeVisible();
+        await dialog.getByRole("button", { name: "Close" }).tap();
+      } else await expect(page.locator("aside .card").first()).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()) {
+  test.describe(`${width}x${height}`, () => {
+    test.use({ viewport: { width, height }, ...touch });
+    test("nothing is cut off during a long match", async ({ page }) => {
+      await startLocal(page, ["random", "random"]);
+      for (let part = 0; part < 25 && !(await page.locator("[data-finish]").count()); part++) {
+        await clickThroughMatch(page, 100 * (i + 1) + part, 10);
+        expect(await spill(page)).toEqual([0, 0]);
+        expect(await overlaps(page)).toEqual([]);
+        expect(await cutOff(page)).toEqual([]);
+      }
+    });
+
+    test("two creatures in one space, and choosing a card to keep", async ({ page }, info) => {
+      await startLocal(page, ["water", "fire"]);
+      const change = (what: "creatures" | "salvage") => page.evaluate((what) => {
+        const key = "last-liege.local-match.1";
+        const saved = JSON.parse(localStorage.getItem(key)!);
+        const { state } = saved;
+        const creature = (id: number, cardId: string, owner: string, space: string) =>
+          ({ card: { id, cardId, owner }, space, hp: 7, tapped: false, enchantments: [], statuses: [], missChance: 0 });
+        state.active = "A";
+        if (what === "salvage") state.pending = { type: "salvage", player: "A", cards: state.players.A.deck.splice(-5) };
+        else {
+          state.creatures = [
+            ["the-spy", "A", "M3"], ["burning-cheese", "B", "M3"], ["the-spy", "A", "M1"], ["electric-eel", "B", "M1"], ["tentacular", "B", "M2"], ["wizard-thief", "A", "T1"],
+          ].map(([card, owner, space], i) => creature(901 + i, card!, owner!, space!));
+        }
+        localStorage.setItem(key, JSON.stringify(saved));
+      }, what).then(() => page.reload());
+      const shot = (name: string) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${width}-${name}.png` });
+
+      await change("creatures");
+      await expect(page.locator(".space.shared")).toHaveCount(2);
+      await shot("shared");
+      expect(await overlaps(page)).toEqual([]);
+      expect(await cutOff(page)).toEqual([]);
+      // Both can be reached with a finger.
+      await page.locator("[data-creature='902']").tap();
+      await expect(page.getByRole("dialog")).toContainText("Burning Cheese");
+      await page.getByRole("dialog").getByRole("button", { name: "Close" }).tap();
+      await page.locator("[data-creature='901']").tap();
+      await expect(page.locator("[data-read]")).toHaveText("Read The Spy");
+
+      await change("salvage");
+      await expect(page.locator(".offer")).toHaveCount(5);
+      await shot("salvage");
+      expect(await spill(page)).toEqual([0, 0]);
+      // The board is still worth looking at.
+      expect((await page.locator(".board").boundingBox())!.height).toBeGreaterThan(150);
+      // Reading a card doesn't choose it.
+      await page.locator(".offer").last().getByRole("button", { name: "Read" }).tap();
+      await expect(page.getByRole("dialog").locator(".card")).toBeVisible();
+      await page.getByRole("dialog").getByRole("button", { name: "Close" }).tap();
+      await page.locator("[data-answer]").last().tap();
+      await expect(page.locator(".offer")).toHaveCount(0);
+    });
+  });
+}
+
+test("the other pages fit on a phone, and a deck can be made there", async ({ browser }, info) => {
+  const { page, errors } = await newPlayer(browser, "Gus", "food", "/", { viewport: { width: 360, height: 560 }, ...touch });
+  const shot = (name: string) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-page-${name}.png` });
+  for (const name of ["Play", "Shop", "Cards", "Decks"]) {
+    await page.getByRole("link", { name, exact: true }).tap();
+    expect((await spill(page))[0], name).toBe(0);
+    await shot(name);
+  }
+  await page.getByRole("button", { name: "Copy" }).tap();
+  await page.getByText("Cards in this deck").tap();
+  await page.getByRole("button", { name: "Remove one Fox" }).tap();
+  await page.getByText("Cards in this deck").tap();
+  await page.locator('[data-card-id="food"]').tap();
+  // Still in sight, though the page has scrolled.
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await shot("editor");
+  await expect(page.locator("[data-count]")).toContainText("40 / 40");
+  await expect(page.locator("[data-count]")).toBeInViewport();
+  await page.getByRole("button", { name: "Save" }).tap();
+  await expect(page.getByRole("heading", { name: "copy" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Cards", exact: true }).tap();
+  await page.locator('[data-card-id="fox"]').tap();
+  expect((await spill(page))[0]).toBe(0);
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).tap();
+  expect(errors).toEqual([]);
+});
+
+test("a phone that was locked gets back into its match", async ({ browser }) => {
+  const { page, errors } = await newPlayer(browser, "Hal", "fire", "/", { viewport: { width: 390, height: 664 }, ...touch });
+  await page.getByRole("button", { name: "Easy" }).tap();
+  await expect(page.locator(".board")).toBeVisible();
+  // As after a minute with the screen off: the page still believes in its old connection.
+  const reconnected = page.waitForEvent("websocket");
+  await page.evaluate(() => {
+    let state = "hidden";
+    Object.defineProperty(document, "visibilityState", { get: () => state, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    const now = Date.now;
+    Date.now = () => now() + 60_000;
+    state = "visible";
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await reconnected;
+  await expect(page.getByText("The connection was lost")).toHaveCount(0);
+  await expect(page.locator("[data-draw]")).toBeVisible();
+  await page.locator("[data-draw]").tap();
+  await page.locator(".menu-button").tap();
+  await expect(page.locator(".log")).toContainText(/draws \d cards/);
+  expect(errors).toEqual([]);
+});

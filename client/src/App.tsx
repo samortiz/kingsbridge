@@ -24,7 +24,7 @@ function Shell({ me, net, path, children }: { me: Me; net: NetState; path: strin
         <strong>{GAME_NAME}</strong>
         <nav>{TABS.map(([to, name]) => <Link key={to} to={to} current={to === path}>{name}</Link>)}</nav>
         <span class="coins" title="Coins">{me.coins} coins</span>
-        <span>{me.name}</span>
+        <span class="player">{me.name}</span>
         <ActionButton onClick={signOut}>Sign out</ActionButton>
       </header>
       {!net.connected && <p class="notice" role="alert">Connecting to the server...</p>}

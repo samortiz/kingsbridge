@@ -138,6 +138,26 @@ function connect(): void {
   };
 }
 
+/** Replaces the connection at once, instead of waiting to find out that it is dead. */
+function reconnect(): void {
+  const old = socket;
+  if (!old) return;
+  tries = 0;
+  update({ connected: false });
+  connect();
+  old.close();
+}
+
+// Phones freeze pages that aren't visible and drop their connections, often without telling the page.
+let hiddenSince = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") hiddenSince = Date.now();
+  else if (socket?.readyState !== WebSocket.OPEN || Date.now() - hiddenSince > 10_000) reconnect();
+});
+// From Wi-Fi to mobile data, or back from a page further on.
+window.addEventListener("online", reconnect);
+window.addEventListener("pageshow", ({ persisted }) => persisted && reconnect());
+
 export function send(message: ClientMessage): void {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
   else showError("Not connected. Trying again...");

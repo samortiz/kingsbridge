@@ -2,6 +2,7 @@
   font-family: system-ui, sans-serif;
   color: #f3eee3;
   background: #2a211c;
+  color-scheme: dark;
   --fire: #c62828;
   --water: #1565c0;
   --food: #2e7d32;
@@ -9,6 +10,9 @@
   --any: #2b2b2b;
 }
 
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+/* Pulling down in a match shouldn't reload the page. */
+html:has(.match) { overscroll-behavior: none; }
 body { margin: 0; }
 a { color: #ffd28a; }
 
@@ -89,6 +93,14 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .damage svg { width: 18px; height: 18px; vertical-align: -3px; fill: var(--type); }
 .damage svg.small { width: 13px; height: 13px; vertical-align: -1px; }
 
+/* Safari keeps its own light menus unless they are drawn here. */
+.page select, .setup select { -webkit-appearance: none; appearance: none; }
+.page label:has(> select), .setup label:has(> select) { position: relative; }
+.page label:has(> select)::after, .setup label:has(> select)::after {
+  content: ""; position: absolute; right: 0.8rem; bottom: 1rem; width: 0.4rem; height: 0.4rem; pointer-events: none;
+  border: solid #cbbfae; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+
 /* Setting up a match */
 .setup { max-width: 30rem; margin: 0 auto; padding: 1.5rem; }
 .setup form { display: grid; gap: 1rem; }
@@ -105,14 +117,14 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
   grid-template-columns: minmax(0, 1fr) 236px;
   gap: 0.6rem;
   height: 100dvh;
-  min-height: 640px;
   padding: 0.5rem;
 }
 .table { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; gap: 0.4rem; min-width: 0; min-height: 0; }
 .match aside { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
 .match aside .actions { margin: 0; }
 .match aside .actions button { flex: 1; padding: 0.4rem 0.3rem; font-size: 0.85rem; }
-.match .detail { flex: 0 1 auto; min-height: 324px; max-height: 60%; overflow: auto; }
+.match button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.match .detail { flex: 0 1 auto; min-height: min(324px, 50%); max-height: 60%; overflow: auto; }
 .match .detail > p { color: #cbbfae; }
 .match .detail .card + .card { margin-top: 0.5rem; min-height: 0; }
 .log {
@@ -136,7 +148,7 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .resource-chip.marked { border-color: #fff; background: #8a6d3b; }
 
 /* Board */
-.board { position: relative; min-height: 0; overflow: hidden; border-radius: 12px; background: #8a9d68; }
+.board { container-type: size; position: relative; min-height: 0; overflow: hidden; border-radius: 12px; background: #8a9d68; }
 .scenery, .scenery .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
 .scenery line { stroke: #f0e2bd; stroke-width: 4; vector-effect: non-scaling-stroke; }
 .scenery .layer path { fill: none; vector-effect: non-scaling-stroke; }
@@ -155,7 +167,7 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .reeds { width: 24px; }
 .reeds .stem { stroke: #4b8a45; }
 .reeds .head { stroke: #a25a22; stroke-width: 4.5; }
-.space { position: absolute; width: 14%; height: 17.5%; max-width: 150px; transform: translate(-50%, -50%); }
+.space { position: absolute; width: 15%; height: 17.5%; max-width: 150px; transform: translate(-50%, -50%); }
 .space.throne { width: 24%; height: 11%; max-width: 230px; }
 .throne .preview { top: 0; right: 0; }
 .slot, .board .creature, .king { position: absolute; inset: 0; width: 100%; height: 100%; padding: 2px 4px; }
@@ -170,9 +182,10 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
   display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px;
   border: 3px solid var(--player); color: #222; background: #fffdf8; font-size: 0.85rem; line-height: 1.15;
 }
-.board .creature { display: grid; grid-template: "art name" auto "art stats" auto "art badges" auto / 46% 1fr; align-content: center; column-gap: 3px; }
-.board .creature .art { grid-area: art; width: 100%; height: 100%; max-height: 74px; min-height: 0; object-fit: contain; }
-.board .creature .name { font-weight: 600; font-size: min(0.8rem, 1.2vw); text-align: center; }
+.board .creature { display: grid; grid-template: "art name" auto "art stats" auto "art badges" auto / 42% minmax(0, 1fr); align-content: center; column-gap: 3px; }
+/* No height of its own, so the text decides how the rows are divided. */
+.board .creature .art { grid-area: art; width: 100%; height: 0; min-height: min(100%, 74px); align-self: center; object-fit: contain; }
+.board .creature .name { font-weight: 600; font-size: min(0.8rem, 1.5cqw); text-align: center; }
 .board .creature .stats { grid-area: stats; display: flex; justify-content: center; align-items: center; gap: 2px; }
 .board .creature .stats strong { font-size: 1.15rem; }
 .board .creature .pip { width: 16px; height: 16px; }
@@ -180,7 +193,7 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .art { mix-blend-mode: multiply; }
 .board .creature.tapped { background: #cfc8ba; transform: rotate(4deg); }
 .space.shared { width: 21%; max-width: 230px; }
-.space.shared:has([data-space="M1"]), .space.shared:has([data-space="M5"]) { width: 15%; }
+.space.shared:has([data-space="M1"]), .space.shared:has([data-space="M5"]) { width: 18%; }
 .board .shared .creature { right: 50%; width: 50%; padding: 2px 0; font-size: 0.75rem; }
 .board .shared .creature ~ .creature { left: 50%; right: 0; }
 .king { flex-direction: row; gap: 0 0.4rem; white-space: nowrap; color: #fff; background: #3a2d26; }
@@ -218,12 +231,15 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; min-height: 2.6rem; padding: 0.2rem 0.6rem; border-left: 6px solid var(--player); }
 .controls p { margin: 0; }
 .controls .group { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.controls button .cost { vertical-align: middle; }
 .controls .price { display: inline-flex; align-items: center; gap: 0.4rem; }
 .controls .pip.type-any circle, .controls .pip.type-none circle { stroke: #fff; }
 .controls .primary .pip circle { stroke: #fff; }
 .controls .result { font-size: 1.4rem; font-weight: 700; }
-.salvage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.salvage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; min-width: 0; }
+.offers { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .salvage .hand-card { flex: none; width: 96px; height: 100px; }
+.offer { display: grid; gap: 0.25rem; justify-items: center; }
 .hand { display: flex; gap: 0.35rem; min-height: 134px; padding: 6px 4px; overflow-x: auto; }
 .hand-card {
   display: flex; flex-direction: column; justify-content: space-between; align-items: center;
@@ -281,23 +297,47 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
 .card-button:disabled { opacity: 0.75; }
 .card-button.missing .card { filter: grayscale(1); opacity: 0.6; }
 .caption { font-size: 0.8rem; text-align: center; }
-.card-dialog { padding: 1rem; border: 0; border-radius: 14px; color: inherit; background: #352a24; }
-.card-dialog::backdrop { background: #000a; }
-.card-dialog .card { zoom: 1.4; }
+.dialog { box-sizing: border-box; padding: 1rem; border: 0; border-radius: 14px; color: inherit; background: #352a24; }
+.dialog::backdrop { background: #000a; }
+.dialog .content { display: grid; gap: 0.5rem; }
+.dialog .card { zoom: 1.4; justify-self: center; }
+.dialog .log { box-sizing: border-box; width: min(32rem, 100%); max-height: 55dvh; font-size: 0.9rem; }
+.dialog .actions { align-items: center; }
 .editor { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 1.2rem; align-items: start; }
 .deck-list { position: sticky; top: 0.5rem; max-height: calc(100dvh - 3rem); overflow: auto; }
+.deck-bar { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
+.deck-bar .count { margin: 0 auto 0 0; }
+.deck-list summary { cursor: pointer; }
 .deck-list ul { margin: 0.6rem 0; padding: 0; list-style: none; }
 .deck-list li { display: flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0; font-size: 0.92rem; }
 .deck-list li span:first-child { flex: 1; }
 .deck-list li button { padding: 0 0.55rem; }
 .deck-list .number { min-width: 1.2rem; text-align: center; }
-.count { margin: 0.6rem 0 0; }
 .count.full strong { color: #a6f08c; }
 .balance { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.7rem; margin: 0.4rem 0; font-size: 0.85rem; color: #cbbfae; }
 .balance span { display: inline-flex; align-items: center; gap: 0.2rem; }
 @media (max-width: 760px) {
-  .editor { grid-template-columns: 1fr; }
-  .deck-list { position: static; max-height: none; }
+  .page { padding: 0.5rem 0.8rem 3rem; }
+  .top { padding: 0.5rem 0.8rem; gap: 0.3rem 0.8rem; }
+  .top nav { order: 1; width: 100%; }
+  .top nav a { flex: 1; padding: 0.5rem 0.2rem; text-align: center; }
+  .top > strong { display: none; }
+  .top .coins { margin-right: auto; }
+  .top .player { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
+  .filters { gap: 0.4rem; }
+  .filters label { flex: 1 1 40%; }
+  .filters label:first-child { flex-basis: 100%; }
+  /* Two next to each other on nearly every phone. */
+  .cards.small { justify-content: center; gap: 0.4rem; }
+  .cards.small .card { zoom: 0.68; }
+  .cards.small .card p { font-size: 0.95rem; }
+  .cards.small .card-button { padding: 0.2rem; }
+  .cards.small .opened { padding: 0.15rem; }
+  .editor { display: block; }
+  /* The count and Save stay in sight while choosing cards further down. */
+  .deck-list { display: contents; }
+  .deck-bar { position: sticky; z-index: 5; top: 0; margin: 0 -0.8rem 0.6rem; padding: 0.5rem 0.8rem; background: #1d1613; }
+  .browser { margin-top: 1rem; }
 }
 .pack { margin-top: 1rem; }
 .opened { display: grid; gap: 0.3rem; padding: 0.4rem; border: 2px solid transparent; border-radius: 10px; animation: deal 0.5s ease-out both; }
@@ -307,34 +347,152 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
 @keyframes deal { from { opacity: 0; transform: translateY(-30px) rotateY(90deg); } }
 @media (prefers-reduced-motion: reduce) { .opened { animation: none; } }
 
-/* Phones held sideways: everything smaller, and the card being read instead of the log. */
-@media (max-height: 520px) {
-  .match { grid-template-columns: minmax(0, 1fr) 150px; gap: 4px; min-height: 0; padding: 4px; font-size: 0.8rem; }
-  .match .table { gap: 3px; }
-  .match .log { display: none; }
-  .match .detail { flex: 1; min-height: 0; max-height: none; }
-  .match .detail .card { zoom: 0.65; }
-  .match button { font-size: 0.75rem; }
-  .match aside .actions { gap: 3px; }
-  .side { padding: 1px 6px; }
-  .side .who { flex-wrap: nowrap; max-width: none; font-size: 0.7rem; white-space: nowrap; }
-  .side .who strong { width: auto; font-size: 0.8rem; }
-  .resource-chip { padding: 1px; }
-  .resource-chip .pip { width: 17px; height: 17px; }
-  .controls { min-height: 30px; padding: 0 6px; gap: 2px 6px; }
-  .controls button { padding: 0.25rem 0.6rem; }
-  .hand { min-height: 0; padding: 4px; }
-  .hand-card { flex-basis: 62px; height: 54px; padding: 3px 2px; }
-  .hand-card .art, .hand-card small { display: none; }
-  .hand-card .big .pip, .hand-card .pip { width: 16px; height: 16px; }
-  .board .creature, .king { border-width: 2px; line-height: 1; padding: 0 2px; }
-  .board .creature .name { font-size: 0.62rem; }
-  .board .creature .stats strong { font-size: 0.85rem; }
-  .board .creature .pip { width: 11px; height: 11px; }
-  .board .creature .badges { display: none; }
+
+/* Phones, and tablets held upright: no panel beside the board. Cards open on top, and the log is in the menu. (See screen.ts.) */
+@media (max-width: 900px), (max-height: 620px) {
+  .match { gap: 4px; padding: 4px; font-size: 0.9rem; }
+  .match .table { display: contents; }
+  .side.far { grid-area: far; }
+  .side.near { grid-area: near; }
+  .board { grid-area: board; }
+  .controls { grid-area: controls; }
+  .hand { grid-area: hand; }
+
+  .side { gap: 0.2rem 0.6rem; min-width: 0; padding: 2px 6px; }
+  .side .who { flex-wrap: nowrap; align-items: center; min-width: 0; max-width: none; font-size: 0.75rem; white-space: nowrap; }
+  .side .who strong { width: auto; min-width: 2.5rem; overflow: hidden; text-overflow: ellipsis; font-size: 0.9rem; }
+  .menu-button { margin-left: auto; padding: 0 0.8rem; min-height: 30px; font-size: 0.85rem; }
+  .resources { flex-wrap: nowrap; min-width: 0; padding: 2px 3px; overflow-x: auto; scrollbar-width: none; }
+  .resources.empty { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .resource-chip { flex: none; }
+
+  .space { width: 18.5%; height: 19%; }
+  .space.throne { width: 40%; height: 13%; }
+  .space.shared, .space.shared:has([data-space="M1"]), .space.shared:has([data-space="M5"]) { width: 18.5%; }
+  .board .creature, .king { border-width: 2px; padding: 1px 2px; line-height: 1.05; }
+  .board .creature .stats { font-size: 0.75rem; }
+  .board .creature .stats strong { font-size: 0.95rem; }
+  .board .creature .pip { width: 12px; height: 12px; }
+  .board .creature .badges { -webkit-line-clamp: 1; }
+  /* Its colour and tilt show this too, and the drawing needs the room. Screen readers still say it. */
+  .board .creature .badges.only-tapped { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .board .shared .creature .art, .board .shared .creature .badges { display: none; }
+  .board .shared .creature { display: flex; gap: 0; line-height: 1; }
+  .board .shared .creature .name { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 9px; white-space: nowrap; }
+  .board .shared .creature .stats { gap: 1px; font-size: 0.65rem; }
+  .board .shared .creature .stats strong { font-size: 0.75rem; }
+  .board .shared .creature .pip { width: 9px; height: 9px; }
+  .king strong { font-size: 0.9rem; }
   .king::before { display: none; }
-  .king strong { font-size: 0.8rem; }
+  .usable { box-shadow: 0 0 0 2px #ffd28a; }
+  .board .creature.selected, .king.selected { box-shadow: 0 0 0 3px #fff; }
+  .target { box-shadow: 0 0 0 3px #ff5b5b; }
+  .target.chosen { box-shadow: 0 0 0 3px #ff5b5b, 0 0 0 6px #fff; }
+  .preview { top: -6px; right: -4px; font-size: 0.85rem; }
   .bridge { width: 28px; }
-  .tree, .reeds { width: 15px; }
-  .salvage .hand-card { height: 54px; }
+  .tree, .reeds { width: 16px; }
+  .scenery .bank { stroke-width: 26; }
+  .scenery .river { stroke-width: 19; }
+
+  .controls { padding: 0.2rem 0.5rem; overflow: auto; }
+  /* With many choices they scroll, but these stay in sight. */
+  .controls .pass, .controls [data-confirm] { position: sticky; z-index: 1; bottom: 0; }
+  .controls [data-confirm]:disabled { opacity: 1; color: #2a211c99; background: #8c7a5c; }
+  .hand { padding: 5px 4px; }
+  .hand-card { min-width: 0; padding: 3px 2px; font-size: 0.75rem; }
+  .hand-card .big .pip { width: 26px; height: 26px; }
+  .hand-card .pip { width: 15px; height: 15px; }
+}
+
+/* Upright: everything below each other. */
+@media (max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 620.02px) {
+  .match { grid-template: "far" auto "board" minmax(0, 1fr) "near" auto "controls" auto "hand" auto / minmax(0, 1fr); }
+  .side { flex-wrap: wrap; }
+  .side .who { flex: 1; }
+  .resources { order: 1; width: 100%; min-height: 32px; box-sizing: border-box; }
+  .resource-chip { min-width: 32px; justify-content: center; }
+  .resource-chip .pip { width: 20px; height: 20px; }
+  /* Always room for two rows, so the board doesn't move under a finger. */
+  .salvage { width: 100%; gap: 0.2rem; }
+  /* One row to swipe through, so that the board stays visible. */
+  .offers { flex-wrap: nowrap; gap: 0.5rem; max-width: 100%; padding: 4px; overflow-x: auto; }
+  .salvage .hand-card { width: 74px; height: 76px; }
+  .controls .offer button:not(.hand-card) { min-height: 34px; }
+  .controls { align-content: safe center; min-height: 88px; max-height: 42dvh; box-sizing: border-box; }
+  .hand { min-height: 0; }
+  .hand-card { flex: 1 0 70px; height: clamp(82px, 14dvh, 124px); }
+
+  .board .creature { display: flex; gap: 1px; }
+  .board .creature .art { flex: 1 1 0; height: auto; min-height: 0; }
+  .board .creature .name { font-size: clamp(9px, 2.8cqw, 0.9rem); }
+  .board .creature .badges { font-size: clamp(8px, 2.3cqw, 0.75rem); }
+  .space.shared { height: 22.5%; }
+  .board .shared .creature { right: 0; bottom: 50%; width: 100%; height: 50%; padding: 0 2px; border-width: 1px; }
+  .board .shared .creature ~ .creature { left: 0; top: 50%; bottom: 0; }
+}
+/* Too little room for a drawing that can be recognized. */
+@container (max-height: 235px) and (max-width: 480px) {
+  .board .creature .art { display: none; }
+}
+@container (max-height: 215px) and (max-width: 480px) {
+  .board .shared .creature { flex-direction: row; gap: 3px; }
+  .board .shared .creature .name { flex: 0 1 auto; }
+  .board .shared .creature .stats { flex: none; }
+  .board .shared .creature .pip { display: none; }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  .side .discarded { display: none; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .hand-card { height: 78px; }
+  .board .creature { gap: 0; line-height: 1; }
+  .board .creature .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 9.5px; white-space: nowrap; }
+  .board .creature .stats strong { font-size: 0.85rem; }
+}
+
+/* Sideways: the choices go beside the board, because height is scarce. */
+@media (max-height: 620px) and (orientation: landscape) {
+  .match { grid-template: "far controls" auto "board controls" minmax(0, 1fr) "near controls" auto "hand hand" auto / minmax(0, 1fr) clamp(170px, 26vw, 300px); }
+  .side .who { flex: none; max-width: 60%; }
+  .resource-chip { padding: 1px 3px; }
+  .resource-chip .pip { width: 18px; height: 18px; }
+  .controls { align-content: start; gap: 0.35rem; border-left: 0; border-top: 6px solid var(--player); border-radius: 8px; background: #352a24; }
+  .controls p { width: 100%; }
+  .offers { flex-direction: column; gap: 0.35rem; }
+  .offer { display: flex; align-items: center; }
+  .salvage .hand-card { width: 100px; height: 50px; }
+  .offer .art, .offer small { display: none; }
+  .hand { min-height: 0; }
+  .hand-card { flex: 1 0 70px; height: clamp(54px, 19dvh, 110px); }
+
+  .board .creature { grid-template-columns: 36% minmax(0, 1fr); }
+  .board .creature .name { font-size: clamp(8.5px, min(1.6cqw, 5cqh), 0.8rem); }
+  .board .creature .badges { font-size: 8.5px; }
+  .dialog:has(.card)[open] { display: flex; gap: 1rem; }
+  .dialog .content { overflow: auto; }
+  .dialog .card { zoom: 1; }
+  .dialog:has(.card) .actions { flex-direction: column; justify-content: center; }
+}
+@media (max-width: 900px) and (max-height: 620px) and (orientation: landscape) {
+  .side .discarded { display: none; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  .match { gap: 3px; padding: 3px; }
+  .side { padding-block: 0; }
+  .hand { padding-block: 3px; }
+  .hand-card { height: clamp(49px, 15dvh, 60px); line-height: 1.1; }
+  .hand-card .big .pip { width: 17px; height: 17px; }
+  .hand-card .art, .hand-card small, .board .creature .badges { display: none; }
+  .board .creature, .king { padding-block: 0; line-height: 1; }
+  .board .creature .stats strong, .king strong { font-size: 0.85rem; }
+}
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .page button:not(.card-button), .setup button, .dialog button, .notice button, .top button, .controls button:not(.hand-card) { min-height: 42px; }
+  .page select, .page input:not([type="checkbox"]), .setup select, .setup input:not([type="checkbox"]) { min-height: 42px; }
+  .deck-list li button { min-width: 42px; }
+  input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
+  .deck-list summary { padding: 0.6rem 0; }
+  .occupied .slot:not(:disabled) { bottom: -12px; height: 28px; }
 }

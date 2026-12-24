@@ -171,7 +171,7 @@ function CreatureTile({ creature, state, onClick, onLook, children }: TileProps)
         {typesOf(card.cost).map((type) => <PipIcon key={type} type={type} />)}
         <strong>{creature.hp}</strong>/{maxHpOf(creature)}
       </span>
-      {badges.length > 0 && <span class="badges">{badges.join(", ")}</span>}
+      {badges.length > 0 && <span class={`badges ${creature.tapped && badges.length === 1 ? "only-tapped" : ""}`}>{badges.join(", ")}</span>}
       {children}
     </button>
   );

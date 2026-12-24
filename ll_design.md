@@ -523,7 +523,13 @@ WebSockets work through the tunnel, and the client uses the same address for bot
 - On one screen (`/local`), player A stays at the bottom and the hand shown is that of whoever has to choose. Hands can be covered between turns, and the match survives a reload.
 - Types have an icon as well as a colour, for colour-blind players.
 - The river, bridges, trees and reeds are drawn after the paper board. Creatures slide when they move and shake when they are hit; sounds are made by the browser and can be turned off.
-- Designed for desktop and tablet first. Phones work in landscape, with a smaller layout that leaves out the log.
+- Works on computers, tablets and phones, upright or sideways, from 360 pixels wide. There are three layouts, chosen by the size of the window (`client/src/screen.ts`, `style.css`):
+  - Wide: the board, with the card being read and the log beside it. Computers, and tablets held sideways.
+  - Upright: board, choices and hand below each other. Phones and tablets.
+  - Sideways with little height: the choices are beside the board. Phones.
+- The last two have no room for a panel. There, tapping a card that can't be used opens it large, a Read button opens the selected one, and the log, sound and Give up are under Menu.
+- Phones cut the connection when they are locked. The page connects again as soon as it is visible, and the match goes on. During a match the screen stays on, if the browser allows it (only over HTTPS).
+- Needs iOS or iPadOS 16.4, or Chrome 111, or newer.
 
 ### 7.1 Card art
 
@@ -676,3 +682,4 @@ I chose a default for each of these so that work could continue. Change any you 
 | 15 | Do you want better scans of the drawings? | I used the photos. They are a little soft when a card is enlarged | 7.1 |
 | 16 | Should fire be weakened, or food strengthened? In simulated games the fire starter wins 60% and electric 42%. Flash Bomb, Lava Lump and Flaming Sword do best, and the food cards worst (`balance_report.md`) | Nothing changed. The computer may simply play food badly, so try it with people first | 3 |
 | 17 | Should the game run all the time, at a fixed address? | No, you start it and the tunnel when you want to play. `HOSTING.md` explains a fixed address | 6.6 |
+| 18 | On a phone, should tapping a card you can't use open it? | Yes, because fingers can't point at a card to read it. Cards you can use have a Read button | 7 |

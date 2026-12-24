@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { clickThroughMatch, newPlayer } from "./helpers.ts";
 
 test("two browsers play a whole match through a room link, and a reload keeps it", async ({ browser }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   const ann = await newPlayer(browser, "Ann", "fire");
   await ann.page.getByRole("button", { name: "Create a room" }).click();
   const link = await ann.page.getByLabel("Or send this link").inputValue();

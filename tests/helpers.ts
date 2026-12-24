@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 
 export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -88,8 +88,8 @@ export async function clickThroughMatch(page: Page, seed: number, maxActions = 6
 let players = 0;
 
 /** Opens a new browser and creates an account in it. */
-export async function newPlayer(browser: Browser, name: string, starter: string, path = "/"): Promise<{ page: Page; name: string; errors: string[] }> {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+export async function newPlayer(browser: Browser, name: string, starter: string, path = "/", options: BrowserContextOptions = {}): Promise<{ page: Page; name: string; errors: string[] }> {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
   const page = await context.newPage();
   const errors = watchErrors(page);
   const unique = `${name}_${test.info().workerIndex}_${++players}`;
@@ -103,4 +103,28 @@ export async function newPlayer(browser: Browser, name: string, starter: string,
   // Asking who is signed in answers 401 before there is an account, which Chrome reports as an error.
   errors.length = 0;
   return { page, name: unique, errors };
+}
+
+/** Starts a match for two players on one screen, with the same cards every time. */
+export async function startLocal(page: Page, decks: [string, string], cover = false) {
+  await fixRandomness(page);
+  await page.goto("/local");
+  await page.getByLabel("Name").first().fill("Ann");
+  await page.getByLabel("Name").last().fill("Ben");
+  await page.getByLabel("Deck").first().selectOption(decks[0]);
+  await page.getByLabel("Deck").last().selectOption(decks[1]);
+  if (cover) await page.getByLabel(/Cover the hand/).check();
+  await page.getByRole("button", { name: "Start" }).click();
+}
+
+/** How far the page is larger than the screen. */
+export const spill = (page: Page) => page.evaluate(() => {
+  const { scrollWidth, scrollHeight, clientWidth, clientHeight } = document.documentElement;
+  return [scrollWidth - clientWidth, scrollHeight - clientHeight];
+});
+
+/** Pairs of spaces on the board that overlap. */
+export async function overlaps(page: Page) {
+  const boxes = await page.locator(".space").evaluateAll((spaces) => spaces.map((space) => space.getBoundingClientRect().toJSON() as DOMRect));
+  return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
 }

@@ -7,6 +7,14 @@ const KEY = "last-liege.sound";
 let isOn = localStorage.getItem(KEY) !== "off";
 let context: AudioContext | null = null;
 
+/** iPhones only allow sound that a tap has started, and stop it again when the phone was locked. */
+function wake(): void {
+  if (!isOn) return;
+  context ??= new AudioContext();
+  if (context.state !== "running") void context.resume().catch(() => undefined);
+}
+window.addEventListener("click", wake, { capture: true });
+
 interface Note {
   /** Hertz at the start and the end. */
   from: number;
@@ -57,10 +65,8 @@ function play(notes: Note[], start: number): void {
 
 /** Plays what happened. `you` decides whether the end of the game sounds happy. */
 export function playSounds(events: readonly VisibleEvent[], you?: PlayerId): void {
-  if (!isOn || events.length === 0) return;
-  context ??= new AudioContext();
-  // Browsers keep sound off until the first click on the page.
-  if (context.state !== "running") void context.resume().catch(() => undefined);
+  // While it isn't running, sounds would pile up and all play at once later.
+  if (!isOn || context?.state !== "running") return;
   const heard = new Set<string>();
   let start = 0;
   for (const event of events) {
