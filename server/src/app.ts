@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import express, { type Express, type Router } from "express";
-import { GAME_NAME, HARD_DECKS, STARTER_DECKS, type BotLevel, type Health } from "@last-liege/shared";
+import { GAME_NAME, HARD_DECKS, STARTER_DECKS, type BotLevel, type Health } from "@bridgewar/shared";
 import { Brain } from "./ai/brain.ts";
 import { answerErrors, createApi } from "./api.ts";
 import { Lobby } from "./lobby.ts";

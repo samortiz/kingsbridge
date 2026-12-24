@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useState } from "preact/hooks";
 import {
   applyAction, createGame, eventsFor, legalActions, logLines, playerToAct, randomDeck, STARTER_DECKS, viewFor,
   type Action, type GameState, type PlayerId,
-} from "@last-liege/shared";
+} from "@bridgewar/shared";
 import { floatingNumbers, type Floating } from "../match/floating.ts";
 import { playSounds } from "../sound.tsx";
 import { MatchScreen } from "../match/MatchScreen.tsx";

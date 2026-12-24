@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import express, { type NextFunction, type Request, type Response, type Router } from "express";
-import { DECK_SIZE, isStarterName, type Me } from "@last-liege/shared";
+import { DECK_SIZE, isStarterName, type Me } from "@bridgewar/shared";
 import {
   checkPassword, clientAddress, COOKIE, hashPassword, hashToken, isHttps, isSameOrigin, MAX_PASSWORD, MIN_PASSWORD, newToken, RateLimit, sessionToken,
 } from "./auth.ts";

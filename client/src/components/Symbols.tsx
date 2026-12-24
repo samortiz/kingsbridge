@@ -1,4 +1,4 @@
-import type { Cost, Damage, DamageType, Pip } from "@last-liege/shared";
+import type { Cost, Damage, DamageType, Pip } from "@bridgewar/shared";
 
 type SymbolType = Pip | "none" | DamageType;
 

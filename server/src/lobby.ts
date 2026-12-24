@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import {
   opponentOf, ROOM_CODE_LENGTH, ROOM_CODE_LETTERS,
   type BotLevel, type Challenge, type ClientMessage, type LobbyMessage, type PlayerId, type ServerMessage,
-} from "@last-liege/shared";
+} from "@bridgewar/shared";
 import { RateLimit } from "./auth.ts";
 import { Match, type MatchHooks } from "./match.ts";
 import type { Settings } from "./settings.ts";

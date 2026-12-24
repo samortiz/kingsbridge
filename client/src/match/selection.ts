@@ -2,7 +2,7 @@ import {
   abilitiesOf, canPayWith, costToUse, getCard, kingDamageFrom, resourceCard, sameTarget,
   type AbilityUse, type Action, type Cost, type CreatureSpace, type DamageType, type PlayerView, type ResourceInPlay,
   type TargetRef,
-} from "@last-liege/shared";
+} from "@bridgewar/shared";
 
 // What the player has picked so far, and how that leads to one action.
 // Everything offered comes from the list of legal actions, so the screen can't suggest something impossible.

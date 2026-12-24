@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { findDeckProblemsFor, type Deck, type Me } from "@last-liege/shared";
+import { findDeckProblemsFor, type Deck, type Me } from "@bridgewar/shared";
 
 const KEY = "last-liege.deck";
 

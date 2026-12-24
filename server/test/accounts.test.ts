@@ -1,6 +1,6 @@
 import { request as httpRequest } from "node:http";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { STARTER_DECKS } from "@last-liege/shared";
+import { STARTER_DECKS } from "@bridgewar/shared";
 import { hashPassword } from "../src/auth.ts";
 import { request, startServer, TestPlayer, type TestServer } from "./helpers.ts";
 

@@ -1,5 +1,5 @@
 import { parentPort } from "node:worker_threads";
-import type { Action } from "@last-liege/shared";
+import type { Action } from "@bridgewar/shared";
 import { chooseAction, type Question } from "./choose.ts";
 
 /** Answers questions from the server, one at a time. */

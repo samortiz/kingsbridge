@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
-import type { Action } from "@last-liege/shared";
+import type { Action } from "@bridgewar/shared";
 import type { Settings } from "../src/settings.ts";
 import { inTurn, startMatch, startServer, TestPlayer, type TestServer } from "./helpers.ts";
 

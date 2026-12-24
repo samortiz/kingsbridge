@@ -1,7 +1,7 @@
 import {
   applyAction, legalActions, playerToAct, randomInt, seedRng,
   type Action, type BotLevel, type GameState, type PlayerId, type PlayerView, type RngState,
-} from "@last-liege/shared";
+} from "@bridgewar/shared";
 import { evaluate } from "./evaluate.ts";
 import { guessState } from "./guess.ts";
 

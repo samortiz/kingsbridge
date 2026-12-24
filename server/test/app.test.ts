@@ -20,7 +20,7 @@ afterAll(async () => {
 
 test("reports health", async () => {
   const res = await fetch(`${server.url}/api/health`);
-  expect(await res.json()).toEqual({ ok: true, game: "Last Liege" });
+  expect(await res.json()).toEqual({ ok: true, game: "BridgeWar" });
 });
 
 test.each(["/", "/decks", "/join/ABCDE"])("serves the client at %s", async (path) => {

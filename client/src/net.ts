@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "preact/compat";
-import type { ClientMessage, LobbyMessage, MatchMessage, Me, PackResult, ServerMessage } from "@last-liege/shared";
+import type { ClientMessage, LobbyMessage, MatchMessage, Me, PackResult, ServerMessage } from "@bridgewar/shared";
 import { playSounds } from "./sound.tsx";
 import { floatingNumbers, type Floating } from "./match/floating.ts";
 

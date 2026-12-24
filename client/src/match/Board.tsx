@@ -1,7 +1,7 @@
 import {
   creatureCard, getCard, maxHpOf, sameTarget, SPACES, typesOf,
   type Creature, type CreatureSpace, type PlayerId, type PlayerView, type TargetRef,
-} from "@last-liege/shared";
+} from "@bridgewar/shared";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { Art } from "../components/Art.tsx";
 import { PipIcon } from "../components/Symbols.tsx";

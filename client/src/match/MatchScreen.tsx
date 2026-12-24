@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import {
   damageTo, getCard, opponentOf, previewDamage, sameTarget,
   type Action, type CardInstance, type Creature, type PlayerId, type PlayerView, type ResourceInPlay, type TargetRef,
-} from "@last-liege/shared";
+} from "@bridgewar/shared";
 import { Art } from "../components/Art.tsx";
 import { CardDialog } from "../components/CardDialog.tsx";
 import { CardView } from "../components/CardView.tsx";

@@ -1,4 +1,4 @@
-import { getCard, STARTER_DECKS, type StarterName } from "@last-liege/shared";
+import { getCard, STARTER_DECKS, type StarterName } from "@bridgewar/shared";
 import { ActionButton } from "../components/ActionButton.tsx";
 import { PipIcon } from "../components/Symbols.tsx";
 import { change } from "../net.ts";

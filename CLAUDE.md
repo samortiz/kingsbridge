@@ -1,4 +1,4 @@
-# Last Liege
+# BridgeWar
 
 A two-player card battle game for the browser, played on a home network or through a Cloudflare tunnel. TypeScript, npm workspaces.
 

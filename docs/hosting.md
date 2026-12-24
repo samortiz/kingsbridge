@@ -1,4 +1,4 @@
-# Running Last Liege for others
+# Running BridgeWar for others
 
 ## On your own network
 
@@ -29,14 +29,14 @@ This needs a Cloudflare account and a domain that uses Cloudflare. Once:
 
 ```bash
 cloudflared tunnel login
-cloudflared tunnel create last-liege
-cloudflared tunnel route dns last-liege game.your-domain.com
+cloudflared tunnel create bridgewar
+cloudflared tunnel route dns bridgewar game.your-domain.com
 ```
 
 Then, instead of `npm run tunnel`:
 
 ```bash
-cloudflared tunnel run --url http://127.0.0.1:2580 last-liege
+cloudflared tunnel run --url http://127.0.0.1:2580 bridgewar
 ```
 
 ## Settings

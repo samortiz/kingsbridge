@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import type { PlayerId, VisibleEvent } from "@last-liege/shared";
+import type { PlayerId, VisibleEvent } from "@bridgewar/shared";
 
 // Short sounds made on the spot, so there are no files to load.
 

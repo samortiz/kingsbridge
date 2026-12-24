@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { GAME_NAME, type Me } from "@last-liege/shared";
+import { GAME_NAME, type Me } from "@bridgewar/shared";
 import { chosenDeck } from "./chosenDeck.ts";
 import { ActionButton } from "./components/ActionButton.tsx";
 import { DeckSelect } from "./components/DeckSelect.tsx";

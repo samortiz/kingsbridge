@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useMemo, useState } from "preact/hooks";
-import { CARDS, isBasic, RESOURCE_TYPES, type Card, type CardKind, type Collection } from "@last-liege/shared";
+import { CARDS, isBasic, RESOURCE_TYPES, type Card, type CardKind, type Collection } from "@bridgewar/shared";
 import { CardView } from "./CardView.tsx";
 
 const KINDS: CardKind[] = ["resource", "creature", "instant", "enchantment", "effect"];

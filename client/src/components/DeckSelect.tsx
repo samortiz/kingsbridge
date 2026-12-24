@@ -1,4 +1,4 @@
-import type { Me } from "@last-liege/shared";
+import type { Me } from "@bridgewar/shared";
 import { isPlayable } from "../chosenDeck.ts";
 
 /** Picks one of a player's decks. Unfinished ones are listed, but can't be chosen. */

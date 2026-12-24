@@ -1,5 +1,5 @@
 import type { Worker } from "node:worker_threads";
-import { legalActions, viewFor, type Action, type PlayerId } from "@last-liege/shared";
+import { legalActions, viewFor, type Action, type PlayerId } from "@bridgewar/shared";
 import type { Match } from "../match.ts";
 import type { Question } from "./choose.ts";
 import { startThread } from "./thread.ts";

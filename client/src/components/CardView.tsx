@@ -1,5 +1,5 @@
 import { Fragment } from "preact";
-import { describeAbility, describeCard, type Ability, type Card } from "@last-liege/shared";
+import { describeAbility, describeCard, type Ability, type Card } from "@bridgewar/shared";
 import { Art } from "./Art.tsx";
 import { CostView, DamageView, PipIcon } from "./Symbols.tsx";
 

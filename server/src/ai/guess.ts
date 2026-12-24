@@ -1,7 +1,7 @@
 import {
   CARDS, DECK_SIZE, isBasic, MAX_COPIES, opponentOf, RESOURCE_TYPES, seedRng, shuffle, randomInt, typesOf, getCard,
   type CardInstance, type GameState, type PlayerState, type PlayerView, type ResourceType, type RngState,
-} from "@last-liege/shared";
+} from "@bridgewar/shared";
 
 // Turns what a player can see into a complete position, by making up what they can't.
 

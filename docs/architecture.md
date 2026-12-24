@@ -18,7 +18,7 @@ Browser (Preact) ──HTTP──► accounts, collection, decks, shop ──►
 | Tests | Vitest, Playwright | Fast unit tests, and whole matches in a real browser |
 
 ```text
-last_liege/
+BridgeWar/
   shared/src/
     cards/        card data, one file per kind
     engine/       state, legal actions, apply, damage, payment

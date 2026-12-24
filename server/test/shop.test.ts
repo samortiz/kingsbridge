@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { STARTER_DECKS, type OpenedCard } from "@last-liege/shared";
+import { STARTER_DECKS, type OpenedCard } from "@bridgewar/shared";
 import type { MatchSetup } from "../src/store.ts";
 import { request, startServer, TestPlayer, type TestServer } from "./helpers.ts";
 

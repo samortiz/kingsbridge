@@ -1,5 +1,5 @@
 {
-  "name": "@last-liege/client",
+  "name": "@bridgewar/client",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@last-liege/shared": "0.1.0",
+    "@bridgewar/shared": "0.1.0",
     "preact": "11.3.0"
   }
 }

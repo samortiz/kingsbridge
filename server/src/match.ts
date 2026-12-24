@@ -1,7 +1,7 @@
 import {
   applyAction, createGame, eventsFor, legalActions, logLines, opponentOf, playerToAct, viewFor,
   type Action, type EndReason, type GameEvent, type GameState, type MatchMessage, type PlayerId,
-} from "@last-liege/shared";
+} from "@bridgewar/shared";
 import type { Settings } from "./settings.ts";
 import type { MatchSetup } from "./store.ts";
 

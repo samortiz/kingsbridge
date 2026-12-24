@@ -1,4 +1,4 @@
-export const GAME_NAME = "Last Liege";
+export const GAME_NAME = "BridgeWar";
 
 /** The four coloured resource types. */
 export const RESOURCE_TYPES = ["fire", "water", "food", "electric"] as const;

@@ -1,4 +1,4 @@
-# Last Liege
+# BridgeWar
 
 A two-player card battle game for the browser. How to play: [docs/rules.md](docs/rules.md). Letting others play: [docs/hosting.md](docs/hosting.md). Everything else: [docs/](docs/README.md).
 
