@@ -1,4 +1,5 @@
 import { getCard, type AbilityEffect, type Card, type CardKind, type Cost, type EffectCard } from "../cards/index.ts";
+import { creatureAttack, kingAttack } from "./attacks.ts";
 import { copyState } from "./copy.ts";
 import { damageAfter, damageBefore, damageTo, total } from "./damage.ts";
 import { responsesTo } from "./legal.ts";
@@ -246,16 +247,7 @@ class Turn {
       for (const effect of ability.effects) this.helpfulEffect(effect, targets[0]!, use);
       return;
     }
-    const bonus = use.withBonus ? [attackBonusOf(creature)!.damage] : [];
-    this.declareAttack({
-      attacker: this.player,
-      source: creatureRef(creature),
-      ability: ability.name,
-      targets,
-      damage: [...ability.damage, ...bonus],
-      effects: ability.effects,
-      shields: [],
-    });
+    this.declareAttack(creatureAttack(creature, use, targets));
   }
 
   private helpfulEffect(effect: AbilityEffect, target: TargetRef, use: AbilityUse): void {
@@ -280,15 +272,7 @@ class Turn {
     const amounts = cards.map((resource) => kingDamageFrom(resourceCard(resource), action.damageType));
     if (amounts.includes(0)) refuse("All resources for a king's attack must give the same type");
     this.tap(cards);
-    this.declareAttack({
-      attacker: this.player,
-      source: { kind: "king", player: this.player },
-      ability: "King's attack",
-      targets: [creatureRef(target)],
-      damage: [{ type: action.damageType, amount: amounts.reduce((sum, amount) => sum + amount, 0) }],
-      effects: [],
-      shields: [],
-    });
+    this.declareAttack(kingAttack(this.player, action.damageType, cards, target));
   }
 
   // Attacks

@@ -509,6 +509,9 @@ WebSockets work through the tunnel, and the client uses the same address for bot
 - Using a creature: click it, click a space (optional), click an ability, click a target, confirm the payment. The predicted damage is shown before confirming, leaving out cards the opponent might play.
 - The Draw button always shows how many cards you would get.
 - Response prompt: the incoming attack, your playable instants, the resulting damage for each, Pass, and a countdown.
+- The suggested payment can be changed by clicking other resources. Enter confirms, Escape cancels.
+- `MatchScreen` works from one player's view, their legal actions and a callback, so online play uses the same screen.
+- On one screen (`/local`), player A stays at the bottom and the hand shown is that of whoever has to choose. Hands can be covered between turns, and the match survives a reload.
 - Types have an icon as well as a colour, for colour-blind players.
 - Designed for desktop and tablet first. Phones work in landscape.
 
@@ -582,7 +585,7 @@ Setup, turns, payment, resources, creatures, movement, basic attacks, king attac
 Response windows, instants, enchantments, statuses, effects, special creatures.
 **Done when** every non-resource card has a test, the section 2.5 examples pass, and random games still finish.
 
-### Step 5: Playable match on one screen
+### Step 5: Playable match on one screen (done)
 Match screen with both players on one browser, simple card frames.
 **Done when** you can play a whole game with a friend at one computer. **Best moment to try the rules and the section 12 defaults, before building more.**
 
@@ -621,7 +624,7 @@ Tunnel script, rate limits, backups, hosting notes. Run AI-vs-AI games to find c
 
 ## 12. Defaults to confirm while playtesting
 
-All earlier questions are answered and included above. These remaining defaults affect play the most. None blocks any step; try them in step 5.
+All earlier questions are answered and included above. These remaining defaults affect play the most. None blocks any step; try them by playing on one screen (`/local`).
 
 | Default | Section |
 |---|---|

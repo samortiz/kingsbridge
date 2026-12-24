@@ -20,10 +20,12 @@
     "typecheck": "tsc -p shared && tsc -p server && tsc -p client && tsc -p .",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:browser": "npm run build && playwright test",
     "check": "concurrently -g -n types,lint,test,build \"npm run typecheck\" \"npm run lint\" \"npm test\" \"npm run build\""
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
     "@types/node": "22.20.8",
     "concurrently": "10.1.0",
     "eslint": "10.17.0",

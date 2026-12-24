@@ -99,6 +99,9 @@ export interface AbilityUse {
   withBonus?: boolean;
 }
 
+/** The part of a match that everyone sees. Rules about the board also work on a player's view. */
+export type Board = Pick<GameState, "creatures">;
+
 /** Card and creature ids are CardInstance ids. `pay` lists the resource cards to tap. */
 export type Action =
   | { type: "redeal" }

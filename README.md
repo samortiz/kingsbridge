@@ -11,6 +11,9 @@ Needs Node 22.13 or newer.
 | `npm start` | Build and run, at http://127.0.0.1:2580 (this computer only) |
 | `npm run lan` | Build and run, open to your network on port 2580 |
 | `npm run tunnel` | Share a running game over the internet (needs `cloudflared`) |
+| `npm run test:browser` | Plays matches in Chrome, through the real screen |
 | `npm run check` | Type check, lint, tests and build |
+
+To play with a friend at one computer, choose "Play on this screen" on the home page. The browser tests use your installed Google Chrome.
 
 `shared/` holds the cards and rules, `server/` the game server, `client/` the browser app.

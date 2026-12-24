@@ -1,6 +1,6 @@
 import { typesOf, type Damage, type Defence } from "../cards/index.ts";
 import { creatureCard, defencesOf, findCreature, sameTarget } from "./rules.ts";
-import type { Attack, GameState, TargetRef } from "./types.ts";
+import type { Attack, Board, TargetRef } from "./types.ts";
 
 export const total = (items: readonly { amount: number }[]): number => items.reduce((sum, { amount }) => sum + amount, 0);
 
@@ -31,7 +31,7 @@ function damageAfterShields(
 }
 
 /** The attack's damage to one target before reductions, with any "against" bonus. */
-export function damageBefore(state: GameState, attack: Attack, target: TargetRef): Damage[] {
+export function damageBefore(state: Board, attack: Attack, target: TargetRef): Damage[] {
   if (attack.source.kind === "king" || target.kind === "king") return attack.damage;
   const { bonus } = creatureCard(findCreature(state, attack.source.id)!).traits;
   const types = typesOf(creatureCard(findCreature(state, target.id)!).cost);
@@ -39,7 +39,7 @@ export function damageBefore(state: GameState, attack: Attack, target: TargetRef
 }
 
 /** What one target of an attack would lose, optionally with one more shield. */
-export function damageTo(state: GameState, attack: Attack, target: TargetRef, extra?: readonly Defence[]): number {
+export function damageTo(state: Board, attack: Attack, target: TargetRef, extra?: readonly Defence[]): number {
   const defences = target.kind === "king" ? [] : defencesOf(findCreature(state, target.id)!);
   const shields = attack.shields.filter((shield) => sameTarget(shield.target, target)).map(({ options }) => options);
   if (extra) shields.push(extra);

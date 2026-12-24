@@ -3,7 +3,7 @@ import {
   getCard, typesOf, type Ability, type Cost, type CreatureCard, type Defence, type EnchantmentCard,
 } from "../cards/index.ts";
 import { resourceCard, unitsOf } from "./payment.ts";
-import type { AbilityUse, Creature, GameState, PlayerId, PlayerState, TargetRef } from "./types.ts";
+import type { AbilityUse, Board, Creature, GameState, PlayerId, PlayerState, TargetRef } from "./types.ts";
 
 // Questions about a state. Nothing here changes it.
 
@@ -28,7 +28,7 @@ export function creatureCard(creature: Creature): CreatureCard {
 export const enchantmentsOn = (creature: Creature): EnchantmentCard[] =>
   creature.enchantments.map(({ cardId }) => getCard(cardId) as EnchantmentCard);
 
-export const findCreature = (state: GameState, id: number): Creature | undefined =>
+export const findCreature = (state: Board, id: number): Creature | undefined =>
   state.creatures.find((creature) => creature.card.id === id);
 
 /** Its own abilities, followed by those from its enchantments. */
@@ -54,17 +54,17 @@ export const jumpOf = (creature: Creature): Ability | undefined =>
 // Movement
 
 /** A space holds one creature, or two if either of them can share. */
-export function canEnter(state: GameState, card: CreatureCard, space: CreatureSpace, ignoreId?: number): boolean {
+export function canEnter(state: Board, card: CreatureCard, space: CreatureSpace, ignoreId?: number): boolean {
   const there = state.creatures.filter((creature) => creature.space === space && creature.card.id !== ignoreId);
   if (there.length === 0) return true;
   return there.length === 1 && Boolean(card.traits.sharesSpace || creatureCard(there[0]!).traits.sharesSpace);
 }
 
-export const spawnSpaces = (state: GameState, player: PlayerId, card: CreatureCard): CreatureSpace[] =>
+export const spawnSpaces = (state: Board, player: PlayerId, card: CreatureCard): CreatureSpace[] =>
   neighbours(kingSpace(player)).filter((space) => !isKingSpace(space) && canEnter(state, card, space)) as CreatureSpace[];
 
 /** Every space a creature can walk to, each with a shortest route that starts where it stands. */
-export function routes(state: GameState, creature: Creature): Map<CreatureSpace, CreatureSpace[]> {
+export function routes(state: Board, creature: Creature): Map<CreatureSpace, CreatureSpace[]> {
   const card = creatureCard(creature);
   const steps = Math.max(card.traits.moves ?? 1, ...enchantmentsOn(creature).map(({ traits }) => traits.moves ?? 1));
   const found = new Map<CreatureSpace, CreatureSpace[]>([[creature.space, [creature.space]]]);
@@ -80,7 +80,7 @@ export function routes(state: GameState, creature: Creature): Map<CreatureSpace,
 }
 
 /** Every space a creature can jump to. */
-export const jumpSpaces = (state: GameState, creature: Creature): CreatureSpace[] =>
+export const jumpSpaces = (state: Board, creature: Creature): CreatureSpace[] =>
   CREATURE_SPACES.filter((space) => space !== creature.space && canEnter(state, creatureCard(creature), space));
 
 // Targets
@@ -99,7 +99,7 @@ export const isAttack = (ability: Ability): boolean => ability.target.who === "e
 export const needsTarget = (ability: Ability): boolean => !["self", "area", "space"].includes(ability.target.who);
 
 /** What an ability can be used on from a space. For an area attack: everything it hits. */
-export function targetsFor(state: GameState, user: Creature, from: CreatureSpace, ability: Ability): TargetRef[] {
+export function targetsFor(state: Board, user: Creature, from: CreatureSpace, ability: Ability): TargetRef[] {
   const { target } = ability;
   const player = user.card.owner;
   const others = state.creatures.filter((creature) => creature !== user);
@@ -144,13 +144,13 @@ export function targetsFor(state: GameState, user: Creature, from: CreatureSpace
 }
 
 /** The creatures a king can attack: enemies next to it. */
-export const kingTargets = (state: GameState, player: PlayerId): Creature[] =>
+export const kingTargets = (state: Board, player: PlayerId): Creature[] =>
   state.creatures.filter(
     (creature) => creature.card.owner !== player && distance(kingSpace(player), creature.space) === 1,
   );
 
 /** Creatures that can take this enchantment: the player's own, without one of the same name. */
-export const enchantable = (state: GameState, player: PlayerId, cardId: string): Creature[] =>
+export const enchantable = (state: Board, player: PlayerId, cardId: string): Creature[] =>
   state.creatures.filter(
     ({ card, enchantments }) => card.owner === player && !enchantments.some((other) => other.cardId === cardId),
   );
@@ -171,7 +171,7 @@ function addCosts(costs: readonly Cost[]): Cost {
 }
 
 /** The full price of using a creature: a jump, an ability, and bonus damage. */
-export function costToUse(state: GameState, creature: Creature, jump: boolean, use?: AbilityUse): Cost {
+export function costToUse(state: Board, creature: Creature, jump: boolean, use?: AbilityUse): Cost {
   const costs: Cost[] = [];
   if (jump) costs.push(jumpOf(creature)!.cost);
   if (use) {

@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
 import {
-  applyAction, createGame, eventsFor, findDeckProblems, STARTER_DECKS, viewFor,
+  applyAction, createGame, eventsFor, findDeckProblems, previewDamage, randomDeck, STARTER_DECKS, viewFor,
   type GameState, type PlayerId,
 } from "../../src/index.ts";
+import { nextRandom, seedRng } from "../../src/engine/rng.ts";
 import { act, creatureAt, handCard, position, untapped } from "./helpers.ts";
 import { decksFor, playRandomly } from "./random.ts";
 
@@ -53,6 +54,8 @@ test("a scripted match, from the first card to a dead king", () => {
 
 test("starter decks are legal, and bad decks aren't", () => {
   for (const deck of Object.values(STARTER_DECKS)) expect(findDeckProblems(deck)).toEqual([]);
+  const rng = seedRng("decks");
+  for (let i = 0; i < 50; i++) expect(findDeckProblems(randomDeck(() => nextRandom(rng)))).toEqual([]);
   const deck = [...Array<string>(34).fill("fire"), ...Array<string>(4).fill("candle"), "dragon"];
   expect(findDeckProblems(deck)).toEqual([
     "A deck needs 40 cards; this one has 39", "Candle: 4 copies, but the limit is 3", 'Unknown card "dragon"',
@@ -84,4 +87,20 @@ test.each([1, 2, 3, 4, 5, 6])("players never see hidden cards (match %i)", (game
       expect(sent.includes("rng")).toBe(false);
     }
   }
+});
+
+test("damage previews match what happens when nobody responds", () => {
+  let compared = 0;
+  for (let game = 1; game <= 12; game++) {
+    playRandomly(game, (state, action) => {
+      const preview = previewDamage(state, state.active, action, state.players[state.active].resources);
+      const result = applyAction(state, state.active, action);
+      if (preview.length === 0 || "error" in result || result.state.pending?.type === "attack") return;
+      if (result.events.some((event) => event.type === "missed")) return;
+      const hits = result.events.filter((event) => event.type === "damaged" && event.cause === "attack");
+      expect(hits).toMatchObject(preview);
+      compared++;
+    });
+  }
+  expect(compared).toBeGreaterThan(100);
 });

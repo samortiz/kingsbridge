@@ -1,4 +1,5 @@
-import { CARDS, getCard } from "./cards/index.ts";
+import { CARDS, getCard, type Card } from "./cards/index.ts";
+import { RESOURCE_TYPES } from "./types.ts";
 
 export const DECK_SIZE = 40;
 export const MAX_COPIES = 3;
@@ -46,3 +47,25 @@ export const STARTER_DECKS = {
     "zap": 2, "energy-shield": 2, "resistance-skin": 1, "dry": 1, "untap": 1, "boost": 1,
   }),
 } as const satisfies Record<string, readonly string[]>;
+
+/** A legal deck of two random types, good for trying out unusual cards. `random` gives numbers from 0 to 1. */
+export function randomDeck(random: () => number): string[] {
+  const shuffled = <T>(items: readonly T[]) =>
+    items.map((item) => ({ item, order: random() })).sort((a, b) => a.order - b.order).map(({ item }) => item);
+  const types = shuffled(RESOURCE_TYPES).slice(0, 2);
+  const fits = (card: Card) =>
+    card.kind === "resource"
+      ? !card.basic && card.gives.every((type) => type !== "none" && types.includes(type))
+      : card.cost.pips.every((pip) => pip === "any" || types.includes(pip));
+  const pick = (kind: (card: Card) => boolean, count: number) =>
+    shuffled(CARDS.filter((card) => fits(card) && kind(card)).flatMap((card) => Array<string>(MAX_COPIES).fill(card.id))).slice(0, count);
+
+  const special = pick((card) => card.kind === "resource", 4);
+  const basics = Array.from({ length: 14 }, (_, i) => types[i % 2]!);
+  return [
+    ...basics,
+    ...special,
+    ...pick((card) => card.kind === "creature", 13),
+    ...pick((card) => card.kind !== "creature" && card.kind !== "resource", 9),
+  ];
+}
