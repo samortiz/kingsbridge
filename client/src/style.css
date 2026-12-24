@@ -282,6 +282,9 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 button.link { border: 0; background: none; color: #ffd28a; text-decoration: underline; }
 .notice { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0; padding: 0.5rem 1.5rem; color: #2a211c; background: #ffd28a; }
 .notice button:not(.primary) { color: #f3eee3; }
+/* In sight on a page that was scrolled down. */
+.notice.challenge { position: sticky; z-index: 6; top: 0; box-shadow: 0 2px 10px #0008; }
+.notice select { max-width: 11rem; padding: 0.35rem; border: 1px solid #7a675a; border-radius: 6px; color: #f3eee3; background: #1d1613; }
 .notice button.primary { border-color: #2a211c; }
 .controls .notice { width: 100%; box-sizing: border-box; padding: 0.3rem 0.8rem; border-radius: 6px; }
 .toast { position: fixed; z-index: 10; left: 50%; bottom: 1.2rem; max-width: 90vw; margin: 0; padding: 0.7rem 1.2rem; transform: translateX(-50%); border-radius: 10px; color: #fff; background: #9c2b20; box-shadow: 0 4px 20px #000a; }

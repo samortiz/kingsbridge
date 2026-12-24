@@ -35,9 +35,18 @@ test("two browsers play a whole match through a room link, and a reload keeps it
 test("a challenge from the online list", async ({ browser }) => {
   const cas = await newPlayer(browser, "Cas", "food");
   const dee = await newPlayer(browser, "Dee", "electric");
+  // Another deck to accept with, of 40 fire cards.
+  await dee.page.evaluate(() => fetch("/api/decks", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: "Second deck", cards: Array(40).fill("fire") }),
+  }));
+  await dee.page.reload();
   await cas.page.getByRole("listitem").filter({ hasText: dee.name }).getByRole("button", { name: "Challenge" }).click();
-  await dee.page.getByRole("alert").filter({ hasText: cas.name }).getByRole("button", { name: "Accept" }).click();
+  const challenge = dee.page.getByRole("alert").filter({ hasText: cas.name });
+  await challenge.getByLabel("Play with").selectOption({ label: "Second deck" });
+  await challenge.getByRole("button", { name: "Accept" }).click();
   for (const { page } of [cas, dee]) await expect(page.locator(".board")).toBeVisible();
+  await expect(dee.page.locator(".hand-card .name").filter({ hasText: /^Fire$/ })).toHaveCount(10);
   // Each sits at the bottom of their own screen.
   for (const { page, name } of [cas, dee]) {
     const heights = await page.locator(".king").evaluateAll((kings) => kings.map((king) => [king.getBoundingClientRect().y, king.textContent] as const));

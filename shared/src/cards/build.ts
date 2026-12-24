@@ -4,7 +4,7 @@ import type { Ability, Cost, Damage, Pip } from "./types.ts";
 const PIPS: Record<string, Pip> = { F: "fire", W: "water", G: "food", E: "electric", "*": "any" };
 const DAMAGE: Record<string, DamageType> = { F: "fire", W: "water", G: "food", E: "electric", U: "untyped" };
 
-/** Reads a cost in the notation of ll_design.md: "FF*" is two fire and one any. */
+/** Reads a cost in the notation of docs/cards.md: "FF*" is two fire and one any. */
 export function cost(text: string, mix?: "mix"): Cost {
   const pips = [...text].map((letter) => {
     const pip = PIPS[letter];

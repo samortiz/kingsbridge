@@ -1,8 +1,9 @@
 import type { ComponentChildren } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { GAME_NAME, type Me } from "@last-liege/shared";
 import { chosenDeck } from "./chosenDeck.ts";
 import { ActionButton } from "./components/ActionButton.tsx";
+import { DeckSelect } from "./components/DeckSelect.tsx";
 import { begin, send, signOut, useNet, type NetState } from "./net.ts";
 import { Link, navigate, usePath } from "./router.tsx";
 import { CardSheet } from "./screens/CardSheet.tsx";
@@ -17,6 +18,20 @@ import { StarterChoice } from "./screens/StarterChoice.tsx";
 
 const TABS = [["/", "Play"], ["/decks", "Decks"], ["/collection", "Cards"], ["/shop", "Shop"]] as const;
 
+/** Someone wants to play. The deck picked here is only for this match. */
+function ChallengeNotice({ me, id, name }: { me: Me; id: number; name: string }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const deck = picked ?? chosenDeck(me);
+  return (
+    <div class="notice challenge" role="alert">
+      <span><strong>{name}</strong> challenges you to a match.</span>
+      {deck ? <label>Play with <DeckSelect me={me} deck={deck} onChange={setPicked} /></label> : <span>You need a complete deck to accept.</span>}
+      <button class="primary" disabled={!deck} onClick={() => send({ type: "answerChallenge", player: id, deck })}>Accept</button>
+      <button onClick={() => send({ type: "answerChallenge", player: id, deck: null })}>Decline</button>
+    </div>
+  );
+}
+
 function Shell({ me, net, path, children }: { me: Me; net: NetState; path: string; children: ComponentChildren }) {
   return (
     <>
@@ -29,11 +44,7 @@ function Shell({ me, net, path, children }: { me: Me; net: NetState; path: strin
       </header>
       {!net.connected && <p class="notice" role="alert">Connecting to the server...</p>}
       {net.lobby?.incoming.map(({ id, name }) => (
-        <div key={id} class="notice" role="alert">
-          <strong>{name}</strong> challenges you to a match.
-          <button class="primary" onClick={() => send({ type: "answerChallenge", player: id, deck: chosenDeck(me) })}>Accept</button>
-          <button onClick={() => send({ type: "answerChallenge", player: id, deck: null })}>Decline</button>
-        </div>
+        <ChallengeNotice key={id} me={me} id={id} name={name} />
       ))}
       {children}
     </>

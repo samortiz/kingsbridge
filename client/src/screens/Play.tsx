@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { BOT_LEVELS, ROOM_CODE_LENGTH, type LobbyMessage, type Me } from "@last-liege/shared";
-import { isPlayable, useChosenDeck } from "../chosenDeck.ts";
+import { useChosenDeck } from "../chosenDeck.ts";
+import { DeckSelect } from "../components/DeckSelect.tsx";
 import { Link, navigate } from "../router.tsx";
 import { send, showError } from "../net.ts";
 
@@ -41,12 +42,7 @@ export function Play({ me, lobby, joinCode = "" }: { me: Me; lobby: LobbyMessage
     <main class="page">
       <label class="deck-choice">
         Play with
-        <select value={deck} onChange={(e) => setDeck(Number(e.currentTarget.value))}>
-          {me.decks.map((one) => {
-            const ready = isPlayable(me, one);
-            return <option key={one.id} value={one.id} disabled={!ready}>{one.name}{ready ? "" : " (unfinished)"}</option>;
-          })}
-        </select>
+        <DeckSelect me={me} deck={deck} onChange={setDeck} />
       </label>
       <div class="panels">
         <section class="panel">

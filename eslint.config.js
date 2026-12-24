@@ -7,7 +7,7 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     // The rules engine must run unchanged in browsers and Node, and replay exactly
-    // from a seed (ll_design.md section 5): no I/O, no clock, no outside randomness.
+    // from a seed (docs/architecture.md): no I/O, no clock, no outside randomness.
     files: ["shared/src/**/*.ts"],
     rules: {
       "no-restricted-imports": ["error", { patterns: ["node:*", "preact", "preact/*", "express"] }],

@@ -73,4 +73,4 @@ They can't be recovered, because only a scrambled form is stored, but you can se
 npm run reset-password -- TheirName
 ```
 
-It asks for the new password, or makes one if you just press Enter. It works while the server is running, and ends the player's sessions on other devices. If you use `DATABASE`, set it here too. After too many wrong tries, the player has to wait ten minutes before signing in.
+It asks for the new password, or makes one if you just press Enter. It works while the server is running, and signs the player out on all devices. A page that is already open can stay connected until it is reloaded or loses the connection. If you use `DATABASE`, set it here too. After too many wrong tries, the player has to wait ten minutes before signing in.

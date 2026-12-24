@@ -185,3 +185,17 @@ test("a phone that was locked gets back into its match", async ({ browser }) => 
   await expect(page.locator(".log")).toContainText(/draws \d cards/);
   expect(errors).toEqual([]);
 });
+
+test("a challenge stays in sight on a page that was scrolled down", async ({ browser }) => {
+  const ivy = await newPlayer(browser, "Ivy", "fire");
+  const { page, name } = await newPlayer(browser, "Jon", "food", "/", { viewport: { width: 360, height: 560 }, ...touch });
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await ivy.page.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: "Challenge" }).click();
+  const challenge = page.getByRole("alert").filter({ hasText: ivy.name });
+  await expect(challenge.getByLabel("Play with")).toBeInViewport({ ratio: 1 });
+  await expect(challenge.getByRole("button", { name: "Decline" })).toBeInViewport({ ratio: 1 });
+  expect((await spill(page))[0]).toBe(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/challenge.png` });
+  await challenge.getByRole("button", { name: "Accept" }).tap();
+  await expect(page.locator(".board")).toBeVisible();
+});

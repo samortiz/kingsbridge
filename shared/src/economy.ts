@@ -1,7 +1,7 @@
 import { CARDS, getCard, type Card } from "./cards/index.ts";
 import { findDeckProblems, MAX_COPIES, STARTER_DECKS } from "./decks.ts";
 
-// Every coin and pack number lives here (ll_design.md section 9).
+// Every coin and pack number lives here (docs/economy.md).
 
 export const BOT_LEVELS = ["easy", "normal", "hard"] as const;
 export type BotLevel = (typeof BOT_LEVELS)[number];

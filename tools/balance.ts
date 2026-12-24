@@ -113,5 +113,5 @@ ${starterTable(starters).join("\n")}
 |---|---|---|---|---|---|---|
 ${rows.map(({ card, deck, use }) => `| ${card.name} | ${card.kind} | ${typeOf(card)} | ${rarityOf(card)} | ${percent(deck)} | ${percent(use)} | ${verdict(deck)} |`).join("\n")}
 `;
-writeFileSync(fileURLToPath(new URL("../balance_report.md", import.meta.url)), report);
-console.log(`Wrote balance_report.md in ${((performance.now() - start) / 1000).toFixed(0)} s`);
+writeFileSync(fileURLToPath(new URL("../docs/balance_report.md", import.meta.url)), report);
+console.log(`Wrote docs/balance_report.md in ${((performance.now() - start) / 1000).toFixed(0)} s`);
