@@ -1,7 +1,9 @@
-import { distance, isKingSpace, neighbours, type CreatureSpace, type KingSpace } from "../board.ts";
-import { getCard, type Ability, type CreatureCard } from "../cards/index.ts";
+import { CREATURE_SPACES, distance, isKingSpace, neighbours, type CreatureSpace, type KingSpace } from "../board.ts";
+import {
+  getCard, typesOf, type Ability, type Cost, type CreatureCard, type Defence, type EnchantmentCard,
+} from "../cards/index.ts";
 import { resourceCard, unitsOf } from "./payment.ts";
-import type { Creature, GameState, PlayerId, PlayerState, TargetRef } from "./types.ts";
+import type { AbilityUse, Creature, GameState, PlayerId, PlayerState, TargetRef } from "./types.ts";
 
 // Questions about a state. Nothing here changes it.
 
@@ -12,14 +14,44 @@ export const opponentOf = (player: PlayerId): PlayerId => (player === "A" ? "B" 
 
 export const kingSpace = (player: PlayerId): KingSpace => (player === "A" ? "KA" : "KB");
 
+/** Who has to act now: usually the player whose turn it is, unless something waits for a choice. */
+export const playerToAct = (state: GameState): PlayerId => state.pending?.player ?? state.active;
+
+// Creatures
+
 export function creatureCard(creature: Creature): CreatureCard {
   const card = getCard(creature.card.cardId);
   if (card.kind !== "creature") throw new Error(`${card.id} is not a creature`);
   return card;
 }
 
+export const enchantmentsOn = (creature: Creature): EnchantmentCard[] =>
+  creature.enchantments.map(({ cardId }) => getCard(cardId) as EnchantmentCard);
+
 export const findCreature = (state: GameState, id: number): Creature | undefined =>
   state.creatures.find((creature) => creature.card.id === id);
+
+/** Its own abilities, followed by those from its enchantments. */
+export const abilitiesOf = (creature: Creature): Ability[] => [
+  ...creatureCard(creature).abilities,
+  ...enchantmentsOn(creature).flatMap(({ ability }) => ability ?? []),
+];
+
+export const defencesOf = (creature: Creature): Defence[] =>
+  [creatureCard(creature), ...enchantmentsOn(creature)].flatMap(({ traits }) => traits.defence ?? []);
+
+export const maxHpOf = (creature: Creature): number =>
+  enchantmentsOn(creature).reduce((sum, { traits }) => sum + (traits.maxHp ?? 0), creatureCard(creature).hp);
+
+/** Extra damage the creature can buy for an attack (Shock). */
+export const attackBonusOf = (creature: Creature) =>
+  enchantmentsOn(creature).find(({ traits }) => traits.attackBonus)?.traits.attackBonus;
+
+/** The ability that replaces walking (Twinkle's Jump). */
+export const jumpOf = (creature: Creature): Ability | undefined =>
+  creatureCard(creature).abilities.find(({ asMove }) => asMove);
+
+// Movement
 
 /** A space holds one creature, or two if either of them can share. */
 export function canEnter(state: GameState, card: CreatureCard, space: CreatureSpace, ignoreId?: number): boolean {
@@ -31,10 +63,10 @@ export function canEnter(state: GameState, card: CreatureCard, space: CreatureSp
 export const spawnSpaces = (state: GameState, player: PlayerId, card: CreatureCard): CreatureSpace[] =>
   neighbours(kingSpace(player)).filter((space) => !isKingSpace(space) && canEnter(state, card, space)) as CreatureSpace[];
 
-/** Every space a creature can move to, each with a shortest route that starts where it stands. */
+/** Every space a creature can walk to, each with a shortest route that starts where it stands. */
 export function routes(state: GameState, creature: Creature): Map<CreatureSpace, CreatureSpace[]> {
   const card = creatureCard(creature);
-  const steps = card.traits.moves ?? 1;
+  const steps = Math.max(card.traits.moves ?? 1, ...enchantmentsOn(creature).map(({ traits }) => traits.moves ?? 1));
   const found = new Map<CreatureSpace, CreatureSpace[]>([[creature.space, [creature.space]]]);
   for (const [space, path] of found) {
     if (path.length > steps) continue;
@@ -47,24 +79,68 @@ export function routes(state: GameState, creature: Creature): Map<CreatureSpace,
   return found;
 }
 
-/** The enemies an ability can hit when used from a space. */
-export function enemyTargets(state: GameState, player: PlayerId, from: CreatureSpace, ability: Ability): TargetRef[] {
+/** Every space a creature can jump to. */
+export const jumpSpaces = (state: GameState, creature: Creature): CreatureSpace[] =>
+  CREATURE_SPACES.filter((space) => space !== creature.space && canEnter(state, creatureCard(creature), space));
+
+// Targets
+
+export const creatureRef = (creature: Creature): TargetRef => ({ kind: "creature", id: creature.card.id });
+
+export function sameTarget(a: TargetRef, b: TargetRef): boolean {
+  if (a.kind === "king") return b.kind === "king" && a.player === b.player;
+  return b.kind === "creature" && a.id === b.id;
+}
+
+/** Whether an ability hits enemies, so that misses and instants apply. */
+export const isAttack = (ability: Ability): boolean => ability.target.who === "enemy" || ability.target.who === "area";
+
+/** Whether the player picks one target for an ability. */
+export const needsTarget = (ability: Ability): boolean => !["self", "area", "space"].includes(ability.target.who);
+
+/** What an ability can be used on from a space. For an area attack: everything it hits. */
+export function targetsFor(state: GameState, user: Creature, from: CreatureSpace, ability: Ability): TargetRef[] {
   const { target } = ability;
-  if (target.who !== "enemy") return [];
-  const enemy = opponentOf(player);
-  const reach = target.range === "anywhere" ? Infinity : target.range;
+  const player = user.card.owner;
+  const others = state.creatures.filter((creature) => creature !== user);
+  const within = (range: number | "anywhere") => (creature: Creature) =>
+    range === "anywhere" || distance(from, creature.space) <= range;
+  const isHurt = (creature: Creature) => creature.hp < maxHpOf(creature);
 
-  const targets: TargetRef[] = state.creatures
-    .filter((creature) => {
-      const away = distance(from, creature.space);
-      if (creature.card.owner !== enemy || away > reach) return false;
-      return away <= 1 || !creatureCard(creature).traits.rangedImmune;
-    })
-    .map((creature) => ({ kind: "creature", id: creature.card.id }));
-
-  const kingReach = target.king === "adjacent" ? 1 : target.king ? reach : 0;
-  if (distance(from, kingSpace(enemy)) <= kingReach) targets.push({ kind: "king", player: enemy });
-  return targets;
+  switch (target.who) {
+    case "enemy": {
+      const enemy = opponentOf(player);
+      const targets = others
+        .filter((creature) => creature.card.owner === enemy && within(target.range)(creature))
+        .filter((creature) => distance(from, creature.space) <= 1 || !creatureCard(creature).traits.rangedImmune)
+        .map(creatureRef);
+      const reach = target.king === "adjacent" ? 1 : !target.king ? 0 : target.range === "anywhere" ? Infinity : target.range;
+      if (distance(from, kingSpace(enemy)) <= reach) targets.push({ kind: "king", player: enemy });
+      return targets;
+    }
+    case "area": {
+      const targets = others.filter(within(target.range)).map(creatureRef);
+      if (target.king) {
+        for (const owner of ["A", "B"] as const) {
+          if (distance(from, kingSpace(owner)) <= target.range) targets.push({ kind: "king", player: owner });
+        }
+      }
+      return targets;
+    }
+    case "self":
+      return isHurt(user) ? [creatureRef(user)] : [];
+    case "friend":
+      return [...others.filter(within(target.range)), ...(target.self ? [user] : [])]
+        .filter((creature) => creature.card.owner === player && isHurt(creature))
+        .filter((creature) => !target.type || typesOf(creatureCard(creature).cost).includes(target.type))
+        .map(creatureRef);
+    case "enchanted":
+      return [...others.filter(within(target.range)), user]
+        .filter((creature) => creature.enchantments.length > 0)
+        .map(creatureRef);
+    case "space":
+      return [];
+  }
 }
 
 /** The creatures a king can attack: enemies next to it. */
@@ -73,9 +149,44 @@ export const kingTargets = (state: GameState, player: PlayerId): Creature[] =>
     (creature) => creature.card.owner !== player && distance(kingSpace(player), creature.space) === 1,
   );
 
-/** Step 4 adds abilities with side effects, area attacks and heals. */
-export const isPlainAttack = (ability: Ability): boolean =>
-  ability.target.who === "enemy" && ability.effects.length === 0 && !ability.costPerTargetHp;
+/** Creatures that can take this enchantment: the player's own, without one of the same name. */
+export const enchantable = (state: GameState, player: PlayerId, cardId: string): Creature[] =>
+  state.creatures.filter(
+    ({ card, enchantments }) => card.owner === player && !enchantments.some((other) => other.cardId === cardId),
+  );
+
+// Costs
+
+const sums = new Map<string, Cost>();
+
+/** Costs paid together. The same sum is always the same object, so facts about it can be remembered. */
+function addCosts(costs: readonly Cost[]): Cost {
+  if (costs.length === 1) return costs[0]!;
+  const pips = costs.flatMap((cost) => cost.pips);
+  const mix = costs.some((cost) => cost.mix);
+  const key = `${pips.join()}/${mix}`;
+  let sum = sums.get(key);
+  if (!sum) sums.set(key, (sum = { pips, mix }));
+  return sum;
+}
+
+/** The full price of using a creature: a jump, an ability, and bonus damage. */
+export function costToUse(state: GameState, creature: Creature, jump: boolean, use?: AbilityUse): Cost {
+  const costs: Cost[] = [];
+  if (jump) costs.push(jumpOf(creature)!.cost);
+  if (use) {
+    const ability = abilitiesOf(creature)[use.index]!;
+    let times = 1;
+    if (ability.costPerTargetHp && use.target?.kind === "creature") {
+      times = Math.ceil(findCreature(state, use.target.id)!.hp / ability.costPerTargetHp);
+    }
+    costs.push(...Array<Cost>(times).fill(ability.cost));
+    if (use.withBonus) costs.push(attackBonusOf(creature)!.cost);
+  }
+  return addCosts(costs);
+}
+
+// Drawing
 
 export function tappedUnits(player: PlayerState): number {
   return player.resources
@@ -88,6 +199,9 @@ export function drawCount(player: PlayerState): number {
   const tapped = tappedUnits(player);
   return tapped === 0 ? 3 : tapped <= 4 ? 2 : 1;
 }
+
+/** Whether there is any card to draw, now or after a reshuffle. */
+export const canDraw = (player: PlayerState): boolean => player.deck.length + player.discard.length > 0;
 
 /** An untouched opening hand with no resources may be dealt again, once. */
 export const mayRedeal = (player: PlayerState): boolean =>

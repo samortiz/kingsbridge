@@ -102,7 +102,7 @@ export function describeCard(card: Card): string[] {
           lines.push("Trade one of your resource cards for one the opponent has in play", "Both become tapped");
           break;
         case "destroyResource":
-          lines.push("Destroy one resource card in play");
+          lines.push("Permanently destroy one of the opponent's resource cards");
           break;
       }
       break;

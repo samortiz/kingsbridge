@@ -1,13 +1,15 @@
 import { expect, test } from "vitest";
 import {
-  createGame, legalActions, STARTER_DECKS,
-  type Action, type PlayerId,
+  abilitiesOf, CARDS, createGame, legalActions, playerToAct, STARTER_DECKS,
+  type Action, type GameState, type PlayerId,
 } from "../../src/index.ts";
 import { randomInt, seedRng, type RngState } from "../../src/engine/rng.ts";
 import { act, stateChecker } from "./helpers.ts";
 
 /** Picks a kind of action first, so long lists such as king attacks don't drown out the rest. */
 function randomAction(rng: RngState, actions: Action[]): Action {
+  // Answers to something pending: anything goes.
+  if (!actions.some((action) => action.type === "draw")) return actions[randomInt(rng, actions.length)]!;
   const others = actions.filter((action) => action.type !== "draw");
   // Mostly play on, so that rounds have some action in them.
   if (others.length === 0 || randomInt(rng, 8) === 0) return { type: "draw" };
@@ -17,20 +19,32 @@ function randomAction(rng: RngState, actions: Action[]): Action {
   return choices[randomInt(rng, choices.length)]!;
 }
 
-const deckNames = Object.keys(STARTER_DECKS) as (keyof typeof STARTER_DECKS)[];
+const starters = Object.values(STARTER_DECKS);
+const specials = CARDS.filter((card) => card.kind !== "resource");
+const resources = CARDS.filter((card) => card.kind === "resource");
 
-export function decksFor(game: number) {
-  return { A: STARTER_DECKS[deckNames[game % 4]!], B: STARTER_DECKS[deckNames[(game >> 2) % 4]!] };
+/** Any cards at all, with enough resources of every type to play them. */
+function randomDeck(rng: RngState): string[] {
+  const pick = (from: typeof CARDS) => from[randomInt(rng, from.length)]!.id;
+  return [...Array.from({ length: 20 }, () => pick(resources)), ...Array.from({ length: 20 }, () => pick(specials))];
 }
 
-export function playRandomly(game: number) {
+/** Every fourth match uses starter decks, the others random ones. */
+export function decksFor(game: number) {
+  const rng = seedRng(`decks ${game}`);
+  if (game % 4 === 0) return { A: starters[(game / 4) % 4]!, B: starters[(game / 16 | 0) % 4]! };
+  return { A: randomDeck(rng), B: randomDeck(rng) };
+}
+
+export function playRandomly(game: number, before?: (state: GameState, action: Action) => void) {
   const rng = seedRng(`player ${game}`);
   const history: [PlayerId, Action][] = [];
   let state = createGame({ seed: `game ${game}`, decks: decksFor(game) });
   const check = stateChecker(state);
   while (!state.winner && history.length < 5000) {
-    const player = state.active;
+    const player = playerToAct(state);
     const action = randomAction(rng, legalActions(state, player));
+    before?.(state, action);
     state = act(state, player, action);
     history.push([player, action]);
     check(state);
@@ -38,15 +52,37 @@ export function playRandomly(game: number) {
   return { state, history };
 }
 
-/** Plays 500 random matches. Four test files each take a part, so that they run side by side. */
+const PER_PART = 250;
+
+/** Plays 250 random matches. Eight test files each take a part, so that they run side by side. */
 export function testRandomMatches(part: number): void {
-  test(`500 random matches finish with every card accounted for (part ${part})`, { timeout: 60_000 }, () => {
+  test(`${PER_PART} random matches finish with every card accounted for (part ${part})`, { timeout: 60_000 }, () => {
     const wins = { A: 0, B: 0, draw: 0 };
-    for (let game = part * 500; game < (part + 1) * 500; game++) {
-      const { state } = playRandomly(game);
+    const used = new Set<string>();
+    const note = (state: GameState, action: Action) => {
+      if (action.type === "useCreature" && action.ability) {
+        const creature = state.creatures.find((c) => c.card.id === action.creature)!;
+        const ability = abilitiesOf(creature)[action.ability.index]!;
+        used.add(ability.name + (action.ability.withBonus ? " with bonus" : ""));
+      }
+      if (action.type === "useCreature" && action.jump) used.add("Jump");
+      if (action.type === "raise") used.add("Raise");
+      if ("card" in action) {
+        const hand = Object.values(state.players).flatMap((player) => player.hand);
+        const card = hand.find((c) => c.id === action.card);
+        if (card) used.add(card.cardId);
+      }
+    };
+    for (let game = part * PER_PART; game < (part + 1) * PER_PART; game++) {
+      const { state } = playRandomly(game, note);
       expect(state.winner, `game ${game} never ended`).not.toBeNull();
       wins[state.winner!]++;
     }
-    expect(Math.min(wins.A, wins.B)).toBeGreaterThan(150); // neither seat is hopeless
+    expect(Math.min(wins.A, wins.B)).toBeGreaterThan(PER_PART * 0.3); // neither seat is hopeless
+    // Every card was played and every ability used, so all of them take part in these checks.
+    const abilities = CARDS.flatMap((card) => (card.kind === "creature" ? card.abilities : "ability" in card && card.ability ? [card.ability] : []));
+    const wanted = [...CARDS.map((card) => card.id), ...abilities.map((ability) => ability.name), "Raise"];
+    expect(wanted.filter((name) => !used.has(name))).toEqual([]);
+    expect([...used].some((name) => name.endsWith("with bonus"))).toBe(true);
   });
 }

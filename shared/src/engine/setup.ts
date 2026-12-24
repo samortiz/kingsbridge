@@ -16,6 +16,8 @@ function newPlayer(rng: RngState, owner: PlayerId, cardIds: readonly string[], f
     deck,
     discard: [],
     discardedThisRound: [],
+    destroyed: [],
+    kingStatuses: [],
     resources: [],
     hasDrawn: false,
     canRedeal: true,
@@ -36,6 +38,7 @@ export function createGame(options: { seed: string; decks: Record<PlayerId, read
     firstToDraw: null,
     players,
     creatures: [],
+    pending: null,
     winner: null,
   };
 }

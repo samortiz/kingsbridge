@@ -86,7 +86,7 @@ describe("creatures", () => {
     const targets = (space: "M3" | "B1", ability: number) =>
       legalActions(state, "A").flatMap((a) =>
         a.type === "useCreature" && a.creature === creatureAt(state, space).card.id && !a.moveTo && a.ability?.index === ability
-          ? [a.ability.target.kind === "king" ? "king" : state.creatures.find((c) => c.card.id === (a.ability!.target as { id: number }).id)!.space]
+          ? [a.ability.target!.kind === "king" ? "king" : state.creatures.find((c) => c.card.id === (a.ability!.target as { id: number }).id)!.space]
           : []).sort();
     expect(targets("M3", 0)).toEqual(["T3"]); // Stab, range 1
     expect(targets("M3", 1)).toEqual(["T3", "king"]); // Lunge, range 2: M1 is too far, the bush immune

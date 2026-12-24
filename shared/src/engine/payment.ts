@@ -92,42 +92,65 @@ const reluctance = remember((card: ResourceCard): number => {
   return unitsOf(card) * 100 + flexibility;
 });
 
-/** The least wasteful way to pay from these untapped resources, or null if there is none. */
-export function suggestPayment(cost: Cost, untapped: readonly ResourceInPlay[]): number[] | null {
-  const units = untapped.reduce((sum, resource) => sum + unitsOf(resourceCard(resource)), 0);
-  if (units < cost.pips.length) return null;
+/**
+ * Finds the least wasteful way to pay costs from these untapped resources, or null if there is none.
+ * Setting up once and asking about many costs is much faster than starting over for each.
+ */
+export function createPayer(untapped: readonly ResourceInPlay[]): (cost: Cost) => number[] | null {
   const purses = openPurses(untapped).sort((a, b) => reluctance(a.card) - reluctance(b.card));
-  let best: number[] | null = null;
-  let bestScore = Infinity;
+  const units = purses.reduce((sum, { card }) => sum + unitsOf(card), 0);
+  // The most that could be paid of each type; "or" cards count for both of theirs.
+  const most = new Map<Unit, number>();
+  for (const unit of purses.flatMap(({ card }) => card.gives)) most.set(unit, (most.get(unit) ?? 0) + 1);
+  const known = new Map<Cost, number[] | null>();
 
-  const pay = (pips: (readonly Unit[])[], next: number, score: number): void => {
-    if (score >= bestScore) return;
-    if (next === pips.length) {
-      best = purses.filter((purse) => purse.used).map((purse) => purse.id);
-      bestScore = score;
-      return;
+  const search = (cost: Cost): number[] | null => {
+    if (units < cost.pips.length) return null;
+    let best: number[] | null = null;
+    let bestScore = Infinity;
+
+    const pay = (pips: (readonly Unit[])[], next: number, score: number): void => {
+      if (score >= bestScore) return;
+      if (next === pips.length) {
+        best = purses.filter((purse) => purse.used).map((purse) => purse.id);
+        bestScore = score;
+        return;
+      }
+      // A card that is already being tapped costs nothing extra.
+      const open = purses.find((purse) => purse.used && purse.left.some((unit) => pips[next]!.includes(unit)));
+      if (open) {
+        const undo = take(open, pips[next]!)!;
+        pay(pips, next + 1, score);
+        undo();
+        return;
+      }
+      const tried: ResourceCard[] = [];
+      for (const purse of purses) {
+        if (purse.used || tried.includes(purse.card)) continue;
+        tried.push(purse.card);
+        const undo = take(purse, pips[next]!);
+        if (!undo) continue;
+        pay(pips, next + 1, score + reluctance(purse.card));
+        undo();
+      }
+    };
+    for (const pips of waysToPay(cost)) {
+      const single = pips.filter((accepted) => accepted.length === 1).map(([unit]) => unit!);
+      const isPossible = single.every((unit) => single.filter((other) => other === unit).length <= (most.get(unit) ?? 0));
+      if (isPossible) pay(pips, 0, 0);
     }
-    // A card that is already being tapped costs nothing extra.
-    const open = purses.find((purse) => purse.used && purse.left.some((unit) => pips[next]!.includes(unit)));
-    if (open) {
-      const undo = take(open, pips[next]!)!;
-      pay(pips, next + 1, score);
-      undo();
-      return;
-    }
-    const tried: ResourceCard[] = [];
-    for (const purse of purses) {
-      if (purse.used || tried.includes(purse.card)) continue;
-      tried.push(purse.card);
-      const undo = take(purse, pips[next]!);
-      if (!undo) continue;
-      pay(pips, next + 1, score + reluctance(purse.card));
-      undo();
-    }
+    return best;
   };
-  for (const pips of waysToPay(cost)) pay(pips, 0, 0);
-  return best;
+
+  return (cost) => {
+    let answer = known.get(cost);
+    if (answer === undefined) known.set(cost, (answer = search(cost)));
+    return answer;
+  };
 }
+
+export const suggestPayment = (cost: Cost, untapped: readonly ResourceInPlay[]): number[] | null =>
+  createPayer(untapped)(cost);
 
 /** The damage a king deals by tapping this card for one type. 0 if it doesn't give that type. */
 export function kingDamageFrom(card: ResourceCard, type: DamageType): number {

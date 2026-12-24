@@ -66,16 +66,20 @@ test("a match replays exactly from its seed and actions", () => {
   expect({ ...replay, events: null }).toEqual({ ...state, events: null });
 });
 
-test("players never see hidden cards", () => {
-  const { history } = playRandomly(3);
-  let state = createGame({ seed: "game 3", decks: decksFor(3) });
+test.each([1, 2, 3, 4, 5, 6])("players never see hidden cards (match %i)", (game) => {
+  const { history } = playRandomly(game);
+  let state = createGame({ seed: `game ${game}`, decks: decksFor(game) });
   for (const [player, action] of history) {
     const result = applyAction(state, player, action);
     if ("error" in result) throw new Error(result.error);
     state = result.state;
     for (const [viewer, other] of [["A", "B"], ["B", "A"]] as const) {
       const sent = JSON.stringify([viewFor(state, viewer), eventsFor(result.events, viewer)]);
-      const hidden = [...state.players[other].hand, ...state.players[other].deck, ...state.players[viewer].deck];
+      // A stolen enchantment is in the thief's hand, but everyone saw it go there.
+      const seen = result.events.flatMap((e) => (e.type === "enchantmentStolen" ? [e.card.id] : []));
+      const looking = state.pending?.type === "salvage" && state.pending.player === other ? state.pending.cards : [];
+      const hidden = [...state.players[other].hand, ...state.players[other].deck, ...state.players[viewer].deck, ...looking]
+        .filter(({ id }) => !seen.includes(id));
       expect(hidden.filter(({ id }) => sent.includes(`"id":${id},`))).toEqual([]);
       expect(sent.includes("rng")).toBe(false);
     }

@@ -274,12 +274,12 @@ No photographed card says "instant on-turn", but the engine supports it because 
 
 | Card | Cost | Effect |
 |---|---|---|
-| Untap | free | Untap one creature |
+| Untap | free | Untap one of your creatures |
 | Restore | free | Untap 2 resource cards |
 | Boost | free | Draw a card. This is not the Draw action, so your turns continue |
 | Salvage | ** (mix) | Look at 5 random cards from your deck, keep one, shuffle the rest back |
 | Swap | *** (mix) | Exchange one of your resource cards for one of the opponent's in play; both become tapped |
-| Fire Bomb | FF* | Destroy one resource card in play |
+| Fire Bomb | FF* | Permanently destroy one of the opponent's resource cards: it leaves the match and can't be reshuffled |
 
 ### 3.6 Special cases
 
@@ -295,6 +295,12 @@ From the cards and your answers, with my defaults marked **[D]**:
 | Spy Bush | Attacks from distance 2 or more can't target it **[D]** |
 | Raise | The Phoenix returns to the same space, tapped or untapped as it was, keeping its enchantments. It can happen repeatedly if paid for **[D]** |
 | Leech's Drain | Heals 3 even if the damage is blocked **[D]** |
+| Misses (Blind) | The target is unaffected, but the attacker still pays: resources, Tentacular's 2 HP, and the Light Bulb and Parasite still die **[D]** |
+| Napalm on a king | Burns the king too: 2 now and 3 at the end of the round **[D]** |
+| Infected or burned Phoenix | Raise clears infection, burns and blindness **[D]** |
+| Two infections | Both count, 2 food each per round **[D]** |
+| Boosts and Shock on area attacks | The extra damage hits every target **[D]** |
+| Untap, Restore, Fire Bomb, Swallow | Untap and Restore work on your side only, the others on the opponent's side only **[D]** |
 
 ## 4. Architecture
 
@@ -356,18 +362,23 @@ interface GameState {
   active: PlayerId; firstToDraw: PlayerId | null;
   players: Record<PlayerId, {
     kingHp: number; hand: CardInstance[]; deck: CardInstance[];
-    discard: CardInstance[]; discardedThisRound: CardInstance[];
+    discard: CardInstance[]; discardedThisRound: CardInstance[]; destroyed: CardInstance[];
+    kingStatuses: Status[];
     resources: { card: CardInstance; tapped: boolean }[];
     hasDrawn: boolean; canRedeal: boolean;
   }>;
-  creatures: { card: CardInstance; space: CreatureSpace; hp: number; tapped: boolean }[];
+  creatures: {
+    card: CardInstance; space: CreatureSpace; hp: number; tapped: boolean;
+    enchantments: CardInstance[]; statuses: Status[]; missChance: number;
+  }[];
+  pending: Pending | null;           // an attack, raise or Salvage waiting for a choice
   winner: PlayerId | "draw" | null;
 }
 ```
 
 `CardInstance` is `{ id, cardId, owner }`. The owner controls the creature and decides whose discard pile a card returns to.
 
-Step 4 adds enchantments and statuses to creatures, and `pending` for attacks, raises and Salvage choices that wait for a player.
+While something is pending, `playerToAct` says who has to choose; `active` stays the player whose turn it is.
 
 ### 5.2 Cards as data
 
@@ -391,7 +402,7 @@ MAIN ──attack──► RESPONSE ──both pass──► RESOLVE ──► M
 MAIN ──both have drawn──► END OF ROUND ──► MAIN (new round) or GAME OVER
 ```
 
-The engine skips a response window when that player has nothing to play. It doesn't know about time: the server submits a "pass" when the 15 seconds run out.
+The defender is asked first, then the attacker, until both pass in a row. The engine skips a player who has no affordable instant that would change the result. It doesn't know about time: the server submits a "pass" when the 15 seconds run out.
 
 ### 5.4 Events
 
@@ -567,7 +578,7 @@ Enter all 80 cards as data, the board graph, and validation.
 Setup, turns, payment, resources, creatures, movement, basic attacks, king attack, draw rule, rounds, winning.
 **Done when** a scripted full game passes, and thousands of random games finish with no lost or duplicated cards.
 
-### Step 4: Every card
+### Step 4: Every card (done)
 Response windows, instants, enchantments, statuses, effects, special creatures.
 **Done when** every non-resource card has a test, the section 2.5 examples pass, and random games still finish.
 
@@ -621,4 +632,6 @@ All earlier questions are answered and included above. These remaining defaults 
 | Bomb and Explode also hit your own king if it is in range | 3.6 |
 | Steal Enchantment has range 1 | 3.6 |
 | Phoenix can be raised any number of times | 3.6 |
+| Misses still cost the attacker everything, including its own HP or life | 3.6 |
+| Napalm burns kings at the end of the round | 3.6 |
 | A 2-minute turn clock and 3 minutes to reconnect | 6.4 |
