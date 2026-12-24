@@ -1,5 +1,5 @@
 {
-  "name": "@bridgewar/server",
+  "name": "@kingsbridge/server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "lan": "HOST=0.0.0.0 tsx src/main.ts"
   },
   "dependencies": {
-    "@bridgewar/shared": "0.1.0",
+    "@kingsbridge/shared": "0.1.0",
     "express": "5.3.0",
     "tsx": "4.23.16",
     "ws": "8.23.4"

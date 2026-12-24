@@ -1,4 +1,4 @@
-export const GAME_NAME = "BridgeWar";
+export const GAME_NAME = "KingsBridge";
 
 /** The four coloured resource types. */
 export const RESOURCE_TYPES = ["fire", "water", "food", "electric"] as const;

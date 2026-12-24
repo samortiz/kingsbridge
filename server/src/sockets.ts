@@ -1,6 +1,6 @@
 import type { IncomingMessage, Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
-import { readClientMessage, type ServerMessage } from "@bridgewar/shared";
+import { readClientMessage, type ServerMessage } from "@kingsbridge/shared";
 import { hashToken, isSameOrigin, sessionToken } from "./auth.ts";
 import type { Lobby } from "./lobby.ts";
 import { Refused, type Store, type User } from "./store.ts";

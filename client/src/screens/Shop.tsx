@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import {
   CARD_PRICES, getCard, isBasic, MAX_COPIES, PACK_PRICE, rarityOf, REWARDS, SELL_SHARE, type Card, type Me, type OpenedCard,
-} from "@bridgewar/shared";
+} from "@kingsbridge/shared";
 import { ActionButton } from "../components/ActionButton.tsx";
 import { CardBrowser } from "../components/CardBrowser.tsx";
 import { CardDialog } from "../components/CardDialog.tsx";

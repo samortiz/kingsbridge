@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { CARDS, checkSale, isBasic, rarityOf, sellPrice, type Card, type Me } from "@bridgewar/shared";
+import { CARDS, checkSale, isBasic, rarityOf, sellPrice, type Card, type Me } from "@kingsbridge/shared";
 import { ActionButton } from "../components/ActionButton.tsx";
 import { CardBrowser } from "../components/CardBrowser.tsx";
 import { CardDialog } from "../components/CardDialog.tsx";

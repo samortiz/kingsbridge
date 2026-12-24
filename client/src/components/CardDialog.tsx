@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import type { Card } from "@bridgewar/shared";
+import type { Card } from "@kingsbridge/shared";
 import { CardView } from "./CardView.tsx";
 import { Dialog } from "./Dialog.tsx";
 

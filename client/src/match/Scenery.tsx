@@ -1,4 +1,4 @@
-import { LINES, type PlayerId } from "@bridgewar/shared";
+import { LINES, type PlayerId } from "@kingsbridge/shared";
 import { place } from "./places.ts";
 
 // The river, bridges, trees and reeds of the paper board. They don't affect play.

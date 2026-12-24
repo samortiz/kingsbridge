@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
-import type { Action } from "@bridgewar/shared";
+import type { Action } from "@kingsbridge/shared";
 import type { Settings } from "../src/settings.ts";
 import { inTurn, startMatch, startServer, TestPlayer, type TestServer } from "./helpers.ts";
 
@@ -136,7 +136,7 @@ test("a match nobody returns to has no winner", async () => {
 });
 
 test("matches continue after the server restarts", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "last-liege-"));
+  const dir = mkdtempSync(join(tmpdir(), "kingsbridge-"));
   const path = join(dir, "game.sqlite");
   server = await startServer({ path });
   const [now, other] = inTurn(await startMatch(server.url));

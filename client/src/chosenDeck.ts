@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
-import { findDeckProblemsFor, type Deck, type Me } from "@bridgewar/shared";
+import { findDeckProblemsFor, type Deck, type Me } from "@kingsbridge/shared";
 
-const KEY = "last-liege.deck";
+const KEY = "kingsbridge.deck";
 
 /** Decks can be unfinished, or miss cards that were sold. */
 export const isPlayable = (me: Me, deck: Deck): boolean => findDeckProblemsFor(deck.cards, me.collection).length === 0;

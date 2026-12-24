@@ -1,4 +1,4 @@
-# Running BridgeWar for others
+# Running KingsBridge for others
 
 ## On your own network
 
@@ -29,14 +29,14 @@ This needs a Cloudflare account and a domain that uses Cloudflare. Once:
 
 ```bash
 cloudflared tunnel login
-cloudflared tunnel create bridgewar
-cloudflared tunnel route dns bridgewar game.your-domain.com
+cloudflared tunnel create kingsbridge
+cloudflared tunnel route dns kingsbridge game.your-domain.com
 ```
 
 Then, instead of `npm run tunnel`:
 
 ```bash
-cloudflared tunnel run --url http://127.0.0.1:2580 bridgewar
+cloudflared tunnel run --url http://127.0.0.1:2580 kingsbridge
 ```
 
 ## Settings
@@ -46,7 +46,7 @@ cloudflared tunnel run --url http://127.0.0.1:2580 bridgewar
 | `PORT` | 2580 | |
 | `HOST` | 127.0.0.1 | `0.0.0.0` opens it to your network (`npm run lan` does this) |
 | `INVITE_CODE` | none | Needed to create an account, when set |
-| `DATABASE` | `data/last-liege.sqlite` | Accounts, cards, decks and matches |
+| `DATABASE` | `data/kingsbridge.sqlite` | Accounts, cards, decks and matches |
 
 Clocks and limits are in `server/src/settings.ts`, prices and rewards in `shared/src/economy.ts`.
 
@@ -57,8 +57,8 @@ While it runs, the server copies the database to `data/backups/` when it starts 
 To go back to a copy, stop the server first:
 
 ```bash
-rm -f data/last-liege.sqlite-wal data/last-liege.sqlite-shm
-cp data/backups/last-liege-2027-01-31.sqlite data/last-liege.sqlite
+rm -f data/kingsbridge.sqlite-wal data/kingsbridge.sqlite-shm
+cp data/backups/kingsbridge-2027-01-31.sqlite data/kingsbridge.sqlite
 ```
 
 ## Updating

@@ -1,5 +1,5 @@
 import { Fragment } from "preact";
-import { resourceCard, type ResourceInPlay } from "@bridgewar/shared";
+import { resourceCard, type ResourceInPlay } from "@kingsbridge/shared";
 import { PipIcon } from "../components/Symbols.tsx";
 
 interface Props {

@@ -2,7 +2,7 @@ import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import {
   CARD_PRICES, CARDS, checkSale, countOwnable, DECK_NAME_LENGTH, findDeckProblemsFor, findDraftProblems, MAX_COPIES, MAX_DECKS, openPack, PACK_PRICE, rarityOf, rewardFor,
   sellPrice, STARTER_DECKS, type Action, type BotLevel, type Deck, type EndReason, type Me, type OpenedCard, type PlayerId, type StarterName,
-} from "@bridgewar/shared";
+} from "@kingsbridge/shared";
 import { transaction } from "./db.ts";
 
 /** A refusal that can be shown to the player. */

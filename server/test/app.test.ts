@@ -8,7 +8,7 @@ let dir: string;
 let server: TestServer;
 
 beforeAll(async () => {
-  dir = mkdtempSync(join(tmpdir(), "last-liege-"));
+  dir = mkdtempSync(join(tmpdir(), "kingsbridge-"));
   writeFileSync(join(dir, "index.html"), "<title>client page</title>");
   server = await startServer({ clientDir: dir });
 });
@@ -20,7 +20,7 @@ afterAll(async () => {
 
 test("reports health", async () => {
   const res = await fetch(`${server.url}/api/health`);
-  expect(await res.json()).toEqual({ ok: true, game: "BridgeWar" });
+  expect(await res.json()).toEqual({ ok: true, game: "KingsBridge" });
 });
 
 test.each(["/", "/decks", "/join/ABCDE"])("serves the client at %s", async (path) => {

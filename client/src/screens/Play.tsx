@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { BOT_LEVELS, ROOM_CODE_LENGTH, type LobbyMessage, type Me } from "@bridgewar/shared";
+import { BOT_LEVELS, ROOM_CODE_LENGTH, type LobbyMessage, type Me } from "@kingsbridge/shared";
 import { useChosenDeck } from "../chosenDeck.ts";
 import { DeckSelect } from "../components/DeckSelect.tsx";
 import { Link, navigate } from "../router.tsx";

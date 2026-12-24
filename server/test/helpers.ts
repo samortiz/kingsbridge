@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
-import { STARTER_DECKS, type ClientMessage, type LobbyMessage, type MatchMessage, type Me, type ServerMessage } from "@bridgewar/shared";
+import { STARTER_DECKS, type ClientMessage, type LobbyMessage, type MatchMessage, type Me, type ServerMessage } from "@kingsbridge/shared";
 import { createGameServer, type GameServer } from "../src/app.ts";
 import { openDatabase } from "../src/db.ts";
 import type { Settings } from "../src/settings.ts";

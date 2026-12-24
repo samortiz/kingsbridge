@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import {
   applyAction, CARDS, createGame, legalActions, playerToAct, viewFor, type Action, type GameState, type PlayerView,
-} from "@bridgewar/shared";
+} from "@kingsbridge/shared";
 import { nextRandom, seedRng } from "../../shared/src/engine/rng.ts";
 import { creatureAt, handCard, position, ref, untapped } from "../../shared/test/engine/helpers.ts";
 import { decksFor } from "../../shared/test/engine/random.ts";

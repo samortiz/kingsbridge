@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GAME_NAME } from "@bridgewar/shared";
+import { GAME_NAME } from "@kingsbridge/shared";
 import { createGameServer } from "./app.ts";
 import { backUpDaily } from "./backup.ts";
 import { databasePath, openDatabase } from "./db.ts";

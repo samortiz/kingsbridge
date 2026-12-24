@@ -28,7 +28,7 @@ export const newToken = (): string => randomBytes(32).toString("base64url");
 /** Only the hash is stored, so a leaked database can't be used to sign in. */
 export const hashToken = (token: string): string => createHash("sha256").update(token).digest("base64url");
 
-export const COOKIE = "last_liege_session";
+export const COOKIE = "kingsbridge_session";
 
 export function sessionToken(req: IncomingMessage): string | null {
   for (const part of (req.headers.cookie ?? "").split(";")) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { EndReason, MatchMessage } from "@bridgewar/shared";
+import type { EndReason, MatchMessage } from "@kingsbridge/shared";
 import { MatchScreen } from "../match/MatchScreen.tsx";
 import { send, type OnlineMatch as Current } from "../net.ts";
 

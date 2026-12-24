@@ -90,7 +90,7 @@ for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()
     test("two creatures in one space, and choosing a card to keep", async ({ page }, info) => {
       await startLocal(page, ["water", "fire"]);
       const change = (what: "creatures" | "salvage") => page.evaluate((what) => {
-        const key = "last-liege.local-match.1";
+        const key = "kingsbridge.local-match.1";
         const saved = JSON.parse(localStorage.getItem(key)!);
         const { state } = saved;
         const creature = (id: number, cardId: string, owner: string, space: string) =>

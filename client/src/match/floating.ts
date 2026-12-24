@@ -1,4 +1,4 @@
-import type { PlayerView, TargetRef, VisibleEvent } from "@bridgewar/shared";
+import type { PlayerView, TargetRef, VisibleEvent } from "@kingsbridge/shared";
 
 export interface Floating {
   /** Different every time, so that the same number twice in a row animates twice. */

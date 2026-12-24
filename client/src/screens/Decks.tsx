@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import {
   DECK_NAME_LENGTH, DECK_SIZE, findDeckProblemsFor, findDraftProblems, getCard, isBasic, MAX_COPIES, RESOURCE_TYPES, type Card, type Me,
-} from "@bridgewar/shared";
+} from "@kingsbridge/shared";
 import { ActionButton } from "../components/ActionButton.tsx";
 import { CardBrowser } from "../components/CardBrowser.tsx";
 import { PipIcon } from "../components/Symbols.tsx";

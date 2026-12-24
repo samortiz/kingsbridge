@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useState } from "preact/hooks";
 import {
   applyAction, createGame, eventsFor, legalActions, logLines, playerToAct, randomDeck, STARTER_DECKS, viewFor,
   type Action, type GameState, type PlayerId,
-} from "@bridgewar/shared";
+} from "@kingsbridge/shared";
 import { floatingNumbers, type Floating } from "../match/floating.ts";
 import { playSounds } from "../sound.tsx";
 import { MatchScreen } from "../match/MatchScreen.tsx";
@@ -17,7 +17,7 @@ interface Saved {
 }
 
 const LOG_LENGTH = 200;
-const KEY = "last-liege.local-match.1";
+const KEY = "kingsbridge.local-match.1";
 
 function load(): Saved | null {
   try {

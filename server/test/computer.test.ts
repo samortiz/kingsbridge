@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "vitest";
 import {
   applyAction, BOT_LEVELS, createGame, HARD_DECKS, legalActions, playerToAct, STARTER_DECKS, viewFor, type BotLevel, type GameState, type PlayerId,
-} from "@bridgewar/shared";
+} from "@kingsbridge/shared";
 import { chooseAction } from "../src/ai/choose.ts";
 import { guessState } from "../src/ai/guess.ts";
 import { playGame } from "../../tools/simulate.ts";

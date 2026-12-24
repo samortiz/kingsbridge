@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { GAME_NAME } from "@bridgewar/shared";
+import { GAME_NAME } from "@kingsbridge/shared";
 import { needsInvite, signIn } from "../net.ts";
 
 export function SignIn() {

@@ -1,4 +1,4 @@
-import { CARDS, typesOf, type Card } from "@bridgewar/shared";
+import { CARDS, typesOf, type Card } from "@kingsbridge/shared";
 import { CardView } from "../components/CardView.tsx";
 
 const colours = (card: Card) => (card.kind === "creature" ? typesOf(card.cost) : []);

@@ -1,9 +1,9 @@
 import { useState } from "preact/hooks";
-import type { PlayerId, VisibleEvent } from "@bridgewar/shared";
+import type { PlayerId, VisibleEvent } from "@kingsbridge/shared";
 
 // Short sounds made on the spot, so there are no files to load.
 
-const KEY = "last-liege.sound";
+const KEY = "kingsbridge.sound";
 let isOn = localStorage.getItem(KEY) !== "off";
 let context: AudioContext | null = null;
 

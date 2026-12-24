@@ -1,6 +1,6 @@
 import {
   abilitiesOf, distance, drawCount, getCard, opponentOf, type Creature, type GameState, type PlayerId, type Space,
-} from "@bridgewar/shared";
+} from "@kingsbridge/shared";
 
 /** What things are worth, in points of about one HP on a creature. */
 const WORTH = {

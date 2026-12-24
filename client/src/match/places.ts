@@ -1,4 +1,4 @@
-import type { PlayerId, Space } from "@bridgewar/shared";
+import type { PlayerId, Space } from "@kingsbridge/shared";
 
 /** Where each space is, in percent of the board, with player A at the bottom. */
 const PLACES: Record<Space, readonly [number, number]> = {

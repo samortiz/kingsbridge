@@ -1,5 +1,5 @@
 {
-  "name": "@bridgewar/client",
+  "name": "@kingsbridge/client",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@bridgewar/shared": "0.1.0",
+    "@kingsbridge/shared": "0.1.0",
     "preact": "11.3.0"
   }
 }
