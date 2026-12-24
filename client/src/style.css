@@ -270,3 +270,10 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
   .editor { grid-template-columns: 1fr; }
   .deck-list { position: static; max-height: none; }
 }
+.pack { margin-top: 1rem; }
+.opened { display: grid; gap: 0.3rem; padding: 0.4rem; border: 2px solid transparent; border-radius: 10px; animation: deal 0.5s ease-out both; }
+.opened .caption { text-transform: capitalize; }
+.opened.uncommon { border-color: #9fc6e8; }
+.opened.rare { border-color: #ffd28a; box-shadow: 0 0 18px #ffd28a88; }
+@keyframes deal { from { opacity: 0; transform: translateY(-30px) rotateY(90deg); } }
+@media (prefers-reduced-motion: reduce) { .opened { animation: none; } }

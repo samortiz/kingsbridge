@@ -3,23 +3,20 @@ import { WebSocket } from "ws";
 import { STARTER_DECKS, type ClientMessage, type LobbyMessage, type MatchMessage, type Me, type ServerMessage } from "@last-liege/shared";
 import { createGameServer, type GameServer } from "../src/app.ts";
 import { openDatabase } from "../src/db.ts";
-import type { LobbyOptions } from "../src/lobby.ts";
 import type { Settings } from "../src/settings.ts";
-import type { Store } from "../src/store.ts";
 
 export interface TestServer extends GameServer {
   url: string;
 }
 
 export async function startServer(
-  options: { settings?: Partial<Settings>; path?: string; clientDir?: string; lobby?: (store: Store, settings: Settings) => LobbyOptions } = {},
+  options: { settings?: Partial<Settings>; path?: string; clientDir?: string } = {},
 ): Promise<TestServer> {
   const db = openDatabase(options.path ?? ":memory:");
   const server = createGameServer({
     clientDir: options.clientDir ?? "/nonexistent",
     db,
-    settings: { maxRegistrations: 1000, messageRate: 1000, ...options.settings },
-    lobby: options.lobby,
+    settings: { maxRegistrations: 1000, messageRate: 1000, botDelay: 0, ...options.settings },
   });
   await new Promise<void>((resolve) => server.http.listen(0, "127.0.0.1", resolve));
   return {

@@ -25,13 +25,11 @@ interface Player extends User {
 
 export type Think = NonNullable<MatchHooks["think"]>;
 
-/** Hooks the lobby leaves to others: rewards, and the computer player. */
-export interface LobbyOptions {
-  /** Pays for a match that ended, filling in `match.coins`. */
-  settle?: (match: Match) => void;
-  think?: Think;
-  /** The deck a computer player uses. */
-  botDeck?: () => string[];
+/** What the lobby needs for matches against the computer. */
+export interface Computer {
+  think: Think;
+  /** Picks the deck it plays with. */
+  botDeck: () => string[];
 }
 
 const BOT_NAMES: Record<BotLevel, string> = { easy: "Easy computer", normal: "Normal computer", hard: "Hard computer" };
@@ -40,7 +38,7 @@ const BOT_NAMES: Record<BotLevel, string> = { easy: "Easy computer", normal: "No
 export class Lobby {
   readonly #store: Store;
   readonly #settings: Settings;
-  readonly #options: LobbyOptions;
+  readonly #computer: Computer;
   readonly #hooks: MatchHooks;
   readonly #players = new Map<number, Player>();
   readonly #rooms = new Map<string, { host: number; deck: number }>();
@@ -48,16 +46,16 @@ export class Lobby {
   readonly #challengeLimit: RateLimit;
   #update: NodeJS.Timeout | null = null;
 
-  constructor(store: Store, settings: Settings, options: LobbyOptions = {}) {
+  constructor(store: Store, settings: Settings, computer: Computer) {
     this.#store = store;
     this.#settings = settings;
-    this.#options = options;
+    this.#computer = computer;
     this.#challengeLimit = new RateLimit(settings.maxChallenges, 60_000);
     this.#hooks = {
       send: (match, player, message) => this.#sendTo(match.setup.seats[player].user!, message),
       onAction: (match, player, action) => store.addAction(match.id, match.version, player, action),
       onEnd: (match) => this.#onEnd(match),
-      think: options.think,
+      think: computer.think,
     };
   }
 
@@ -258,9 +256,8 @@ export class Lobby {
 
   #playBot(player: Player, deck: number, level: BotLevel): void {
     this.#mustBeFree(player);
-    if (!this.#options.think || !this.#options.botDeck) throw new Refused("The computer can't play yet");
     const mine = { user: player.id, name: player.name, deck: this.#store.playableDeck(player.id, deck) };
-    const bot = { user: null, name: BOT_NAMES[level], deck: this.#options.botDeck() };
+    const bot = { user: null, name: BOT_NAMES[level], deck: this.#computer.botDeck() };
     this.#begin({ id: newId(), seed: newId(), seats: { A: mine, B: bot }, bot: level });
   }
 
@@ -291,7 +288,7 @@ export class Lobby {
   }
 
   #onEnd(match: Match): void {
-    if (this.#store.endMatch(match.id, match.state.winner, match.ended!)) this.#options.settle?.(match);
+    Object.assign(match.coins, this.#store.endMatch(match.setup, match.state.winner, match.ended!, match.state.round));
     for (const { user } of Object.values(match.setup.seats)) if (user !== null) this.sendMe(user);
     // Leave the result up for a while, then let go of whoever hasn't left.
     setTimeout(() => {
@@ -345,7 +342,7 @@ export class Lobby {
         console.error(`Could not continue match ${setup.id}: ${String(error)}`);
         this.#matches.delete(match);
         match.stop();
-        this.#store.endMatch(setup.id, null, "abandoned");
+        this.#store.endMatch(setup, null, "abandoned", 0);
       }
     }
   }

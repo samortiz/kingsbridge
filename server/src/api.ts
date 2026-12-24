@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import express, { type NextFunction, type Request, type Response, type Router } from "express";
 import { DECK_SIZE, isStarterName, type Me } from "@last-liege/shared";
 import {
@@ -105,6 +106,14 @@ export function createApi(store: Store, settings: Settings, options: ApiOptions 
   api.post("/decks", signedIn((user, req) => store.saveDeck(user.id, null, ...deckOf(req))));
   api.put("/decks/:id", signedIn((user, req) => store.saveDeck(user.id, idOf(req), ...deckOf(req))));
   api.delete("/decks/:id", signedIn((user, req) => store.deleteDeck(user.id, idOf(req))));
+
+  // From the system's own generator, so packs can't be predicted.
+  api.post("/shop/pack", signedIn((user) => ({ cards: store.buyPack(user.id, () => randomInt(2 ** 32) / 2 ** 32) })));
+  api.post("/shop/card", signedIn((user, req) => {
+    const { card } = fieldsOf(req);
+    if (typeof card !== "string") throw new Refused("Choose a card");
+    store.buyCard(user.id, card);
+  }));
 
   return api;
 }

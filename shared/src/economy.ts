@@ -12,9 +12,24 @@ export const REWARDS = {
   normal: { win: 50, loss: 15 },
   hard: { win: 80, loss: 15 },
   draw: 50,
-  /** Conceding before this round pays the loser nothing. */
-  concedeRound: 3,
+  /** A match that someone gives up or leaves before this round pays nobody. */
+  earliestRound: 3,
 } as const;
+
+/** What a finished match pays one player. */
+export function rewardFor(match: {
+  bot: BotLevel | null;
+  outcome: "win" | "loss" | "draw" | null;
+  reason: "king" | "concede" | "away" | "idle" | "abandoned";
+  round: number;
+}): number {
+  const { bot, outcome, reason, round } = match;
+  if (outcome === null || (reason !== "king" && round < REWARDS.earliestRound)) return 0;
+  if (outcome === "draw") return REWARDS.draw;
+  // Walking away isn't paid, however long the match was.
+  if (outcome === "loss" && (reason === "away" || reason === "idle")) return 0;
+  return REWARDS[bot ?? "person"][outcome];
+}
 
 export const RARITIES = ["common", "uncommon", "rare"] as const;
 export type Rarity = (typeof RARITIES)[number];

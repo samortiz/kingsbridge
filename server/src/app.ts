@@ -1,10 +1,12 @@
+import { randomInt } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import express, { type Express, type Router } from "express";
-import { GAME_NAME, type Health } from "@last-liege/shared";
+import { GAME_NAME, STARTER_DECKS, type Health } from "@last-liege/shared";
+import { Brain } from "./ai/brain.ts";
 import { answerErrors, createApi } from "./api.ts";
-import { Lobby, type LobbyOptions } from "./lobby.ts";
+import { Lobby } from "./lobby.ts";
 import { DEFAULT_SETTINGS, type Settings } from "./settings.ts";
 import { Sockets } from "./sockets.ts";
 import { Store } from "./store.ts";
@@ -56,11 +58,12 @@ export function createGameServer(options: {
   clientDir: string;
   db: DatabaseSync;
   settings?: Partial<Settings>;
-  lobby?: (store: Store, settings: Settings) => LobbyOptions;
 }): GameServer {
   const settings = { ...DEFAULT_SETTINGS, ...options.settings };
   const store = new Store(options.db);
-  const lobby = new Lobby(store, settings, options.lobby?.(store, settings));
+  const brain = new Brain(settings.botDelay);
+  const starters = Object.values(STARTER_DECKS);
+  const lobby = new Lobby(store, settings, { think: brain.think, botDeck: () => [...starters[randomInt(starters.length)]!] });
   const api = createApi(store, settings, { onLogout: (tokenHash) => sockets.signOut(tokenHash) });
   const http = createServer(createApp(options.clientDir, api));
   const sockets = new Sockets(http, store, lobby, settings.messageRate);
@@ -74,6 +77,7 @@ export function createGameServer(options: {
       lobby.close();
       sockets.close();
       await new Promise((resolve) => http.close(resolve));
+      await brain.close();
       lobby.close();
     },
   };

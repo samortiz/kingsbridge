@@ -9,3 +9,4 @@ export {
 } from "./rules.ts";
 export { createGame } from "./setup.ts";
 export { eventsFor, viewFor, type PlayerView, type VisibleEvent, type VisiblePending } from "./view.ts";
+export { nextRandom, randomInt, seedRng, shuffle, type RngState } from "./rng.ts";

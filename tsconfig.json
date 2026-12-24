@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["node"] },
-  "include": ["*.config.ts", "client/*.config.ts", "tests"]
+  "include": ["*.config.ts", "client/*.config.ts", "tests", "tools"]
 }

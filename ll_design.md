@@ -537,11 +537,13 @@ The AI uses `legalActions` and receives the same restricted view as a human, so 
 |---|---|
 | Easy | Picks randomly among reasonable actions |
 | Normal | Tries each legal action and picks the best-scoring result |
-| Hard | Also searches a few actions ahead, using random guesses for your hidden cards |
+| Hard | Plays the 6 best actions out for 10 more actions by both sides, against up to 6 different guesses of your hidden cards |
 
 - Score: king HP, creature value (HP, damage, enchantments), distance to the enemy king, threats to its own king, usable resources, hand size.
 - It draws when no action beats the value of the extra cards. This matters because tapping more means drawing fewer.
 - It uses a shield when that saves a creature or a significant share of king HP.
+- Measured over simulated games with starter decks: Normal beat Easy in 60 of 60, and Hard beat Normal in 57 of 60. Repeat with `npm run simulate -- hard normal 60`.
+- It plays with a random starter deck. **[D]**
 - Its search has a time limit and runs in a worker thread, so it can't stall other matches. A short delay makes its turns readable.
 
 ## 9. Collection and rewards
@@ -556,7 +558,8 @@ You approved these coin and pack values as a starting point. The rarity and dupl
 | Loss against AI | 15 |
 | Draw | 50 |
 
-- Losses pay nothing if you concede before round 3, to prevent farming.
+- A match that someone gives up or leaves before round 3 pays nobody, so two friends can't farm coins by conceding. **[D]**
+- Walking away or running out of time never pays the loser. **[D]**
 - Pack: 100 coins for 5 cards: 3 common, 1 common or uncommon, 1 uncommon or rare.
 - Specific cards: common 40, uncommon 100, rare 250.
 - Rarity starts from cost: 0-1 pips common, 2 uncommon, 3+ rare. Special resources are uncommon.
@@ -605,11 +608,11 @@ Rooms by code, WebSocket messages, hidden information, timers, reconnecting.
 Database, login, starter choice, collection, deck editor, online players and challenges.
 **Done when** two signed-in players can start a match by challenge, a new user can register, choose a starter, build a legal deck and play with it, and illegal decks are refused by the server.
 
-### Step 8: AI
+### Step 8: AI (done)
 Easy and Normal first, then Hard.
 **Done when** Normal beats Easy in at least 80% of simulated games and Hard beats Normal in at least 60%.
 
-### Step 9: Rewards and shop
+### Step 9: Rewards and shop (done)
 Coins, packs, single cards, results screen.
 **Done when** tests show that rewards are paid once and coins can't go negative.
 
@@ -660,3 +663,8 @@ I chose a default for each of these so that work could continue. Change any you 
 | 5 | What happens to a match that both players leave? | After 3 minutes it ends without a winner | 6.4 |
 | 6 | Do both players have to agree to a rematch? | Yes, with the same decks | 6.4 |
 | 7 | Can signing up be limited to people you invite? | It is open. Start the server with `INVITE_CODE=something` to require a code | 6.5 |
+| 8 | Which deck should the computer play with? | A random starter deck, at every level | 8 |
+| 9 | Should Easy be stronger? Normal never lost to it in 60 games | Left as it is, so that beginners can win | 8 |
+| 10 | Should new players start with some coins? | No, they start with 0 and the starter deck | 9 |
+| 11 | Should early concessions pay the winner? | No. Before round 3 neither player is paid | 9 |
+| 12 | Can cards be sold back? | No, only extra copies from packs turn into coins | 9 |

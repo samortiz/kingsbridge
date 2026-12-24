@@ -11,10 +11,11 @@ import { Decks } from "./screens/Decks.tsx";
 import { LocalMatch } from "./screens/LocalMatch.tsx";
 import { OnlineMatch } from "./screens/OnlineMatch.tsx";
 import { Play } from "./screens/Play.tsx";
+import { Shop } from "./screens/Shop.tsx";
 import { SignIn } from "./screens/SignIn.tsx";
 import { StarterChoice } from "./screens/StarterChoice.tsx";
 
-const TABS = [["/", "Play"], ["/decks", "Decks"], ["/collection", "Cards"]] as const;
+const TABS = [["/", "Play"], ["/decks", "Decks"], ["/collection", "Cards"], ["/shop", "Shop"]] as const;
 
 function Shell({ me, net, path, children }: { me: Me; net: NetState; path: string; children: ComponentChildren }) {
   return (
@@ -50,6 +51,7 @@ function Online({ net, path }: { net: NetState; path: string }) {
   const screen =
     path === "/decks" ? <Decks me={me} />
     : path === "/collection" ? <CollectionScreen me={me} />
+    : path === "/shop" ? <Shop me={me} />
     : path === "/" || joinCode ? <Play me={me} lobby={net.lobby} joinCode={joinCode} />
     : <main class="page"><h1>There is nothing here</h1><button onClick={() => navigate("/")}>Go to the start</button></main>;
   return <Shell me={me} net={net} path={path}>{screen}</Shell>;

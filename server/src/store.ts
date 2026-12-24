@@ -1,7 +1,7 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import {
-  countOwnable, DECK_NAME_LENGTH, findDeckProblemsFor, MAX_DECKS, STARTER_DECKS,
-  type Action, type BotLevel, type Deck, type EndReason, type Me, type PlayerId, type StarterName,
+  CARD_PRICES, CARDS, countOwnable, DECK_NAME_LENGTH, findDeckProblemsFor, MAX_COPIES, MAX_DECKS, openPack, PACK_PRICE, rarityOf, rewardFor,
+  STARTER_DECKS, type Action, type BotLevel, type Deck, type EndReason, type Me, type OpenedCard, type PlayerId, type StarterName,
 } from "@last-liege/shared";
 import { transaction } from "./db.ts";
 
@@ -173,12 +173,65 @@ export class Store {
     this.#run("INSERT INTO match_actions (match_id, n, player, action) VALUES (?, ?, ?, ?)", match, n, player, JSON.stringify(action));
   }
 
-  /** Records the end of a match. False if it had already ended. */
-  endMatch(id: string, winner: PlayerId | "draw" | null, reason: EndReason): boolean {
+  /** Records the end of a match and pays its players, once. Returns what each of them got. */
+  endMatch(setup: MatchSetup, winner: PlayerId | "draw" | null, reason: EndReason, round: number): Record<PlayerId, number> {
+    const { id, seats, bot } = setup;
+    const coins = { A: 0, B: 0 };
+    return transaction(this.db, () => {
+      if (!this.#closeMatch(id, winner, reason)) return coins;
+      for (const seat of ["A", "B"] as const) {
+        const { user } = seats[seat];
+        const outcome = winner === null || winner === "draw" ? winner : winner === seat ? "win" : "loss";
+        const reward = rewardFor({ bot, outcome, reason, round });
+        if (user === null || reward === 0) continue;
+        this.#pay(user, reward, `match ${outcome}`, id);
+        coins[seat] = reward;
+      }
+      return coins;
+    });
+  }
+
+  #closeMatch(id: string, winner: PlayerId | "draw" | null, reason: EndReason): boolean {
     const { changes } = this.#run(
       "UPDATE matches SET ended_at = ?, winner = ?, reason = ? WHERE id = ? AND ended_at IS NULL", Date.now(), winner, reason, id,
     );
     return changes === 1;
+  }
+
+  // Coins. Every change also goes in the ledger, and callers wrap both in one transaction.
+
+  #pay(user: number, coins: number, reason: string, match: string | null = null): void {
+    this.#run("INSERT INTO ledger (user_id, change, reason, match_id, created_at) VALUES (?, ?, ?, ?, ?)", user, coins, reason, match, Date.now());
+    this.#run("UPDATE users SET coins = coins + ? WHERE id = ?", coins, user);
+  }
+
+  #charge(user: number, price: number, reason: string): void {
+    const { coins } = this.#get<{ coins: number }>("SELECT coins FROM users WHERE id = ?", user)!;
+    if (coins < price) throw new Refused(`That costs ${price} coins, and you have ${coins}`, 409);
+    this.#pay(user, -price, reason);
+  }
+
+  buyPack(user: number, random: () => number): OpenedCard[] {
+    return transaction(this.db, () => {
+      this.#charge(user, PACK_PRICE, "pack");
+      const cards = openPack(this.#collection(user), random);
+      for (const { cardId, coins } of cards) {
+        if (coins > 0) this.#pay(user, coins, `extra ${cardId}`);
+        else this.addCards(user, { [cardId]: 1 });
+      }
+      return cards;
+    });
+  }
+
+  buyCard(user: number, cardId: string): void {
+    const card = CARDS.find(({ id }) => id === cardId);
+    const rarity = card && rarityOf(card);
+    if (!rarity) throw new Refused("That card isn't for sale");
+    transaction(this.db, () => {
+      if ((this.#collection(user)[cardId] ?? 0) >= MAX_COPIES) throw new Refused(`You already have ${MAX_COPIES} of that card`, 409);
+      this.#charge(user, CARD_PRICES[rarity], `card ${cardId}`);
+      this.addCards(user, { [cardId]: 1 });
+    });
   }
 
   /** Matches that were still being played when the server stopped. */

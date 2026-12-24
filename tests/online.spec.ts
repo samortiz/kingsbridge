@@ -68,3 +68,25 @@ test("building a deck and playing with it", async ({ browser }) => {
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("beating or losing to the computer pays coins, which buy cards", async ({ browser }) => {
+  test.setTimeout(60_000);
+  const { page, errors } = await newPlayer(browser, "Fox", "electric");
+  await page.getByRole("button", { name: "Easy" }).click();
+  await expect(page.locator(".board")).toBeVisible();
+  expect(await clickThroughMatch(page, 31)).toMatchObject({ finished: true, oddLines: [] });
+  const won = Number((await page.locator(".controls .coins").textContent())!.match(/\d+/)![0]);
+  expect([15, 30, 50]).toContain(won);
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator(".top .coins")).toHaveText(`${300 + won} coins`);
+
+  await page.getByRole("link", { name: "Shop" }).click();
+  await page.getByRole("button", { name: /Open a pack/ }).click();
+  await expect(page.locator(".opened")).toHaveCount(5);
+  await page.locator('[data-card-id="mackerel"]').click();
+  const dialog = page.getByRole("dialog");
+  const before = Number((await dialog.getByText(/owned,/).textContent())!.match(/^\d+/)![0]);
+  await dialog.getByRole("button", { name: "Buy for 100 coins" }).click();
+  await expect(dialog.getByText(/owned,/)).toContainText(`${before + 1} owned`);
+  expect(errors).toEqual([]);
+});

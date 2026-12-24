@@ -20,6 +20,7 @@
     "typecheck": "tsc -p shared && tsc -p server && tsc -p client && tsc -p .",
     "lint": "eslint .",
     "test": "vitest run",
+    "simulate": "node --import tsx tools/simulate.ts",
     "test:browser": "npm run build && playwright test",
     "check": "concurrently -g -n types,lint,test,build \"npm run typecheck\" \"npm run lint\" \"npm test\" \"npm run build\""
   },

@@ -15,7 +15,7 @@ export interface MatchHooks {
   onAction(match: Match, player: PlayerId, action: Action): void;
   onEnd(match: Match): void;
   /** The computer has to choose. It answers with `act`. */
-  think?(match: Match, player: PlayerId): void;
+  think(match: Match, player: PlayerId): void;
 }
 
 /** One running match: the rules, plus everything about time and connections. */
@@ -123,7 +123,7 @@ export class Match {
     this.#clock = null;
     if (this.ended) return;
     const player = playerToAct(this.state);
-    if (this.#isBot(player)) return this.#hooks.think?.(this, player);
+    if (this.#isBot(player)) return this.#hooks.think(this, player);
     // There's no hurry against the computer, or while nobody is there.
     if (this.setup.bot || !(this.#connected.A || this.#connected.B)) return;
     const { pending } = this.state;

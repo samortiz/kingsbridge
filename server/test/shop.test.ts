@@ -1,0 +1,85 @@
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { STARTER_DECKS, type OpenedCard } from "@last-liege/shared";
+import type { MatchSetup } from "../src/store.ts";
+import { request, startServer, TestPlayer, type TestServer } from "./helpers.ts";
+
+let server: TestServer;
+beforeAll(async () => {
+  server = await startServer();
+});
+afterAll(() => server.close());
+
+const setup = (id: string, a: TestPlayer, b: TestPlayer | null): MatchSetup => ({
+  id, seed: id, bot: b ? null : "easy",
+  seats: {
+    A: { user: a.me.id, name: a.me.name, deck: [...STARTER_DECKS.fire] },
+    B: { user: b?.me.id ?? null, name: "B", deck: [...STARTER_DECKS.fire] },
+  },
+});
+const coinsOf = ({ me }: TestPlayer) => server.store.me(me.id).coins;
+/** The ledger must always add up to the coins. */
+const ledgerOf = ({ me }: TestPlayer) =>
+  (server.store.db.prepare("SELECT coalesce(sum(change), 0) AS total FROM ledger WHERE user_id = ?").get(me.id) as { total: number }).total;
+
+function earn(player: TestPlayer, wins: number): void {
+  for (let i = 0; i < wins; i++) {
+    const match = setup(`${player.me.name}-${i}`, player, null);
+    server.store.addMatch(match);
+    server.store.endMatch(match, "A", "king", 5);
+  }
+}
+
+test("a match pays both players, once", async () => {
+  const [ann, ben] = [await TestPlayer.join(server.url, "Ann"), await TestPlayer.join(server.url, "Ben")];
+  const match = setup("m1", ann, ben);
+  server.store.addMatch(match);
+  expect(server.store.endMatch(match, "B", "king", 8)).toEqual({ A: 40, B: 100 });
+  expect(server.store.endMatch(match, "B", "king", 8)).toEqual({ A: 0, B: 0 });
+  expect([coinsOf(ann), coinsOf(ben)]).toEqual([40, 100]);
+  // Even writing to the ledger directly can't pay twice.
+  expect(() => server.store.db.prepare("INSERT INTO ledger (user_id, change, reason, match_id, created_at) VALUES (?, 1, 'x', 'm1', 0)").run(ann.me.id)).toThrow("UNIQUE");
+});
+
+test("giving up at once over the network pays nobody", async () => {
+  const [cas, dee] = [await TestPlayer.join(server.url, "Cas"), await TestPlayer.join(server.url, "Dee")];
+  cas.send({ type: "createRoom", deck: cas.deck });
+  const { room } = await cas.lobby(({ room }) => room);
+  dee.send({ type: "joinRoom", code: room, deck: dee.deck });
+  await cas.match();
+  await dee.match();
+  cas.act({ type: "concede" });
+  expect((await dee.match(({ result }) => result)).result).toMatchObject({ reason: "concede", coins: 0 });
+  expect([coinsOf(cas), coinsOf(dee)]).toEqual([0, 0]);
+});
+
+test("packs cost coins and give cards", async () => {
+  const eli = await TestPlayer.join(server.url, "Eli");
+  const buy = () => request(server.url, "POST", "/api/shop/pack", {}, eli.cookie);
+  expect((await buy()).status).toBe(409);
+  earn(eli, 4); // 120 coins
+  const before = server.store.me(eli.me.id).collection;
+  const { body } = await buy();
+  const cards = body.cards as OpenedCard[];
+  expect(cards).toHaveLength(5);
+  const { collection, coins } = server.store.me(eli.me.id);
+  const total = (counts: Readonly<Record<string, number>>) => Object.values(counts).reduce((a, b) => a + b, 0);
+  const extras = cards.filter((card) => card.coins > 0);
+  expect(total(collection) - total(before)).toBe(5 - extras.length);
+  expect(coins).toBe(20 + extras.reduce((sum, card) => sum + card.coins, 0));
+  expect(ledgerOf(eli)).toBe(coins);
+});
+
+test("single cards have a price and a limit, and coins never go below zero", async () => {
+  const fay = await TestPlayer.join(server.url, "Fay");
+  const buy = (card: unknown) => request(server.url, "POST", "/api/shop/card", { card }, fay.cookie);
+  earn(fay, 4); // 120 coins
+  // Many at once: only as many as the coins allow.
+  const replies = await Promise.all(Array.from({ length: 8 }, () => buy("dace")));
+  expect(replies.filter(({ status }) => status === 200)).toHaveLength(3);
+  expect(coinsOf(fay)).toBe(0);
+  expect(server.store.me(fay.me.id).collection.dace).toBe(3);
+  expect(ledgerOf(fay)).toBe(0);
+  expect((await buy("dace")).body.error).toContain("already have 3");
+  for (const bad of ["fire", "dragon", 7, null]) expect((await buy(bad)).status).toBe(400);
+  expect((await buy("phoenix")).body.error).toBe("That costs 250 coins, and you have 0");
+});
