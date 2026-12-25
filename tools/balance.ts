@@ -114,4 +114,13 @@ ${starterTable(starters).join("\n")}
 ${rows.map(({ card, deck, use }) => `| ${card.name} | ${card.kind} | ${typeOf(card)} | ${rarityOf(card)} | ${percent(deck)} | ${percent(use)} | ${verdict(deck)} |`).join("\n")}
 `;
 writeFileSync(fileURLToPath(new URL("../docs/balance_report.md", import.meta.url)), report);
-console.log(`Wrote docs/balance_report.md in ${((performance.now() - start) / 1000).toFixed(0)} s`);
+
+// For the deck builder and the deck checker.
+writeFileSync(fileURLToPath(new URL("../shared/src/ratings.ts", import.meta.url)), `// Written by \`npm run balance\`: don't edit it by hand.
+
+/** How often a random deck with this card wins, in percent, when the computer plays itself. An average card is at 50. */
+export const CARD_RATINGS: Readonly<Record<string, number>> = {
+${rows.map(({ card, deck }) => `  "${card.id}": ${(100 * rate(deck)).toFixed(1)},`).join("\n")}
+};
+`);
+console.log(`Wrote docs/balance_report.md and shared/src/ratings.ts in ${((performance.now() - start) / 1000).toFixed(0)} s`);

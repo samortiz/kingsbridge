@@ -17,7 +17,8 @@ interface Saved {
 }
 
 const LOG_LENGTH = 200;
-const KEY = "kingsbridge.local-match.1";
+/** The number goes up when a saved match no longer fits the rules. */
+const KEY = "kingsbridge.local-match.2";
 
 function load(): Saved | null {
   try {

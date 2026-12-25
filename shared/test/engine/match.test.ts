@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import {
   applyAction, createGame, eventsFor, findDeckProblems, STRONG_DECKS, previewDamage, randomDeck, STARTER_DECKS, viewFor,
-  type GameState, type PlayerId,
+  type GameState,
 } from "../../src/index.ts";
 import { nextRandom, seedRng } from "../../src/engine/rng.ts";
 import { act, creatureAt, handCard, position, untapped } from "./helpers.ts";
@@ -9,32 +9,28 @@ import { decksFor, playRandomly } from "./random.ts";
 
 test("a scripted match, from the first card to a dead king", () => {
   let state: GameState = position({
-    A: { hand: ["fire", "candle", "fire"], deck: Array(20).fill("fire") },
-    B: { hand: ["water", "dace"], deck: Array(20).fill("water") },
+    A: { hand: ["candle"], deck: Array(20).fill("grunt"), resources: ["fire"], resourceDeck: Array(20).fill("fire") },
+    B: { hand: ["dace"], deck: Array(20).fill("grunt"), resources: ["water"], resourceDeck: Array(20).fill("water") },
   });
   const king = { kind: "king", player: "B" } as const;
-  const playResource = (player: PlayerId, card: string) =>
-    (state = act(state, player, { type: "playResource", card: handCard(state, player, card) }));
 
-  // Round 1: both build up, and A's candle steps forward.
-  playResource("A", "fire");
-  playResource("B", "water");
+  // Round 1: both play a creature, and A's candle steps forward.
   state = act(state, "A", { type: "playCreature", card: handCard(state, "A", "candle"), space: "B1", pay: untapped(state, "A", "fire") });
   state = act(state, "B", { type: "playCreature", card: handCard(state, "B", "dace"), space: "T4", pay: untapped(state, "B", "water") });
   const candle = creatureAt(state, "B1").card.id;
   state = act(state, "A", { type: "useCreature", creature: candle, moveTo: "M1", pay: [] });
   state = act(state, "B", { type: "draw" });
-  playResource("A", "fire");
   state = act(state, "A", { type: "draw" });
   expect(state).toMatchObject({ round: 2, active: "B" }); // B drew first
-  expect(state.players.A.hand).toHaveLength(2);
+  expect(state.players.A.hand).toHaveLength(1);
+  expect(state.players.A.resources).toHaveLength(2);
 
   // Round 2: the candle reaches the king, who hits back.
-  playResource("B", "water");
+  state = act(state, "B", { type: "useCreature", creature: creatureAt(state, "T4").card.id, moveTo: "M5", pay: [] });
   state = act(state, "A", {
     type: "useCreature", creature: candle, moveTo: "T1", ability: { index: 1, target: king }, pay: untapped(state, "A", "fire", 2),
   });
-  expect(state.players.B.kingHp).toBe(16);
+  expect(state.players.B.kingHp).toBe(8);
   state = act(state, "B", { type: "kingAttack", damageType: "water", target: candle, pay: untapped(state, "B", "water", 2) });
   expect(creatureAt(state, "T1").hp).toBe(3);
 
@@ -48,8 +44,8 @@ test("a scripted match, from the first card to a dead king", () => {
       struck.push(state.players.B.kingHp);
     }
   }
-  expect(struck).toEqual([12, 8, 4, 0]);
-  expect(state).toMatchObject({ winner: "A", round: 6 });
+  expect(struck).toEqual([4, 0]);
+  expect(state).toMatchObject({ winner: "A", round: 4 });
 });
 
 test("starter decks are legal, and bad decks aren't", () => {
@@ -81,7 +77,8 @@ test.each([1, 2, 3, 4, 5, 6])("players never see hidden cards (match %i)", (game
       // A stolen enchantment is in the thief's hand, but everyone saw it go there.
       const seen = result.events.flatMap((e) => (e.type === "enchantmentStolen" ? [e.card.id] : []));
       const looking = state.pending?.type === "salvage" && state.pending.player === other ? state.pending.cards : [];
-      const hidden = [...state.players[other].hand, ...state.players[other].deck, ...state.players[viewer].deck, ...looking]
+      const hidden = [...state.players[other].hand, ...state.players[other].deck, ...state.players[viewer].deck,
+        ...state.players[other].resourceDeck, ...state.players[viewer].resourceDeck, ...looking]
         .filter(({ id }) => !seen.includes(id));
       expect(hidden.filter(({ id }) => sent.includes(`"id":${id},`))).toEqual([]);
       expect(sent.includes("rng")).toBe(false);

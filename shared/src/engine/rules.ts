@@ -11,8 +11,21 @@ import type { AbilityUse, Board, CardInstance, Creature, GameState, PlayerId, Pl
 export const MADE = 1_000_000;
 export const isMade = ({ id }: CardInstance): boolean => id > MADE;
 
-export const KING_HP = 20;
-export const OPENING_HAND = 10;
+/** How fast a match goes. The lists are by round, and their last number is for every round after. */
+export const PACE = {
+  kingHp: 12,
+  openingHand: 5,
+  /** Resources that enter play at the start of a round. */
+  resources: [2, 1],
+  /** Cards that the Draw action gives. */
+  cards: [1, 1, 2, 2, 3],
+};
+
+const inRound = (list: readonly number[], round: number): number => list[Math.min(round, list.length) - 1]!;
+/** Resources that each player gets at the start of a round. */
+export const resourcesIn = (round: number): number => inRound(PACE.resources, round);
+/** Cards drawn by the Draw action. */
+export const drawCount = (round: number): number => inRound(PACE.cards, round);
 
 export const opponentOf = (player: PlayerId): PlayerId => (player === "A" ? "B" : "A");
 
@@ -142,7 +155,7 @@ export function wouldHelp(state: Pick<GameState, "creatures" | "players">, playe
     case "healAll":
       return mine(effect.range).some((creature) => creature.hp < maxHpOf(creature));
     case "healKing":
-      return state.players[player].kingHp < KING_HP;
+      return state.players[player].kingHp < PACE.kingHp;
     case "charge":
       return mine(effect.range).length > 0;
     case "untapAll":
@@ -289,15 +302,5 @@ export function tappedUnits(player: PlayerState): number {
     .reduce((sum, resource) => sum + unitsOf(resourceCard(resource)), 0);
 }
 
-/** Cards drawn by the Draw action: the more is tapped, the fewer. */
-export function drawCount(player: PlayerState): number {
-  const tapped = tappedUnits(player);
-  return tapped === 0 ? 3 : tapped <= 4 ? 2 : 1;
-}
-
 /** Whether there is any card to draw, now or after a reshuffle. */
 export const canDraw = (player: PlayerState): boolean => player.deck.length + player.discard.length > 0;
-
-/** An untouched opening hand with no resources may be dealt again, once. */
-export const mayRedeal = (player: PlayerState): boolean =>
-  player.canRedeal && player.hand.every(({ cardId }) => getCard(cardId).kind !== "resource");

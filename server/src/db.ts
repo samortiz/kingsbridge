@@ -73,6 +73,14 @@ const MIGRATIONS = [
     UNIQUE (user_id, match_id)
   ) STRICT;
   `,
+  `
+  CREATE TABLE ladder_wins (
+    user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    opponent TEXT NOT NULL,
+    won_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, opponent)
+  ) STRICT, WITHOUT ROWID;
+  `,
 ];
 
 /** Opens the database, creating or upgrading it as needed. */

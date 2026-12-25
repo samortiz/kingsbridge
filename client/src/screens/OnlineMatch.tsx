@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { EndReason, MatchMessage } from "@kingsbridge/shared";
+import { findOpponent, LADDER, type EndReason, type MatchMessage, type Me } from "@kingsbridge/shared";
 import { MatchScreen } from "../match/MatchScreen.tsx";
 import { send, type OnlineMatch as Current } from "../net.ts";
 
@@ -18,7 +18,18 @@ function outcome({ view, names, result }: MatchMessage): string {
   return `${won ? "You win!" : `${opponent} wins.`} ${why[result!.reason]}`;
 }
 
-function Result({ message }: { message: MatchMessage }) {
+/** What a win on the ladder led to. */
+function ladderNews(me: Me, id: string): string | null {
+  const found = findOpponent(id);
+  if (!found || !me.ladder.includes(id)) return null;
+  const { tier } = found;
+  const left = tier.opponents.filter((one) => !me.ladder.includes(one.id)).length;
+  if (left > 0) return `${left} more to beat in ${tier.name}.`;
+  const next = LADDER[LADDER.indexOf(tier) + 1];
+  return next ? `You have beaten ${tier.name}. ${next.name} is open!` : "You have beaten the whole ladder. The throne is yours!";
+}
+
+function Result({ me, message }: { me: Me; message: MatchMessage }) {
   const { result, view, bot } = message;
   const asked = result!.rematch[view.you];
   const invited = result!.rematch[view.you === "A" ? "B" : "A"];
@@ -26,11 +37,12 @@ function Result({ message }: { message: MatchMessage }) {
     <>
       <p class="result">{outcome(message)}</p>
       {result!.coins > 0 && <p class="coins">+{result!.coins} coins</p>}
+      {message.ladder && view.winner === view.you && <p>{ladderNews(me, message.ladder)}</p>}
       {invited && !asked && <p>Your opponent wants to play again.</p>}
       {result!.opponentLeft && !bot ? <p>Your opponent has left.</p> : (
         <button class="primary" disabled={asked} onClick={() => send({ type: "rematch" })}>{asked ? "Waiting for your opponent..." : "Play again"}</button>
       )}
-      <button data-finish onClick={() => send({ type: "leaveMatch" })}>Done</button>
+      <button data-finish onClick={() => send({ type: "leaveMatch" })}>{message.ladder ? "Back to the ladder" : "Done"}</button>
     </>
   );
 }
@@ -47,7 +59,7 @@ function useSeconds(until: number | null): number {
   return until === null ? 0 : Math.max(0, Math.ceil((until - now) / 1000));
 }
 
-export function OnlineMatch({ match, connected }: { match: Current; connected: boolean }) {
+export function OnlineMatch({ me, match, connected }: { me: Me; match: Current; connected: boolean }) {
   const { message } = match;
   const { view, names, result } = message;
   // After an action, wait for the server's answer before allowing another.
@@ -68,7 +80,7 @@ export function OnlineMatch({ match, connected }: { match: Current; connected: b
       floating={match.floating}
       clock={match.clock}
       notice={notice}
-      result={result && <Result message={message} />}
+      result={result && <Result me={me} message={message} />}
       onAction={(action) => {
         setSent(position);
         send({ type: "action", match: message.id, version: message.version, action });

@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from "node:crypto";
 import {
-  opponentOf, ROOM_CODE_LENGTH, ROOM_CODE_LETTERS,
+  canFight, findOpponent, opponentOf, ROOM_CODE_LENGTH, ROOM_CODE_LETTERS,
   type BotDeck, type BotLevel, type Challenge, type ClientMessage, type LobbyMessage, type PlayerId, type ServerMessage,
 } from "@kingsbridge/shared";
 import { RateLimit } from "./auth.ts";
@@ -146,6 +146,8 @@ export class Lobby {
         return this.#closeRoom(player);
       case "playBot":
         return this.#playBot(player, message.deck, message.level, message.botDeck);
+      case "playLadder":
+        return this.#playLadder(player, message.deck, message.opponent);
       case "challenge":
         return this.#challenge(player, message.player, message.deck);
       case "cancelChallenge":
@@ -259,6 +261,19 @@ export class Lobby {
     const mine = { user: player.id, name: player.name, deck: this.#store.playableDeck(player.id, deck) };
     const bot = { user: null, name: BOT_NAMES[level], deck: this.#computer.botDeck(botDeck) };
     this.#begin({ id: newId(), seed: newId(), seats: { A: mine, B: bot }, bot: level, botDeck });
+  }
+
+  #playLadder(player: Player, deck: number, id: string): void {
+    this.#mustBeFree(player);
+    const found = findOpponent(id);
+    if (!found) throw new Refused("There is no such opponent");
+    if (!canFight(id, this.#store.ladderWins(player.id))) throw new Refused("Beat everyone before them first");
+    const { tier, opponent } = found;
+    const mine = { user: player.id, name: player.name, deck: this.#store.playableDeck(player.id, deck) };
+    const bot = { user: null, name: opponent.name, deck: [...opponent.deck] };
+    this.#begin({
+      id: newId(), seed: newId(), seats: { A: mine, B: bot }, bot: tier.level, botDeck: tier.level === "easy" ? "starter" : "strong", ladder: id,
+    });
   }
 
   #begin(setup: MatchSetup): void {

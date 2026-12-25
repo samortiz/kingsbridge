@@ -208,6 +208,7 @@ export class Match {
       id: this.id,
       names: this.#names,
       bot: this.setup.bot,
+      ladder: this.setup.ladder ?? null,
       version: this.version,
       view: viewFor(this.state, player),
       legal: !this.ended && playerToAct(this.state) === player ? legalActions(this.state, player) : [],

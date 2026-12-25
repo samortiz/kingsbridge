@@ -4,6 +4,7 @@ const copyPlayer = (player: PlayerState): PlayerState => ({
   ...player,
   hand: [...player.hand],
   deck: [...player.deck],
+  resourceDeck: [...player.resourceDeck],
   discard: [...player.discard],
   discardedThisRound: [...player.discardedThisRound],
   destroyed: [...player.destroyed],

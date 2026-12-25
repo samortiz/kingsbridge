@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { getCard, legalActions, tappedUnits, type Action, type CreatureCard, type CreatureSpace, type EnchantmentCard, type GameState } from "../../src/index.ts";
+import { getCard, legalActions, PACE, tappedUnits, type Action, type CreatureCard, type CreatureSpace, type EnchantmentCard, type GameState } from "../../src/index.ts";
 import { seedRng } from "../../src/engine/rng.ts";
 import { act, creatureAt, doLegal, enchant, handCard, play, position, ref, refusal, use } from "./helpers.ts";
 
@@ -147,12 +147,12 @@ describe("creature specials", () => {
     });
     const bomb = use(setup("flash-bomb"), "T3", "Bomb");
     expect([hpAt(bomb, "T2"), hpAt(bomb, "M3"), hpAt(bomb, "T4"), hpAt(bomb, "B1"), hpAt(bomb, "T3")]).toEqual([3, 3, 3, 7, 7]);
-    expect(bomb.players.B.kingHp).toBe(16);
+    expect(bomb.players.B.kingHp).toBe(PACE.kingHp - 4);
     const explode = use(setup("light-bulb"), "T3", "Explode");
     expect(explode.creatures.map((c) => c.space)).toEqual(["B1"]);
-    expect(explode.players.B.kingHp).toBe(13);
+    expect(explode.players.B.kingHp).toBe(PACE.kingHp - 7);
     const nearHome = position({ A: { resources: RICH, creatures: { B1: "flash-bomb" } } });
-    expect(use(nearHome, "B1", "Bomb").players.A.kingHp).toBe(16);
+    expect(use(nearHome, "B1", "Bomb").players.A.kingHp).toBe(PACE.kingHp - 4);
   });
 
   test("Phoenix can be raised when killed, or left dead", () => {
@@ -245,7 +245,7 @@ describe("creature specials", () => {
     expect(jumps).toHaveLength(8); // 12 other spaces, minus T4 and the 3 within walking distance
     const after = doLegal(state, "A", (a) =>
       a.type === "useCreature" && a.creature === id && a.moveTo === "T3" && a.ability?.index === 2 && a.ability.target?.kind === "king");
-    expect(after.players.B.kingHp).toBe(16);
+    expect(after.players.B.kingHp).toBe(PACE.kingHp - 4);
     expect(tappedUnits(after.players.A)).toBe(3); // 1 to jump, 2 for Flash
   });
 
@@ -283,7 +283,7 @@ describe("creature specials", () => {
     expect(hpAt(use(state, "B1", "Ignite", "B4"), "B4")).toBe(7);
     expect(() => use(state, "B1", "Ignite", "B3")).toThrow("No such action");
     creatureAt(state, "B1").space = "T1";
-    expect(use(state, "T1", "Zap", "KB").players.B.kingHp).toBe(17);
+    expect(use(state, "T1", "Zap", "KB").players.B.kingHp).toBe(PACE.kingHp - 3);
   });
 
   test("Worker helps another creature nearby", () => {
@@ -410,7 +410,7 @@ describe("instants", () => {
     });
     state.players.B.hasDrawn = true;
     const onKing = use(state, "T3", "Pierce", "KB");
-    expect(act(play(onKing, "B", "shield"), "A", { type: "pass" }).players.B.kingHp).toBe(19);
+    expect(act(play(onKing, "B", "shield"), "A", { type: "pass" }).players.B.kingHp).toBe(PACE.kingHp - 1);
     let byKing = doLegal(state, "A", (a) => a.type === "kingAttack" && a.damageType === "food" && a.pay.length === 2);
     byKing = act(byKing, "B", { type: "pass" });
     byKing = play(byKing, "A", "zap");

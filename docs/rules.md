@@ -40,9 +40,18 @@ There are 13 creature spaces and 2 king spaces, copied from the hand-drawn board
 
 ## Setup
 
-1. Shuffle both decks and deal 10 cards each.
-2. A hand with no resource cards may be reshuffled once.
-3. Both kings start at 20 HP. A random player goes first in round 1.
+1. Split each deck into two piles, resources and everything else, and shuffle both.
+2. Deal 5 cards each from the second pile, and put 2 resources each into play, untapped.
+3. Both kings start at 12 HP. A random player goes first in round 1.
+
+## Pace
+
+| | Round 1 | Round 2 | Rounds 3-4 | Round 5 and later |
+|---|---|---|---|---|
+| Resources that enter play at the start | 2 | 1 | 1 | 1 |
+| Cards from the Draw action | 1 | 1 | 2 | 3 |
+
+These numbers and the king's HP are `PACE` in `shared/src/engine/rules.ts`. They are meant to end most matches in 4-8 rounds; [decisions.md](decisions.md) has the measurements.
 
 ## Turns
 
@@ -50,17 +59,16 @@ Players alternate, one action per turn:
 
 | Action | Details |
 |---|---|
-| Play a resource | Enters untapped. No limit per round beyond one per turn |
 | Play a creature | Pay its cost. Enters an empty space adjacent to your king. Enters tapped unless it has haste |
 | Use a creature | It must be untapped. Move (optional), then use one ability (optional); at least one of the two. It then taps |
 | Play an enchantment | Pay its cost and attach it to one of your own creatures, anywhere on the board |
 | Play an effect | Pay its cost, resolve it, discard it |
 | King attack | Pick one resource type and tap cards that give it, or No Type for untyped damage. Damage equals the units of that type tapped. Hits one enemy creature adjacent to your king. The king never taps, so it can attack again on a later turn |
-| Draw | Draw cards and take no more turns this round. With 0 resources tapped you draw 3, with 1-4 you draw 2, with 5 or more you draw 1 |
+| Draw | Draw cards and take no more turns this round. How many depends only on the round (see Pace) |
 
 - Once a player has drawn, the other takes consecutive turns until they draw.
 - You can always choose to draw, so a player is never stuck.
-- The tapped count is taken at the moment you draw. Resources tapped later for instants don't change it.
+- Resources are never in your hand. They come from their own pile, untapped, without using a turn.
 - Movement is 1 space, or 2 for Chompy and creatures with Sprint. A 2-space move can't pass through an occupied space, and movement always comes before the ability.
 - There is no hand limit.
 
@@ -70,7 +78,7 @@ Players alternate, one action per turn:
 - All black pips in one cost must be paid with the same type, unless the cost says "mix". They don't have to match the coloured pips.
 - No Type counts as its own type here, so No Type + Fire can't pay two black pips without "mix".
 - `Water+Food` provides one of each. `Water OR Food` provides one, chosen when tapped.
-- Resource cards tap whole. Fire x2 paying a cost of 1 wastes the other half and counts as 2 for the draw rule. `Water+Food` also counts as 2; an OR card counts as 1.
+- Resource cards tap whole. Fire x2 paying a cost of 1 wastes the other half.
 - You can't tap a card that contributes nothing to the cost.
 
 The client suggests the payment that wastes least. The player can change it before confirming.
@@ -140,12 +148,12 @@ When both players have drawn:
 1. Status effects resolve: Napalm burn (3 fire, once), then Infect (2 food, every round). Defences reduce this damage; instants can't respond to it.
 2. Deaths resolve, including Phoenix's Raise.
 3. Creatures that heal every round do so, and all resources and creatures untap.
-4. The next round starts, and creatures that do something every round do it. The player who drew first has the first turn.
+4. The next round starts: each player's next resource enters play, and creatures that do something every round do it. The player who drew first has the first turn.
 
 ## Discards and winning
 
 - An empty deck is refilled by shuffling the discard pile. Cards discarded during the current round are left out until the round ends. Without this, two Boosts and an empty deck make an endless loop.
-- If no cards are available, the draw is skipped.
+- If no cards are available, the draw is skipped. When the resource pile is empty, no more resources come; it is never refilled.
 - A king at 0 HP loses at once. If both fall together, the game is a draw.
 
 ## Special cases

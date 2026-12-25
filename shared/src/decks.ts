@@ -29,7 +29,8 @@ export function findDraftProblems(deck: readonly string[]): string[] {
   return problems;
 }
 
-function deck(counts: Record<string, number>): string[] {
+/** A deck from the number of copies of each card. */
+export function deck(counts: Record<string, number>): string[] {
   return Object.entries(counts).flatMap(([id, count]) => Array<string>(count).fill(getCard(id).id));
 }
 
@@ -37,18 +38,18 @@ function deck(counts: Record<string, number>): string[] {
 export const STARTER_DECKS = {
   fire: deck({
     "fire": 14, "fire-x2": 2, "no-type": 2,
-    "fire-ball": 3, "campfire": 3, "lava-lump": 2, "phoenix": 1, "grunt": 3, "soldier": 2,
-    "flaming-sword": 2, "fire-shield": 2, "obsidian-skin": 1, "salvage": 1, "untap": 1, "boost": 1,
+    "fire-ball": 3, "campfire": 3, "lava-lump": 2, "phoenix": 1, "grunt": 3, "soldier": 1,
+    "flaming-sword": 2, "fire-shield": 2, "obsidian-skin": 2, "salvage": 1, "untap": 1, "boost": 1,
   }),
   water: deck({
     "water": 14, "water-x2": 2, "no-type": 2,
     "dace": 3, "trout": 3, "mackerel": 2, "barracuda": 2, "grunt": 2, "soldier": 2,
-    "splash": 2, "water-shield": 2, "liquid-skin": 1, "block": 1, "untap": 1, "boost": 1,
+    "splash": 3, "water-shield": 2, "block": 1, "untap": 1, "boost": 1,
   }),
   food: deck({
     "food": 14, "food-x2": 2, "no-type": 2,
-    "furry": 3, "leech": 3, "fox": 2, "chompy": 1, "blob": 1, "princess": 1, "grunt": 2, "soldier": 2,
-    "rot": 2, "shield": 1, "wet": 2, "untap": 1, "boost": 1,
+    "furry": 3, "leech": 2, "fox": 3, "chompy": 2, "blob": 1, "grunt": 2, "soldier": 2,
+    "rot": 2, "shield": 2, "wet": 1, "untap": 1, "boost": 1,
   }),
   electric: deck({
     "electric": 14, "electric-x2": 2, "no-type": 2,
@@ -57,56 +58,52 @@ export const STARTER_DECKS = {
   }),
 } as const satisfies Record<string, readonly string[]>;
 
-/** Stronger decks that the computer can play with. Found by playing many decks against the starters; `server/test/computer.test.ts` checks them. */
+/** Stronger decks that the computer can play with. They have fewer resources, because only a few are drawn in a match. Found by playing many decks against the starters; `server/test/computer.test.ts` checks them. */
 export const STRONG_DECKS = {
   fire: deck({
-    "fire": 15, "fire-x2": 3,
-    "fire-ball": 3, "candle": 3, "lava-lump": 3, "fire-worm": 3, "flash-bomb": 2, "worker": 2, "flaming-sword": 2, "fire-shield": 2, "rock-skin": 2,
+    "fire": 11, "fire-x2": 3,
+    "fire-ball": 3, "candle": 3, "lava-lump": 2, "campfire": 3, "grunt": 2, "soldier": 3, "fencer": 3, "flaming-sword": 3, "fire-shield": 2, "shield": 2,
   }),
   water: deck({
-    "water": 15, "water-x2": 3,
-    "dace": 3, "trout": 3, "mackerel": 2, "barracuda": 2, "soldier": 2, "fencer": 3, "splash": 3, "water-shield": 2, "fizz-blizz": 1, "block": 1,
+    "water": 11, "water-x2": 3,
+    "dace": 3, "trout": 3, "mackerel": 2, "barracuda": 2, "frog": 2, "soldier": 3, "fencer": 3, "splash": 3, "water-shield": 3, "shield": 2,
   }),
   food: deck({
-    "food": 13, "food-x2": 3,
-    "furry": 2, "fox": 3, "spy-bush": 2, "blob": 2, "tree": 2, "grunt": 2, "soldier": 3, "fencer": 3, "rot": 3, "untap": 2,
+    "food": 11, "food-x2": 3,
+    "furry": 3, "fox": 3, "parasite": 3, "chompy": 3, "grunt": 2, "soldier": 3, "fencer": 3, "rot": 3, "shield": 3,
   }),
   electric: deck({
-    "electric": 14, "electric-x2": 3,
-    "electric-eel": 3, "live-wire": 2, "grunt": 3, "soldier": 3, "fencer": 3, "wizard-thief": 2, "zap": 3, "energy-shield": 2, "dry": 1, "block": 1,
+    "electric": 11, "electric-x2": 3,
+    "electric-eel": 3, "live-wire": 3, "spark": 2, "grunt": 3, "soldier": 3, "fencer": 3, "zap": 3, "energy-shield": 3, "shield": 3,
   }),
   fireWater: deck({
-    "fire": 7, "water": 7, "fire-x2": 2, "water-x2": 2,
-    "fire-ball": 3, "lava-lump": 2, "trout": 3, "mackerel": 2, "soldier": 3, "fencer": 2, "flaming-sword": 2, "splash": 2, "water-shield": 2, "block": 1,
+    "fire": 4, "water": 4, "fire-x2": 2, "water-x2": 2,
+    "fire-ball": 3, "lava-lump": 2, "trout": 3, "dace": 3, "mackerel": 2, "soldier": 3, "fencer": 3, "flaming-sword": 3, "splash": 3, "shield": 3,
   }),
   fireFood: deck({
-    "fire": 6, "food": 6, "fire-x2": 3, "food-x2": 2,
-    "fire-ball": 3, "campfire": 2, "lava-lump": 2, "fox": 2, "leech": 2, "tree": 2, "fire-flower": 1, "soldier": 2, "fencer": 2, "flaming-sword": 3, "rot": 1, "shield": 1,
+    "fire": 4, "food": 4, "fire-x2": 2, "food-x2": 2,
+    "fire-ball": 3, "candle": 3, "furry": 3, "fox": 3, "soldier": 3, "fencer": 3, "chompy": 1, "flaming-sword": 3, "rot": 3, "shield": 3,
   }),
   waterElectric: deck({
-    "water": 6, "electric": 7, "water-x2": 2, "electric-x2": 2,
-    "electric-eel": 3, "trout": 2, "flare-squid": 2, "grunt": 3, "soldier": 3, "fencer": 3, "splash": 2, "zap": 2, "shock": 2, "rock-skin": 1,
+    "water": 4, "electric": 4, "water-x2": 2, "electric-x2": 2,
+    "electric-eel": 3, "live-wire": 1, "trout": 3, "dace": 3, "soldier": 3, "fencer": 3, "grunt": 2, "splash": 3, "zap": 3, "energy-shield": 1, "shield": 3,
   }),
   // Full of creatures and effects that act by themselves.
   embers: deck({
-    "fire": 16, "fire-x2": 2,
-    "candle": 2, "ember-cat": 3, "salamander": 2, "fire-ants": 2, "torch-bearer": 2, "magma-golem": 1, "dragon": 1, "matchstick": 1, "smoke-imp": 1,
-    "flaming-sword": 2, "fireworks": 2, "volcano": 1, "fire-cloak": 1, "kindle": 1,
+    "fire": 11, "fire-x2": 3,
+    "candle": 3, "ember-cat": 3, "fire-ball": 3, "campfire": 2, "torch-bearer": 2, "salamander": 2, "smoke-imp": 1, "flaming-sword": 3, "kindle": 2, "fire-shield": 2, "fireworks": 1, "shield": 2,
   }),
   reef: deck({
-    "water": 17, "water-x2": 1,
-    "shrimp": 3, "frog": 2, "crab": 2, "seahorse": 2, "turtle": 2, "shark": 1, "octopus": 1, "whale": 1, "trout": 1,
-    "splash": 2, "bubble": 2, "fishing": 2, "flood": 1,
+    "water": 11, "water-x2": 3,
+    "shrimp": 3, "frog": 3, "crab": 3, "dace": 3, "seahorse": 1, "shark": 1, "octopus": 1, "whale": 1, "splash": 3, "tidal-force": 1, "bubble": 2, "fishing": 2, "water-shield": 2,
   }),
   hive: deck({
-    "food": 16, "food-x2": 2,
-    "bee": 3, "mushroom": 2, "hedgehog": 2, "rabbit": 3, "beehive": 2, "bear": 1, "rat": 2, "rot": 2, "vitamins": 1,
-    "garden": 2, "picnic": 1, "moss": 1,
+    "food": 11, "food-x2": 3,
+    "bee": 3, "mushroom": 3, "hedgehog": 2, "rabbit": 2, "beehive": 2, "bear": 1, "furry": 3, "rot": 3, "vitamins": 2, "garden": 2, "picnic": 2, "overgrowth": 1,
   }),
   machines: deck({
-    "electric": 17, "electric-x2": 1,
-    "firefly": 3, "battery": 2, "robot": 2, "toaster": 2, "generator": 2, "tesla-coil": 1, "thunderbird": 1, "rat": 2, "zap": 1,
-    "static": 2, "lightning-strike": 1, "overcharge": 1, "force-field": 1, "turbo": 1,
+    "electric": 11, "electric-x2": 3,
+    "firefly": 3, "battery": 2, "robot": 3, "toaster": 2, "generator": 1, "thunderbird": 1, "spark": 2, "magnet": 2, "zap": 3, "static": 2, "overcharge": 2, "force-field": 2, "turbo": 1,
   }),
 } as const satisfies Record<string, readonly string[]>;
 

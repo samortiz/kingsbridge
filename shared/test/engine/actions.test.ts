@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { damageAfter, drawCount, legalActions, type Action } from "../../src/index.ts";
+import { createGame, damageAfter, getCard, legalActions, STARTER_DECKS, type Action } from "../../src/index.ts";
 import { damage } from "../../src/cards/build.ts";
 import { act, creatureAt, handCard, position, refusal, untapped } from "./helpers.ts";
 
@@ -23,14 +23,6 @@ describe("damage", () => {
 });
 
 describe("playing cards", () => {
-  test("resources enter untapped and pass the turn", () => {
-    const before = position({ A: { hand: ["fire", "candle"] } });
-    const after = act(before, "A", { type: "playResource", card: handCard(before, "A", "fire") });
-    expect(after.players.A.resources).toMatchObject([{ card: { cardId: "fire" }, tapped: false }]);
-    expect(after.active).toBe("B");
-    expect(before.players.A.resources).toEqual([]); // the old state is untouched
-  });
-
   test("creatures enter next to the king, tapped unless they have haste", () => {
     const state = position({ A: { hand: ["campfire", "candle"], resources: ["fire", "fire"] } });
     const [first, second] = untapped(state, "A", "fire", 2);
@@ -151,24 +143,42 @@ describe("the king", () => {
 });
 
 describe("drawing and rounds", () => {
-  test.each([
-    [[], 3],
-    [["fire"], 2],
-    [["fire-x2", "water-and-food"], 2], // 4 units
-    [["fire-x2", "water-and-food", "electric-or-fire"], 1], // 5 units
-  ])("with %j tapped you draw %i", (tapped, count) => {
-    expect(drawCount(position({ A: { tapped } }).players.A)).toBe(count);
+  test("a match starts with resources in play and none in hand", () => {
+    const { players } = createGame({ seed: "start", decks: { A: STARTER_DECKS.fire, B: STARTER_DECKS.water } });
+    const isResource = ({ cardId }: { cardId: string }) => getCard(cardId).kind === "resource";
+    for (const player of Object.values(players)) {
+      expect(player).toMatchObject({ hand: { length: 5 }, deck: { length: 17 }, resources: [{ tapped: false }, { tapped: false }], resourceDeck: { length: 16 } });
+      expect([...player.hand, ...player.deck].some(isResource)).toBe(false);
+      expect(player.resourceDeck.every(isResource)).toBe(true);
+    }
+  });
+
+  test("the draw grows with the rounds, whatever is tapped, and each round brings a resource", () => {
+    let state = position({
+      A: { deck: Array(20).fill("grunt"), resourceDeck: ["fire", "water"], tapped: ["fire-x2", "fire-x2", "fire-x2"] },
+      B: { deck: Array(20).fill("grunt") },
+    });
+    const drawn: number[] = [];
+    for (let round = 1; round <= 6; round++) {
+      const before = state.players.A.hand.length;
+      state = act(act(state, state.active, { type: "draw" }), state.active === "A" ? "B" : "A", { type: "draw" });
+      drawn.push(state.players.A.hand.length - before);
+    }
+    expect(drawn).toEqual([1, 1, 2, 2, 3, 3]);
+    // In order, and nothing happens once they run out.
+    expect(state.players.A.resources.slice(3)).toMatchObject([{ card: { cardId: "fire" }, tapped: false }, { card: { cardId: "water" }, tapped: false }]);
+    expect(state.players.A.resources).toHaveLength(5);
   });
 
   test("the other player keeps going, then a new round starts", () => {
-    const deck = ["fire", "water", "food", "electric", "no-type"];
-    let state = position({ A: { deck, tapped: ["fire"], creatures: { B1: "grunt" } }, B: { deck, hand: ["water", "water"] } });
+    const deck = ["furry", "bee", "fox"];
+    let state = position({ A: { deck, tapped: ["fire"], creatures: { B1: "grunt" } }, B: { deck, resources: ["water", "water"], hand: ["dace", "dace"] } });
     creatureAt(state, "B1").tapped = true;
     state = act(state, "A", { type: "draw" });
-    expect(state.players.A.hand.map((c) => c.cardId)).toEqual(["fire", "water"]);
-    for (let i = 0; i < 2; i++) {
+    expect(state.players.A.hand.map((c) => c.cardId)).toEqual(["furry"]);
+    for (const space of ["T1", "T2"] as const) {
       expect(state.active).toBe("B");
-      state = act(state, "B", { type: "playResource", card: handCard(state, "B", "water") });
+      state = act(state, "B", { type: "playCreature", card: handCard(state, "B", "dace"), space, pay: untapped(state, "B", "water") });
     }
     expect(refusal(state, "A", { type: "draw" })).toMatch("your turn");
     state = act(state, "B", { type: "draw" });
@@ -178,24 +188,14 @@ describe("drawing and rounds", () => {
   });
 
   test("an empty deck takes the discards, but not this round's", () => {
-    const state = position({ A: { deck: ["fire"] } });
+    const state = position({ A: { deck: ["furry"] } });
+    state.round = 5; // draws 3
     const card = (id: number, cardId: string) => ({ id, cardId, owner: "A" as const });
     state.players.A.discard = [card(90, "grunt")];
     state.players.A.discardedThisRound = [card(91, "candle")];
     const after = act(state, "A", { type: "draw" });
-    expect(after.players.A.hand.map((c) => c.cardId)).toEqual(["fire", "grunt"]); // wanted 3, only 2 there
+    expect(after.players.A.hand.map((c) => c.cardId)).toEqual(["furry", "grunt"]); // wanted 3, only 2 there
     expect(after.players.A.discardedThisRound).toHaveLength(1);
-  });
-
-  test("a hand without resources can be dealt again once, before anything else", () => {
-    const state = position({ A: { hand: ["grunt", "candle"], deck: Array(12).fill("fire") } });
-    expect(refusal(state, "A", { type: "redeal" })).toMatch("opening hand");
-    state.players.A.canRedeal = true;
-    expect(legalActions(state, "A")).toContainEqual({ type: "redeal" });
-    const after = act(state, "A", { type: "redeal" });
-    expect(after.players.A.hand).toHaveLength(10);
-    expect(after.active).toBe("A");
-    expect(refusal(after, "A", { type: "redeal" })).toMatch("opening hand");
   });
 });
 

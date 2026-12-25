@@ -7,8 +7,8 @@ import { canPayWith, kingDamageFrom, resourceCard, suggestPayment } from "./paym
 import { nextRandom, randomInt, shuffle } from "./rng.ts";
 import {
   abilitiesOf, attackBonusOf, canDraw, costToUse, creatureCard, creatureRef, creaturesIn, defencesAt, drawCount, enchantable,
-  findCreature, isAttack, jumpOf, jumpSpaces, KING_HP, MADE, kingSpace, kingTargets, maxHpOf, mayRedeal, needsTarget, OPENING_HAND, opponentOf,
-  playerToAct, regrowOf, routes, sameTarget, spawnSpaces, summonSpaces, targetsFor, thornsOf, traitsOf, wouldHelp,
+  findCreature, isAttack, jumpOf, jumpSpaces, MADE, kingSpace, kingTargets, maxHpOf, needsTarget, opponentOf,
+  PACE, playerToAct, regrowOf, resourcesIn, routes, sameTarget, spawnSpaces, summonSpaces, targetsFor, thornsOf, traitsOf, wouldHelp,
 } from "./rules.ts";
 import type {
   AbilityUse, Action, ActionResult, Attack, CardInstance, Creature, GameEvent, GameState, PlayerId, PlayerState,
@@ -47,18 +47,12 @@ class Turn {
     if (pending?.type === "raise") return this.answerRaise(action, pending.creature, pending.during);
     if (pending?.type === "attack") this.answerAttack(action, pending.attack, pending.passes);
     else if (pending?.type === "salvage") this.answerSalvage(action, pending.cards);
-    else if (action.type === "redeal") return this.redeal();
-    else {
-      this.takeTurn(action);
-      this.me.canRedeal = false;
-    }
+    else this.takeTurn(action);
     if (!this.state.pending) this.finishTurn();
   }
 
   private takeTurn(action: Action): void {
     switch (action.type) {
-      case "playResource":
-        return this.playResource(action);
       case "playCreature":
         return this.playCreature(action);
       case "playEnchantment":
@@ -79,22 +73,6 @@ class Turn {
   }
 
   // Playing cards
-
-  private redeal(): void {
-    if (!mayRedeal(this.me)) refuse("Only an opening hand without resources can be dealt again");
-    this.me.canRedeal = false;
-    this.me.deck.push(...this.me.hand.splice(0));
-    shuffle(this.state.rng, this.me.deck);
-    this.me.hand = this.me.deck.splice(-OPENING_HAND);
-    this.events.push({ type: "redealt", player: this.player, cards: [...this.me.hand] });
-  }
-
-  private playResource({ card: id }: Use<"playResource">): void {
-    const [instance] = this.inHand(id, "resource");
-    this.removeFromHand(instance);
-    this.me.resources.push({ card: instance, tapped: false });
-    this.events.push({ type: "resourcePlayed", player: this.player, card: instance });
-  }
 
   private playCreature({ card: id, space, pay }: Use<"playCreature">): void {
     const [instance, card] = this.inHand(id, "creature");
@@ -326,7 +304,7 @@ class Turn {
         return;
       case "healKing": {
         const king = state.players[player];
-        const amount = Math.min(effect.amount, KING_HP - king.kingHp);
+        const amount = Math.min(effect.amount, PACE.kingHp - king.kingHp);
         if (amount <= 0) return;
         king.kingHp += amount;
         this.events.push({ type: "kingHealed", player, amount, hp: king.kingHp });
@@ -558,7 +536,7 @@ class Turn {
   }
 
   private draw(): void {
-    this.drawCards(drawCount(this.me));
+    this.drawCards(drawCount(this.state.round));
     this.me.hasDrawn = true;
     this.state.firstToDraw ??= this.player;
   }
@@ -696,6 +674,13 @@ class Turn {
     state.firstToDraw = null;
     state.round++;
     this.events.push({ type: "roundStarted", round: state.round, first: state.active });
+    for (const player of ["A", "B"] as const) {
+      const { resources, resourceDeck } = state.players[player];
+      for (const card of resourceDeck.splice(Math.max(0, resourceDeck.length - resourcesIn(state.round))).reverse()) {
+        resources.push({ card, tapped: false });
+        this.events.push({ type: "resourceDrawn", player, card });
+      }
+    }
     for (const creature of [...state.creatures]) {
       this.trigger(creature, "everyRound", traitsOf(creature).flatMap(({ everyRound }) => everyRound ?? []));
     }

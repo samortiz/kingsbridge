@@ -14,6 +14,8 @@ A two-player card battle game for the browser, played on a home network or throu
 |---|---|
 | Rules or the engine | [docs/rules.md](docs/rules.md), [docs/decisions.md](docs/decisions.md) |
 | Cards or decks | [docs/cards.md](docs/cards.md) |
+| Deck checker, deck builder | [docs/decks.md](docs/decks.md) |
+| Ladder opponents and rewards | [docs/ladder.md](docs/ladder.md) |
 | Coins, packs, selling | [docs/economy.md](docs/economy.md) |
 | Computer opponent | [docs/computer.md](docs/computer.md) |
 | Server, messages, database, security | [docs/architecture.md](docs/architecture.md) |

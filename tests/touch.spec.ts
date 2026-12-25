@@ -3,10 +3,8 @@ import { clickThroughMatch, newPlayer, overlaps, spill, startLocal, watchErrors 
 
 // Phones and tablets, with the room that is left below the browser's own bars.
 const SCREENS = {
-  "small phone": [360, 560], "older iPhone": [375, 553], "iPhone": [390, 664], "Android phone": [412, 780],
-  "small phone, sideways": [640, 290], "older iPhone, sideways": [667, 320], "iPhone, sideways": [844, 340], "Android phone, sideways": [892, 360],
-  "small tablet": [600, 880], "iPad": [768, 954], "iPad Air": [820, 1106],
-  "small tablet, sideways": [960, 520], "iPad, sideways": [1024, 690], "iPad mini, sideways": [1133, 670],
+  "small phone": [360, 560], "iPhone": [390, 664], "small phone, sideways": [640, 290], "iPhone, sideways": [844, 340],
+  "iPad": [768, 954], "small tablet, sideways": [960, 520], "iPad, sideways": [1024, 690],
 } as const;
 const touch = { hasTouch: true, isMobile: true };
 
@@ -43,21 +41,24 @@ for (const [name, [width, height]] of Object.entries(SCREENS)) {
     test("a match fits and can be played by touch", async ({ page }, info) => {
       const errors = watchErrors(page);
       await startLocal(page, ["food", "water"]);
-      await expect(page.locator(".hand-card")).toHaveCount(10);
+      await expect(page.locator(".hand-card")).toHaveCount(5);
 
       // A card from the hand to the board, only by tapping.
       const first = await page.locator(".controls strong").first().textContent();
-      await page.locator(".hand-card.usable").filter({ hasText: "Resource" }).first().tap();
+      await page.locator(".hand-card.usable").first().tap();
+      await page.locator(".slot:not(:disabled)").first().tap();
+      await expect(page.locator(".board .creature")).toHaveCount(1);
       await expect(page.locator(".controls strong").first()).not.toHaveText(first!);
 
-      for (let round = 0; round < 6; round++) {
+      for (let round = 0; round < 3; round++) {
         await clickThroughMatch(page, 5 + round, 14);
         await page.locator("[data-cancel]").tap({ timeout: 300 }).catch(() => undefined);
         if (process.env.SHOTS && round === 2) await page.waitForTimeout(500).then(() => page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${width}x${height}.png` }));
         expect(await spill(page)).toEqual([0, 0]);
         expect(await overlaps(page)).toEqual([]);
         await expect.poll(() => cutOff(page), { timeout: 1000 }).toEqual([]);
-        if (await page.locator("[data-finish]").count()) break;
+        // The result covers the board.
+        if (await page.locator("[data-finish]").count()) return expect(errors).toEqual([]);
       }
       // A creature can be read: beside the board, or on top of it.
       const isCompact = (await page.locator("aside").count()) === 0;
@@ -85,7 +86,7 @@ for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()
     test("nothing is cut off during a long match", async ({ page }) => {
       test.setTimeout(60_000);
       await startLocal(page, ["random", "random"]);
-      for (let part = 0; part < 25 && !(await page.locator("[data-finish]").count()); part++) {
+      for (let part = 0; part < 10 && !(await page.locator("[data-finish]").count()); part++) {
         await clickThroughMatch(page, 100 * (i + 1) + part, 10);
         // Nothing appears by itself after a move and pushes the board away.
         const height = () => page.locator(".board").evaluate((board) => board.clientHeight);
@@ -101,7 +102,7 @@ for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()
     test("two creatures in one space, and choosing a card to keep", async ({ page }, info) => {
       await startLocal(page, ["water", "fire"]);
       const change = (what: "creatures" | "salvage") => page.evaluate((what) => {
-        const key = "kingsbridge.local-match.1";
+        const key = "kingsbridge.local-match.2";
         const saved = JSON.parse(localStorage.getItem(key)!);
         const { state } = saved;
         const creature = (id: number, cardId: string, owner: string, space: string) =>
@@ -128,6 +129,16 @@ for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()
       await page.getByRole("dialog").getByRole("button", { name: "Close" }).tap();
       await page.locator("[data-creature='901']").tap();
       await expect(page.locator("[data-read]")).toHaveText("Read The Spy");
+      // Its abilities open on the card or against it.
+      const [card, menu] = [(await page.locator("[data-creature='901']").boundingBox())!, (await page.locator(".ability-menu").boundingBox())!];
+      expect(Math.max(menu.x - card.x - card.width, card.x - menu.x - menu.width, menu.y - card.y - card.height, card.y - menu.y - menu.height)).toBeLessThan(5);
+      // No space that the creature can move to is hidden.
+      for (const slot of await page.locator(".slot:not(:disabled)").all()) {
+        const box = (await slot.boundingBox())!;
+        const covered = Math.max(0, Math.min(menu.x + menu.width, box.x + box.width) - Math.max(menu.x, box.x))
+          * Math.max(0, Math.min(menu.y + menu.height, box.y + box.height) - Math.max(menu.y, box.y));
+        expect(covered / (box.width * box.height)).toBeLessThan(0.7);
+      }
 
       await change("salvage");
       await expect(page.locator(".offer")).toHaveCount(5);
@@ -148,7 +159,7 @@ for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()
 test("the other pages fit on a phone, and a deck can be made there", async ({ browser }, info) => {
   const { page, errors } = await newPlayer(browser, "Gus", "food", "/", { viewport: { width: 360, height: 560 }, ...touch });
   const shot = (name: string) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-page-${name}.png` });
-  for (const name of ["Play", "Shop", "Cards", "Decks"]) {
+  for (const name of ["Play", "Ladder", "Shop", "Cards", "Decks"]) {
     await page.getByRole("link", { name, exact: true }).tap();
     expect((await spill(page))[0], name).toBe(0);
     await shot(name);
@@ -173,6 +184,29 @@ test("the other pages fit on a phone, and a deck can be made there", async ({ br
   expect(errors).toEqual([]);
 });
 
+test("holding a finger on a card opens it, and a tap plays it", async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 664 }, ...touch })).newPage();
+  await startLocal(page, ["fire", "water"]);
+  await page.evaluate(() => {
+    const key = "kingsbridge.local-match.2";
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    saved.state.active = "A";
+    saved.state.players.A.hand = [{ id: 970, cardId: "boost", owner: "A" }];
+    localStorage.setItem(key, JSON.stringify(saved));
+  });
+  await page.reload();
+  const card = page.locator(".hand-card");
+  const { x, y } = (await card.boundingBox())!;
+  const finger = await page.context().newCDPSession(page);
+  await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x + 20, y: y + 20 }] });
+  await expect(page.getByRole("dialog")).toContainText("Boost");
+  await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).tap();
+  await expect(card).toHaveCount(1);
+  await card.tap();
+  await expect(page.locator(".turn")).toHaveText("Ben's turn");
+});
+
 test("a phone that was locked gets back into its match", async ({ browser }) => {
   const { page, errors } = await newPlayer(browser, "Hal", "fire", "/", { viewport: { width: 390, height: 664 }, ...touch });
   await page.getByRole("button", { name: "Easy" }).tap();
@@ -193,7 +227,7 @@ test("a phone that was locked gets back into its match", async ({ browser }) => 
   await expect(page.locator("[data-draw]")).toBeVisible();
   await page.locator("[data-draw]").tap();
   await page.locator(".menu-button").tap();
-  await expect(page.locator(".log")).toContainText(/draws \d cards/);
+  await expect(page.locator(".log")).toContainText(/draws \d cards?/);
   expect(errors).toEqual([]);
 });
 

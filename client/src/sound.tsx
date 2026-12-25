@@ -31,7 +31,7 @@ const heal: Note[] = [{ from: 520, length: 0.12 }, { from: 780, at: 0.1, length:
 const tune = (...notes: number[]): Note[] => notes.map((from, i) => ({ from, at: i * 0.14, length: 0.22, shape: "triangle", volume: 1.2 }));
 
 const SOUNDS: Partial<Record<VisibleEvent["type"], Note[]>> = {
-  resourcePlayed: card,
+  resourceDrawn: card,
   creaturePlayed: [...card, { from: 180, to: 240, at: 0.05, length: 0.12 }],
   enchantmentPlayed: [{ from: 440, to: 880, length: 0.25 }],
   effectPlayed: [{ from: 440, to: 880, length: 0.25 }],

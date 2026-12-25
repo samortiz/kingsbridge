@@ -9,6 +9,7 @@ import { Link, navigate, usePath } from "./router.tsx";
 import { CardSheet } from "./screens/CardSheet.tsx";
 import { CollectionScreen } from "./screens/CollectionScreen.tsx";
 import { Decks } from "./screens/Decks.tsx";
+import { Ladder } from "./screens/Ladder.tsx";
 import { LocalMatch } from "./screens/LocalMatch.tsx";
 import { OnlineMatch } from "./screens/OnlineMatch.tsx";
 import { Play } from "./screens/Play.tsx";
@@ -16,7 +17,10 @@ import { Shop } from "./screens/Shop.tsx";
 import { SignIn } from "./screens/SignIn.tsx";
 import { StarterChoice } from "./screens/StarterChoice.tsx";
 
-const TABS = [["/", "Play"], ["/decks", "Decks"], ["/collection", "Cards"], ["/shop", "Shop"]] as const;
+const TABS = [["/", "Play"], ["/ladder", "Ladder"], ["/decks", "Decks"], ["/collection", "Cards"], ["/shop", "Shop"]] as const;
+
+/** False while the server still runs an older version than this page. */
+const hasLadder = (me: Me): boolean => Array.isArray(me.ladder);
 
 /** Someone wants to play. The deck picked here is only for this match. */
 function ChallengeNotice({ me, id, name }: { me: Me; id: number; name: string }) {
@@ -37,7 +41,7 @@ function Shell({ me, net, path, children }: { me: Me; net: NetState; path: strin
     <>
       <header class="top">
         <strong>{GAME_NAME}</strong>
-        <nav>{TABS.map(([to, name]) => <Link key={to} to={to} current={to === path}>{name}</Link>)}</nav>
+        <nav>{TABS.filter(([to]) => to !== "/ladder" || hasLadder(me)).map(([to, name]) => <Link key={to} to={to} current={to === path}>{name}</Link>)}</nav>
         <span class="coins" title="Coins">{me.coins} coins</span>
         <span class="player">{me.name}</span>
         <ActionButton onClick={signOut}>Sign out</ActionButton>
@@ -55,12 +59,13 @@ function Online({ net, path }: { net: NetState; path: string }) {
   const { me } = net;
   if (me === undefined) return <main class="page"><p>Loading...</p></main>;
   if (me === null) return <SignIn />;
-  if (net.match) return <OnlineMatch match={net.match} connected={net.connected} />;
+  if (net.match) return <OnlineMatch me={me} match={net.match} connected={net.connected} />;
   if (!me.starter) return <StarterChoice />;
 
   const joinCode = /^\/join\/(\w+)$/.exec(path)?.[1]?.toUpperCase();
   const screen =
     path === "/decks" ? <Decks me={me} />
+    : path === "/ladder" && hasLadder(me) ? <Ladder me={me} />
     : path === "/collection" ? <CollectionScreen me={me} />
     : path === "/shop" ? <Shop me={me} />
     : path === "/" || joinCode ? <Play me={me} lobby={net.lobby} joinCode={joinCode} />

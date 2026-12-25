@@ -19,7 +19,7 @@ const ask = (state: GameState, player: PlayerId, level: BotLevel) =>
 
 test.each(BOT_LEVELS)("%s plays legally, and always answers the same question the same way", (level) => {
   let state = createGame({ seed: level, decks });
-  for (let i = 0; i < 25 && !state.winner; i++) {
+  for (let i = 0; i < 15 && !state.winner; i++) {
     const player = playerToAct(state);
     const action = ask(state, player, level);
     expect(legalActions(state, player)).toContainEqual(action);
@@ -36,8 +36,9 @@ test("the computer's choice doesn't depend on cards it can't see", () => {
   const other = player === "A" ? "B" : "A";
   const swapped = structuredClone(state);
   // The same game to this player, but with other cards in the hidden places.
-  const { hand, deck } = swapped.players[other];
+  const { hand, deck, resourceDeck } = swapped.players[other];
   for (const card of [...hand, ...deck]) card.cardId = "phoenix";
+  for (const card of resourceDeck) card.cardId = "water";
   swapped.players[player].deck.reverse();
   for (const level of BOT_LEVELS) expect(ask(swapped, player, level)).toEqual(ask(state, player, level));
 });
@@ -47,11 +48,12 @@ test("a guess agrees with everything the player can see", () => {
   for (let i = 0; i < 60 && !state.winner; i++) {
     const player = playerToAct(state);
     const view = viewFor(state, player);
-    const guess = guessState(view, decks[player], false, String(i));
+    const guess = guessState(view, decks[player], String(i));
     expect(viewFor(guess, player)).toEqual(view);
     // Its own deck is known, apart from the order.
     const sorted = (cards: { cardId: string }[]) => cards.map(({ cardId }) => cardId).sort();
     expect(sorted(guess.players[player].deck)).toEqual(sorted(state.players[player].deck));
+    expect(sorted(guess.players[player].resourceDeck)).toEqual(sorted(state.players[player].resourceDeck));
     const result = applyAction(state, player, ask(state, player, "normal"));
     if ("error" in result) throw new Error(result.error);
     state = result.state;

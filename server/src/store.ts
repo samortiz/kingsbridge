@@ -1,6 +1,6 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import {
-  CARD_PRICES, CARDS, checkSale, countOwnable, DECK_NAME_LENGTH, findDeckProblemsFor, findDraftProblems, MAX_COPIES, MAX_DECKS, openPack, PACK_PRICE, rarityOf, rewardFor,
+  CARD_PRICES, CARDS, checkSale, countOwnable, DECK_NAME_LENGTH, findDeckProblemsFor, findDraftProblems, findOpponent, MAX_COPIES, MAX_DECKS, openPack, PACK_PRICE, rarityOf, rewardFor,
   sellPrice, STARTER_DECKS, type Action, type BotDeck, type BotLevel, type Deck, type EndReason, type Me, type OpenedCard, type PlayerId, type StarterName,
 } from "@kingsbridge/shared";
 import { transaction } from "./db.ts";
@@ -34,6 +34,8 @@ export interface MatchSetup {
   bot: BotLevel | null;
   /** Which kind of deck the computer has. Missing in older matches. */
   botDeck?: BotDeck;
+  /** The ladder opponent, by id. */
+  ladder?: string;
 }
 
 /** All reading and writing of the database. */
@@ -102,7 +104,20 @@ export class Store {
       "SELECT id, username AS name, coins, starter, hidden FROM users WHERE id = ?", user,
     );
     if (!row) throw new Refused("That account no longer exists", 401);
-    return { ...row, hidden: row.hidden === 1, collection: this.#collection(user), decks: this.#decks(user) };
+    return { ...row, hidden: row.hidden === 1, collection: this.#collection(user), decks: this.#decks(user), ladder: this.ladderWins(user) };
+  }
+
+  /** The ladder opponents that a player has beaten. */
+  ladderWins(user: number): string[] {
+    return this.#all<{ opponent: string }>("SELECT opponent FROM ladder_wins WHERE user_id = ? ORDER BY won_at", user).map(({ opponent }) => opponent);
+  }
+
+  /** What beating this ladder opponent pays the first time. Null when it isn't the first, or no longer on the ladder. */
+  #firstWin(user: number, opponent: string): number | null {
+    const found = findOpponent(opponent);
+    if (!found) return null;
+    const { changes } = this.#run("INSERT INTO ladder_wins (user_id, opponent, won_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", user, opponent, Date.now());
+    return changes === 1 ? found.tier.reward : null;
   }
 
   #collection(user: number): Record<string, number> {
@@ -185,16 +200,18 @@ export class Store {
 
   /** Records the end of a match and pays its players, once. Returns what each of them got. */
   endMatch(setup: MatchSetup, winner: PlayerId | "draw" | null, reason: EndReason, round: number): Record<PlayerId, number> {
-    const { id, seats, bot, botDeck } = setup;
+    const { id, seats, bot, botDeck, ladder } = setup;
     const coins = { A: 0, B: 0 };
     return transaction(this.db, () => {
       if (!this.#closeMatch(id, winner, reason)) return coins;
       for (const seat of ["A", "B"] as const) {
         const { user } = seats[seat];
         const outcome = winner === null || winner === "draw" ? winner : winner === seat ? "win" : "loss";
-        const reward = rewardFor({ bot, botDeck, outcome, reason, round });
-        if (user === null || reward === 0) continue;
-        this.#pay(user, reward, `match ${outcome}`, id);
+        if (user === null) continue;
+        const first = ladder && outcome === "win" ? this.#firstWin(user, ladder) : null;
+        const reward = first ?? rewardFor({ bot, botDeck, outcome, reason, round });
+        if (reward === 0) continue;
+        this.#pay(user, reward, first === null ? `match ${outcome}` : `ladder ${ladder}`, id);
         coins[seat] = reward;
       }
       return coins;

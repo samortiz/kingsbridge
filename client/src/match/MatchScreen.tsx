@@ -8,6 +8,7 @@ import { CardView, CreatureView } from "../components/CardView.tsx";
 import { Dialog } from "../components/Dialog.tsx";
 import { CostView, PipIcon } from "../components/Symbols.tsx";
 import { AbilityMenu } from "./AbilityMenu.tsx";
+import { AnswerPopup } from "./AnswerPopup.tsx";
 import { Board } from "./Board.tsx";
 import { useFit } from "./fit.ts";
 import type { Floating } from "./floating.ts";
@@ -17,9 +18,9 @@ import { Resources } from "./Resources.tsx";
 import { AbilityLine, SmallCard } from "./SmallCard.tsx";
 import { targetName, TurnBanner } from "./TurnBanner.tsx";
 import {
-  abilityOptions, actionFor, aim, canAddBonus, chooseAbility, chooseBonus, chooseKingTarget, chooseSpace, chooseTarget, chosenAbility, costOf,
-  draftFor, isPaid, isPickable, isUsable, jumpFor, kingAmounts, kingTypes, needsConfirming, pickResource, resourcePicks, select,
-  spacesFor, targetsFor,
+  abilityOptions, actionFor, aim, canAddBonus, chooseAbility, chooseBonus, chooseSpace, chooseTarget, chosenAbility, costOf,
+  draftFor, isPaid, isPickable, isUsable, jumpFor, kingAmounts, kingTypes, needsConfirming, onlyAction, pickResource, quickAbility, resourcePicks, select, selectKing,
+  spacesFor, targetsFor, toggleKingResource,
   type Selection, type Source,
 } from "./selection.ts";
 
@@ -47,6 +48,11 @@ export interface MatchProps {
   /** Covers the hand, for two people sharing a screen. */
   covered?: { onUncover: () => void };
 }
+
+/** Milliseconds before the only possible action is done. */
+const FORCED_DELAY = 700;
+/** Milliseconds a finger has to stay on a card to read it. */
+const HOLD_TIME = 450;
 
 export function MatchScreen(props: MatchProps) {
   const { view, legal, names, bottom, covered } = props;
@@ -117,8 +123,45 @@ export function MatchScreen(props: MatchProps) {
   /** Does what was chosen as soon as it is complete and clear, or else shows it with a button. */
   const go = (next: Selection) => {
     const action = actionFor(view, options, next);
-    if (action && !needsConfirming(view, action) && isPaid(view, action)) act(action);
+    if (action && !needsConfirming(view, options, next) && isPaid(view, action)) act(action);
     else setSelection(next);
+  };
+
+  // Nothing left to choose: go on, after a moment to see what happened.
+  const [forced] = options.length === 1 && ["draw", "keep", "pass"].includes(options[0]!.type) ? options : [];
+  useEffect(() => {
+    if (!forced || view.winner || props.result) return;
+    const timer = setTimeout(() => act(forced), FORCED_DELAY);
+    return () => clearTimeout(timer);
+  }, [view, Boolean(forced)]);
+
+  // Holding a finger on a card opens it, because a tap may play it.
+  const holding = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const wasHeld = useRef(false);
+  const stopHolding = () => clearTimeout(holding.current);
+  useEffect(() => stopHolding, []);
+  const onHold = (event: PointerEvent) => {
+    stopHolding();
+    wasHeld.current = false;
+    if (event.pointerType === "mouse" || covered) return;
+    const item = (event.target as Element).closest<HTMLElement>("[data-card], [data-creature]");
+    const held = find(Number(item?.dataset.card ?? item?.dataset.creature ?? NaN));
+    if (!held) return;
+    holding.current = setTimeout(() => {
+      wasHeld.current = true;
+      setReading(held);
+    }, HOLD_TIME);
+  };
+  const onClickAfterHold = (event: Event) => {
+    if (!wasHeld.current) return;
+    wasHeld.current = false;
+    event.stopPropagation();
+    event.preventDefault();
+  };
+
+  /** A click on nothing in particular cancels. Buttons decide for themselves. */
+  const onBackground = (event: Event) => {
+    if (selection && !(event.target as Element).closest("button, input, label, dialog, .ability-menu")) setSelection(null);
   };
 
   const action = selection && actionFor(view, options, selection);
@@ -146,12 +189,9 @@ export function MatchScreen(props: MatchProps) {
     if (!isUsable(options, source)) return setSelection(null);
     // From a chosen ability back to all of them.
     if (same) return setSelection(selection.ability === undefined ? null : select(source));
-    const next = select(source);
-    if (source.kind === "king") {
-      const targets = targetsFor(view, options, next);
-      return setSelection(targets.length === 1 ? chooseKingTarget(view, options, next, targets[0]!) : next);
-    }
-    setSelection(next);
+    const only = onlyAction(options, source);
+    if (only) return act(only);
+    setSelection(source.kind === "king" ? selectKing(view, options) : select(source));
   };
 
   const targets = selection ? targetsFor(view, options, selection) : [];
@@ -163,13 +203,14 @@ export function MatchScreen(props: MatchProps) {
     const creature = ref.kind === "creature" ? view.creatures.find(({ card }) => card.id === ref.id)! : null;
     if (creature) keep(creature.card.id);
     if (selection && targets.some((target) => sameTarget(target, ref))) {
-      if (selection.source.kind === "king") return setSelection(chooseKingTarget(view, options, selection, ref));
+      if (selection.source.kind === "king") return go({ ...selection, target: ref });
       // For an area, or something without a target, the action is already complete, and this is the click that starts it.
       if (action && ready && !selection.target && targetsNow.some((target) => sameTarget(target, ref))) return act(action);
       return go(chooseTarget(view, options, selection, ref));
     }
     if (!creature) {
       if (ref.kind === "king" && ref.player === player) pick({ kind: "king" });
+      else setSelection(null);
       return;
     }
     const source: Source = { kind: "creature", id: creature.card.id };
@@ -182,7 +223,8 @@ export function MatchScreen(props: MatchProps) {
   const onResource = (resource: ResourceInPlay) => {
     if (!selection) return;
     const { id } = resource.card;
-    if (isPickable(view, selection, resource)) return setSelection(pickResource(view, selection, id));
+    if (isPickable(view, selection, resource)) return go(pickResource(view, selection, id));
+    if (selection.source.kind === "king") return setSelection(toggleKingResource(options, selection, resource));
     const pay = paying.includes(id) ? paying.filter((one) => one !== id) : [...paying, id];
     setSelection({ ...selection, pay });
   };
@@ -202,6 +244,7 @@ export function MatchScreen(props: MatchProps) {
           <strong>{names[owner]}</strong>
           <span>{state.handCount} in hand</span>
           <span>{state.deckCount} in deck</span>
+          <span class="discarded">{state.resourceDeckCount} resources to come</span>
           <span class="discarded">{state.discard.length} discarded</span>
           {state.hasDrawn && <span class="badge">Has drawn</span>}
         </div>
@@ -223,6 +266,10 @@ export function MatchScreen(props: MatchProps) {
   const previews = attack
     ? attack.targets.map((target) => ({ target, amount: damageTo(view, attack, target) }))
     : action ? previewDamage(view, player, action, view.me.resources)
+    : selection?.source.kind === "king" ? targets.flatMap((target) => {
+      const possible = actionFor(view, options, { ...selection, target });
+      return possible ? previewDamage(view, player, possible, view.me.resources) : [];
+    })
     : aims.flatMap(({ target, aimed }) => {
       const possible = actionFor(view, options, aimed);
       return possible ? previewDamage(view, player, possible, view.me.resources).filter((hit) => sameTarget(hit.target, target)) : [];
@@ -245,38 +292,43 @@ export function MatchScreen(props: MatchProps) {
   const selectedCreature = hasMenu ? view.creatures.find(({ card }) => sameTarget(selected!, { kind: "creature", id: card.id })) : undefined;
   const readButton = isCompact && looking && !covered && <button data-read onClick={() => setReading(looking)}>Read {nameOf(looking)}</button>;
 
+  const isPlaying = !props.result && !view.winner;
+  const banner = isPlaying && <TurnBanner view={view} names={names} oneScreen={Boolean(props.oneScreen)} clock={props.clock != null && <Clock until={props.clock} />} />;
+  const uncover = covered && <button class="primary" data-confirm onClick={covered.onUncover}>Show my hand</button>;
+  const pending = <Pending {...props} onAction={act} onLook={look} onRead={read} />;
+  const draw = (
+    <button class="primary" data-draw onClick={() => act({ type: "draw" })}>
+      Draw {view.me.drawCount} and end your round
+    </button>
+  );
+  // With a panel beside the board, these are in the corner of the board instead, close to the hand.
+  const isAnswering = !isCompact && isPlaying && legal.length > 0 && (view.pending?.type === "attack" || view.pending?.type === "raise");
+  const canDraw = isPlaying && !covered && legal.length > 0 && !view.pending && !selection;
+
   const controls = (
     <section class={`controls player-${player}`} aria-live="polite">
       {props.notice && <p class="notice" role="alert">{props.notice}</p>}
-      {!props.result && !view.winner && <TurnBanner view={view} names={names} oneScreen={Boolean(props.oneScreen)} clock={props.clock != null && <Clock until={props.clock} />} />}
-      {props.result ? props.result
-        : view.winner ? <Result {...props} />
-        : covered ? (
-          <>
-            <button class="primary" data-confirm onClick={covered.onUncover}>Show my hand</button>
-          </>
-        )
-        : legal.length === 0 ? null
-        : view.pending ? <Pending {...props} onAction={act} onLook={look} onRead={read} />
+      {!isAnswering && banner}
+      {!isPlaying ? null
+        : covered ? isCompact && uncover
+        : legal.length === 0 || isAnswering ? null
+        : view.pending ? pending
         : selection ? (
           <Choices view={view} legal={options} selection={selection} action={action} draft={draft} ready={ready} setSelection={setSelection} act={act} />
         ) : (
           <>
-            <p class="hint">Choose a card, a creature or your king.</p>
-            {options.some(({ type }) => type === "redeal") && (
-              <button onClick={() => act({ type: "redeal" })}>No resources: deal a new hand</button>
-            )}
-            <button class="primary" data-draw onClick={() => act({ type: "draw" })}>
-              Draw {view.me.drawCount} and end your round
-            </button>
+            <p class="hint">{forced ? "No moves left. Your round ends by itself." : `Choose a card, a creature or your king.${noHover ? " Hold one to read it." : ""}`}</p>
+            {isCompact && draw}
           </>
         )}
-      {!hasMenu && readButton}
+      {readButton}
     </section>
   );
 
   return (
-    <main class={`match ${bottom === "B" ? "turned" : ""} ${isWaiting ? "waiting" : ""}`} ref={main}>
+    <main class={`match ${bottom === "B" ? "turned" : ""} ${isWaiting ? "waiting" : ""} ${selection ? "choosing" : ""}`} ref={main} onClick={onBackground}
+      onPointerDown={onHold} onPointerUp={stopHolding} onPointerCancel={stopHolding} onClickCapture={onClickAfterHold}
+      onContextMenu={(event) => noHover && event.preventDefault()}>
       <div class="table">
         {side(opponentOf(bottom))}
         <Board
@@ -302,13 +354,12 @@ export function MatchScreen(props: MatchProps) {
             name={nameOf(selectedCreature)}
             creature={selectedCreature.card.id}
             options={abilityOptions(view, options, choosing!)}
-            jump={jumpFor(view, options, choosing!)}
-            onChoose={(index) => setSelection(chooseAbility(choosing!, index))}
-          >
-            {readButton}
-            <button data-cancel onClick={() => setSelection(null)}>Cancel</button>
-          </AbilityMenu>
+            onChoose={(index) => go(quickAbility(view, options, choosing!, index))}
+            onMoveFirst={(index) => setSelection({ ...chooseAbility(choosing!, index), moving: true })}
+          />
         )}
+        {isAnswering ? <AnswerPopup view={view}>{banner}{uncover || pending}</AnswerPopup>
+          : !isCompact && isPlaying && (covered || canDraw) && <div class="board-corner">{uncover || draw}</div>}
         {side(bottom)}
 
         {isCompact && controls}
@@ -324,12 +375,8 @@ export function MatchScreen(props: MatchProps) {
                 class={`hand-card ${isUsable(options, source) ? "usable" : ""} ${isSelected ? "selected" : ""}`}
                 data-card={instance.id}
                 onClick={(event) => {
-                  const resource = options.find((one) => one.type === "playResource" && one.card === instance.id);
-                  if (resource) {
-                    // The second click of a double click would land on whatever card is here next.
-                    if (event.detail <= 1) act(resource);
-                    return;
-                  }
+                  // The second click of a double click would land on whatever card is here next.
+                  if (event.detail > 1) return;
                   keep(instance.id);
                   if (isCompact && !isUsable(options, source)) setReading(instance);
                   pick(source);
@@ -353,6 +400,11 @@ export function MatchScreen(props: MatchProps) {
           <Log lines={props.log} />
           {!isLow && <div class="actions">{buttons}</div>}
         </aside>
+      )}
+      {!isPlaying && (
+        <section class={`game-over ${view.winner === player || (props.oneScreen && view.winner !== "draw") ? "won" : ""}`} role="alertdialog" aria-label="Game over">
+          {props.result ?? <Result {...props} />}
+        </section>
       )}
       {hasMenuButton && menu && (
         <Dialog label="Menu" onClose={() => setMenu(false)} actions={buttons}><Log lines={props.log} /></Dialog>
@@ -494,15 +546,17 @@ function Choices({ view, legal, selection, action, draft, ready, setSelection, a
   const card = instance && getCard(instance.cardId);
   const cost = draft && costOf(view, draft);
   const ability = chosenAbility(view, selection);
+  const jump = source.kind === "creature" && !ability ? jumpFor(view, legal, selection) : undefined;
   const stolenFrom = selection.target?.kind === "creature" && source.kind === "creature" && action?.type === "useCreature" && action.ability?.enchantment
     ? view.creatures.find(({ card: one }) => one.id === (selection.target as { id: number }).id)?.enchantments ?? [] : [];
 
   const hint = useMemo(() => {
-    if (selection.asking) return "Click the space to do this from.";
+    if (selection.asking) return "Click the space to move to.";
+    if (selection.moving && !selection.space) return "Click the space to move to first.";
     if (ability && action && !selection.target) return "Press Use, or click a target.";
     if (action) return null;
-    if (source.kind === "king") return "Choose an enemy next to your king.";
-    if (source.kind === "creature") return ability ? "Click a target. With a dashed line: moves closer first." : "Choose an ability, or click a space to move there.";
+    if (source.kind === "king") return selection.pay?.length ? "Click an enemy next to your king to attack it. Click resources to use more or fewer." : "Choose resources to attack with.";
+    if (source.kind === "creature") return ability ? "Click a target. With a dashed line: it moves closer first." : "Choose an ability, or click a space to move there.";
     if (card?.kind === "creature") return "Click a space next to your king.";
     if (card?.kind === "enchantment") return "Click one of your creatures.";
     const picks = resourcePicks(view, selection);
@@ -512,7 +566,7 @@ function Choices({ view, legal, selection, action, draft, ready, setSelection, a
     return "Click one of your tapped creatures.";
   }, [view, selection, action]);
 
-  const types = source.kind === "king" && selection.target ? kingTypes(legal, selection) : [];
+  const types = source.kind === "king" ? kingTypes(legal, selection) : [];
   const amounts = types.length > 0 ? kingAmounts(view, legal, selection) : [];
 
   return (
@@ -533,7 +587,7 @@ function Choices({ view, legal, selection, action, draft, ready, setSelection, a
         <span class="group" role="group" aria-label="Enchantment to take">
           {stolenFrom.map(({ id, cardId }) => {
             const isOn = action?.type === "useCreature" && action.ability?.enchantment === id;
-            return <button key={id} class={isOn ? "on" : ""} aria-pressed={isOn} onClick={() => setSelection({ ...selection, enchantment: id })}>{getCard(cardId).name}</button>;
+            return <button key={id} class={isOn ? "on" : ""} aria-pressed={isOn} onClick={() => act(actionFor(view, legal, { ...selection, enchantment: id })!)}>{getCard(cardId).name}</button>;
           })}
         </span>
       )}
@@ -543,7 +597,7 @@ function Choices({ view, legal, selection, action, draft, ready, setSelection, a
           <span class="group" role="group" aria-label="Damage type">
             {types.map((type) => (
               <button key={type} class={selection.damageType === type ? "on" : ""} aria-pressed={selection.damageType === type}
-                onClick={() => setSelection(chooseKingTarget(view, legal, selection, selection.target!, type))}>
+                onClick={() => setSelection(selectKing(view, legal, type))}>
                 {type}
               </button>
             ))}
@@ -563,7 +617,8 @@ function Choices({ view, legal, selection, action, draft, ready, setSelection, a
       {action && (
         <button class="primary" data-confirm disabled={!ready} onClick={() => act(action)}>{source.kind === "hand" ? "Play" : "Use"}</button>
       )}
-      {!(source.kind === "creature" && !ability) && <button data-cancel onClick={() => setSelection(null)}>Cancel</button>}
+      {jump && <span class="price"><strong>{jump.name}</strong> <AbilityLine ability={jump} /> to a yellow space</span>}
+      <button data-cancel onClick={() => setSelection(null)}>Cancel</button>
     </>
   );
 }

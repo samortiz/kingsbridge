@@ -8,6 +8,8 @@ interface PublicSide {
   kingStatuses: Status[];
   handCount: number;
   deckCount: number;
+  /** Resources left to come. */
+  resourceDeckCount: number;
   discard: CardInstance[];
   destroyed: CardInstance[];
   resources: ResourceInPlay[];
@@ -38,16 +40,17 @@ export interface PlayerView {
 }
 
 // Built field by field, so anything added to the state stays hidden until it is listed here.
-const publicSide = (player: PlayerState): PublicSide => ({
+const publicSide = (player: PlayerState, round: number): PublicSide => ({
   kingHp: player.kingHp,
   kingStatuses: player.kingStatuses,
   handCount: player.hand.length,
   deckCount: player.deck.length,
+  resourceDeckCount: player.resourceDeck.length,
   discard: [...player.discard, ...player.discardedThisRound],
   destroyed: player.destroyed,
   resources: player.resources,
   hasDrawn: player.hasDrawn,
-  drawCount: drawCount(player),
+  drawCount: drawCount(round),
 });
 
 function visiblePending(pending: Pending | null, player: PlayerId): VisiblePending | null {
@@ -65,13 +68,13 @@ export function viewFor(state: GameState, player: PlayerId): PlayerView {
     pending: visiblePending(state.pending, player),
     winner: state.winner,
     hand: state.players[player].hand,
-    me: publicSide(state.players[player]),
-    opponent: publicSide(state.players[opponentOf(player)]),
+    me: publicSide(state.players[player], state.round),
+    opponent: publicSide(state.players[opponentOf(player)], state.round),
     creatures: state.creatures,
   };
 }
 
-const HIDDEN = ["cardsDrawn", "redealt", "cardsSeen", "cardsKept"] as const;
+const HIDDEN = ["cardsDrawn", "cardsSeen", "cardsKept"] as const;
 
 type HidesCards<E> = E extends { type: (typeof HIDDEN)[number] }
   ? Omit<E, "cards"> & { count: number; cards?: CardInstance[] }

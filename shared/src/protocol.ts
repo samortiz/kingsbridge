@@ -22,6 +22,8 @@ export interface Me {
   hidden: boolean;
   collection: Collection;
   decks: Deck[];
+  /** Ladder opponents this player has beaten. */
+  ladder: string[];
 }
 
 export interface PackResult {
@@ -72,6 +74,8 @@ export interface MatchMessage {
   id: string;
   names: Record<PlayerId, string>;
   bot: BotLevel | null;
+  /** The ladder opponent, by id. */
+  ladder: string | null;
   /** Counts the changes; an action names the version it was chosen for. */
   version: number;
   view: PlayerView;
@@ -101,6 +105,7 @@ export type ClientMessage =
   | { type: "joinRoom"; code: string; deck: number }
   | { type: "leaveRoom" }
   | { type: "playBot"; deck: number; level: BotLevel; botDeck: BotDeck }
+  | { type: "playLadder"; deck: number; opponent: string }
   | { type: "challenge"; player: number; deck: number }
   | { type: "cancelChallenge" }
   | { type: "answerChallenge"; player: number; deck: number | null }
@@ -161,14 +166,12 @@ function readAbility(value: unknown): AbilityUse | undefined {
 function readAction(value: unknown): Action {
   const fields = need(value, isFields);
   switch (fields.type) {
-    case "redeal":
     case "draw":
     case "pass":
     case "concede":
       return { type: fields.type };
-    case "playResource":
     case "keep":
-      return { type: fields.type, card: need(fields.card, isId) };
+      return { type: "keep", card: need(fields.card, isId) };
     case "playCreature":
       return { type: "playCreature", card: need(fields.card, isId), space: need(fields.space, isSpace), pay: need(fields.pay, isIds) };
     case "useCreature":
@@ -216,6 +219,8 @@ function read(fields: Fields): ClientMessage {
       if (!level || !botDeck) throw new Malformed();
       return { type: "playBot", deck: need(fields.deck, isId), level, botDeck };
     }
+    case "playLadder":
+      return { type: "playLadder", deck: need(fields.deck, isId), opponent: need(fields.opponent, isText) };
     case "challenge":
       return { type: "challenge", player: need(fields.player, isId), deck: need(fields.deck, isId) };
     case "answerChallenge":

@@ -15,10 +15,8 @@ export function logLines(events: readonly VisibleEvent[], before: PlayerView, na
 
   return events.flatMap((event): string[] => {
     switch (event.type) {
-      case "redealt":
-        return [`${names[event.player]} deals a new hand`];
-      case "resourcePlayed":
-        return [`${names[event.player]} plays the resource ${nameOf(event.card)}`];
+      case "resourceDrawn":
+        return [`${names[event.player]} gets the resource ${nameOf(event.card)}`];
       case "creaturePlayed":
         creatures.set(event.card.id, event.card);
         return [`${names[event.player]} plays ${nameOf(event.card)} on ${event.space}`];

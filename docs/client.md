@@ -8,7 +8,8 @@ Preact, in `client/src/`.
 | Play (home) | Choose a deck, then play the computer (level and kind of deck, with the coins for a win), create or join a room, or challenge someone who is online |
 | Starter choice | Four starter decks |
 | Collection | Card grid with filters for type, kind, cost and owned; click to enlarge or sell |
-| Deck editor | Collection on one side, deck on the other; running count to 40, resource balance, live legality messages. Unfinished decks can be saved, and are marked |
+| Deck editor | Collection on one side, deck on the other; running count to 40, resource balance, live legality messages. Unfinished decks can be saved, and are marked. A deck check compares its numbers with the best ones and can fix them. "Build a deck for me" on the Decks page makes one from the player's cards ([decks.md](decks.md)) |
+| Ladder | The named opponents in tiers ([ladder.md](ladder.md)): beaten, open or locked, with the coins for a win. Hidden while the server is older than the page |
 | Shop | Packs with an opening animation; single cards |
 | Match | See below |
 | Results | Winner, coins, rematch |
@@ -39,10 +40,19 @@ A challenge from another player shows as a notice at the top of every screen exc
 - Selecting a card or creature highlights its legal spaces and targets, taken from `legalActions`.
 - The panel shows the card under the pointer, and keeps it when the pointer leaves. A clicked card comes back after pointing at others, also after the next move.
 - A creature in play adds up its enchantments (`creatureMarks`): all its abilities, its total defence and its attack bonuses. The large card also lists each enchantment.
-- Clicking a resource card in the hand plays it.
+- Resources enter play by themselves at the start of a round. On larger screens each side shows how many are still to come.
 - Clicking a card or creature and then a space plays it there or moves it there, at once. Moving uses the creature for this round, so to move and attack, choose the ability first.
-- Using an ability: click the creature, choose from the menu next to it (`AbilityMenu.tsx`), click a target. Every target shows the predicted damage, leaving out cards the opponent might play. A target with a dashed line is out of reach, and the creature moves closer first. If it could attack from several spaces, those light up and the player clicks one (`chooseTarget` in `selection.ts`); a paid jump is only offered there when walking isn't enough. Clicking a space before the target works too, also for a jump.
-- A Use or Play button only appears when the last click doesn't make clear what will happen (`needsConfirming`): attacks on an area, abilities without a target, a price higher than the ability's own (a jump, Swallow), several enchantments to steal, effect cards that don't go on a creature, and the king's attack.
+- Using an ability: click the creature, choose one of the buttons on its card (`AbilityMenu.tsx`), click a target. The buttons show names and symbols, or only symbols where names don't fit. If those don't fit either, a popup opens on the card or against it, never further away. Every target shows the predicted damage, leaving out cards the opponent might play. A target with a dashed line is out of reach, and the creature moves closer first. If it could attack from several spaces, those light up and the player clicks one (`chooseTarget` in `selection.ts`); a paid jump is only offered there when walking isn't enough. After choosing an ability, a click on an empty space cancels it.
+- **Play is as fast as possible, even if that means an accidental click now and then** (the owner's choice). A click does everything that needs no further choice:
+  - A card or creature with one possible action does it at once (`onlyAction`), such as Boost. A click on a card alone never moves it or puts it on the board, even if there is only one space for it.
+  - An ability is used at once on its only target if that is in reach, or where the creature stands if it needs no target (`quickAbility`). The small "Move first" button next to an ability is for picking another space first.
+  - The last choice starts the action. The player is only asked (`needsConfirming`) which of several enchantments to steal, and whether to add Shock to an attack on an area.
+  - With no moves left, the round ends by itself after 0.7 seconds. A creature that can still walk counts as a move.
+- King's attack: click the king, which marks all resources of the type that does most damage, then click the creature to attack. In between, resources can be clicked to use more, fewer or another type.
+- A click on anything that isn't a choice, such as the background, cancels what was selected. So do Escape and Cancel.
+- The Draw button is in the bottom right corner of the board, above the player's own bar, where no card can be. An instant (or a Phoenix to bring back) opens a red popup in the same corner (`AnswerPopup`). If a card or king is in the way there, the popup goes beside the board, over the log. On phones, both stay with the other choices next to the hand.
+- When the game is over, the result opens large in the middle of the screen, over everything else (`.game-over`).
+- With touch, holding a finger on a card or creature opens it, because a tap may play it.
 - The Draw button always shows how many cards you would get.
 - Response prompt: the incoming attack, your playable instants, the resulting damage for each, Pass, and a countdown.
 - The suggested payment is marked as soon as the price is known, and can be changed by clicking other resources before the last choice. Enter presses the Use or Play button, Escape cancels.

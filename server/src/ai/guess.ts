@@ -29,18 +29,17 @@ function typesSeen(cards: readonly CardInstance[]): ResourceType[] {
   return [...new Set(types)];
 }
 
-/** Likely cards for someone whose types are known: half resources, like most decks. */
-function likelyCards(rng: RngState, types: readonly ResourceType[], count: number): string[] {
-  const basics = types.length > 0 ? types : [RESOURCE_TYPES[randomInt(rng, RESOURCE_TYPES.length)]!];
+/** Likely cards for someone whose types are known. */
+function likelyCards(rng: RngState, basics: readonly ResourceType[], count: number): string[] {
   const others = CARDS.filter((card) =>
     !isBasic(card) && card.kind !== "resource" && card.cost.pips.every((pip) => pip === "any" || basics.includes(pip)));
   const pool = others.flatMap(({ id }) => Array<string>(MAX_COPIES).fill(id));
   shuffle(rng, pool);
-  return Array.from({ length: count }, () => (randomInt(rng, 20) < 9 ? basics[randomInt(rng, basics.length)]! : pool.pop()!));
+  return pool.slice(0, count);
 }
 
 /** A possible complete position. `deck` is the player's own deck list. */
-export function guessState(view: PlayerView, deck: readonly string[], canRedeal: boolean, seed: string): GameState {
+export function guessState(view: PlayerView, deck: readonly string[], seed: string): GameState {
   const rng = seedRng(seed);
   const opponent = opponentOf(view.you);
   // Made-up cards get ids that no real card has.
@@ -49,26 +48,31 @@ export function guessState(view: PlayerView, deck: readonly string[], canRedeal:
   const left = [...deck];
   for (const { cardId } of visibleCards(view, view.you)) take(left, cardId);
   shuffle(rng, left);
-  const mine = left.slice(0, view.me.deckCount).map((cardId) => ({ id: nextId++, cardId, owner: view.you }));
+  const make = (cardId: string, owner = opponent): CardInstance => ({ id: nextId++, cardId, owner });
+  const isResource = (cardId: string) => getCard(cardId).kind === "resource";
+  const mine = left.filter((id) => !isResource(id)).slice(0, view.me.deckCount).map((id) => make(id, view.you));
+  const myResources = left.filter(isResource).slice(0, view.me.resourceDeckCount).map((id) => make(id, view.you));
 
-  const { handCount, deckCount } = view.opponent;
-  const theirs = likelyCards(rng, typesSeen(visibleCards(view, opponent)), Math.min(handCount + deckCount, DECK_SIZE * 2))
-    .map((cardId) => ({ id: nextId++, cardId, owner: opponent }));
+  const { handCount, deckCount, resourceDeckCount } = view.opponent;
+  const seenTypes = typesSeen(visibleCards(view, opponent));
+  const types = seenTypes.length > 0 ? seenTypes : [RESOURCE_TYPES[randomInt(rng, RESOURCE_TYPES.length)]!];
+  const theirs = likelyCards(rng, types, Math.min(handCount + deckCount, DECK_SIZE * 2)).map((id) => make(id));
+  const theirResources = Array.from({ length: Math.min(resourceDeckCount, DECK_SIZE) }, () => make(types[randomInt(rng, types.length)]!));
 
-  const side = (seen: PlayerView["me"], hand: CardInstance[], cards: CardInstance[], redeal: boolean): PlayerState => ({
+  const side = (seen: PlayerView["me"], hand: CardInstance[], cards: CardInstance[], resourceDeck: CardInstance[]): PlayerState => ({
     kingHp: seen.kingHp,
     hand,
     deck: cards,
+    resourceDeck,
     discard: seen.discard,
     discardedThisRound: [],
     destroyed: seen.destroyed,
     resources: seen.resources,
     kingStatuses: seen.kingStatuses,
     hasDrawn: seen.hasDrawn,
-    canRedeal: redeal,
   });
-  const me = side(view.me, view.hand, mine, canRedeal);
-  const other = side(view.opponent, theirs.slice(0, handCount), theirs.slice(handCount), false);
+  const me = side(view.me, view.hand, mine, myResources);
+  const other = side(view.opponent, theirs.slice(0, handCount), theirs.slice(handCount), theirResources);
   const pending = view.pending?.type === "salvage" ? { ...view.pending, cards: view.pending.cards ?? [] } : view.pending;
   return {
     rng,

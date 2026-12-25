@@ -23,6 +23,6 @@ test("an attack is told in order", () => {
 test("the log doesn't name the cards that were drawn", () => {
   const state = position({ A: { deck: Array(10).fill("fire-worm") }, B: {} });
   const { events } = act(state, "A", { type: "draw" });
-  expect(logLines(eventsFor(events, "B"), viewFor(state, "A"), names)).toContain("Ann draws 3 cards");
+  expect(logLines(eventsFor(events, "B"), viewFor(state, "A"), names)).toContain("Ann draws 1 card");
   expect(logLines(eventsFor(events, "B"), viewFor(state, "A"), names).join()).not.toContain("Fire Worm");
 });

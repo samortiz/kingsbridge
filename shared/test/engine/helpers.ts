@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import {
-  abilitiesOf, isToken, applyAction, createGame, getCard, legalActions, maxHpOf,
+  abilitiesOf, isToken, applyAction, createGame, getCard, legalActions, maxHpOf, PACE,
   type Action, type CardInstance, type CreatureCard, type CreatureSpace, type GameEvent, type GameState, type PlayerId, type TargetRef,
 } from "../../src/index.ts";
 
@@ -8,6 +8,8 @@ interface Side {
   hand?: string[];
   /** The first card is drawn first. */
   deck?: string[];
+  /** Resources to come; the first enters play first. */
+  resourceDeck?: string[];
   resources?: string[];
   tapped?: string[];
   creatures?: Partial<Record<CreatureSpace, string>>;
@@ -23,10 +25,10 @@ export function position(sides: { A?: Side; B?: Side }): GameState {
     const side = sides[owner] ?? {};
     const make = (cardId: string): CardInstance => ({ id: nextId++, cardId: getCard(cardId).id, owner });
     const player = state.players[owner];
-    player.canRedeal = false;
     player.kingHp = side.kingHp ?? player.kingHp;
     player.hand = (side.hand ?? []).map(make);
     player.deck = (side.deck ?? []).map(make).reverse();
+    player.resourceDeck = (side.resourceDeck ?? []).map(make).reverse();
     player.resources = [
       ...(side.resources ?? []).map((id) => ({ card: make(id), tapped: false })),
       ...(side.tapped ?? []).map((id) => ({ card: make(id), tapped: true })),
@@ -103,7 +105,7 @@ const allCards = (state: GameState): CardInstance[] => [
   ...state.creatures.flatMap((c) => [c.card, ...c.enchantments]),
   ...(state.pending?.type === "salvage" ? state.pending.cards : []),
   ...Object.values(state.players).flatMap((player) => [
-    ...player.hand, ...player.deck, ...player.discard, ...player.discardedThisRound, ...player.destroyed,
+    ...player.hand, ...player.deck, ...player.resourceDeck, ...player.discard, ...player.discardedThisRound, ...player.destroyed,
     ...player.resources.map((r) => r.card),
   ]),
 ];
@@ -130,7 +132,7 @@ export function stateChecker(start: GameState): (state: GameState) => void {
     }
     for (const owner of ["A", "B"] as const) {
       const hp = state.players[owner].kingHp;
-      if (hp < 0 || hp > 20 || (hp === 0 && !state.winner)) problems.push(`${owner}'s king has ${hp} HP`);
+      if (hp < 0 || hp > PACE.kingHp || (hp === 0 && !state.winner)) problems.push(`${owner}'s king has ${hp} HP`);
     }
     for (const creature of state.creatures) {
       const card = getCard(creature.card.cardId) as CreatureCard;

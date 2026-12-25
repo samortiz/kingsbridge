@@ -64,11 +64,11 @@ interface GameState {
   round: number;
   active: PlayerId; firstToDraw: PlayerId | null;
   players: Record<PlayerId, {
-    kingHp: number; hand: CardInstance[]; deck: CardInstance[];
+    kingHp: number; hand: CardInstance[]; deck: CardInstance[]; resourceDeck: CardInstance[];
     discard: CardInstance[]; discardedThisRound: CardInstance[]; destroyed: CardInstance[];
     kingStatuses: Status[];
     resources: { card: CardInstance; tapped: boolean }[];
-    hasDrawn: boolean; canRedeal: boolean;
+    hasDrawn: boolean;
   }>;
   creatures: {
     card: CardInstance; space: CreatureSpace; hp: number; tapped: boolean;
@@ -122,6 +122,7 @@ Each action returns ordered events (`creaturePlayed`, `attacked`, `damaged`, `cr
 | `decks` | id, user_id, name, cards (JSON), updated_at |
 | `matches` | id, player_a, player_b (null for AI), setup (JSON: seats, decks and seed), started_at, ended_at, winner, reason |
 | `match_actions` | match_id, n, player, action (JSON) |
+| `ladder_wins` | user_id, opponent (id from `shared/src/ladder.ts`), won_at |
 | `ledger` | id, user_id, change, reason, match_id, created_at |
 
 The tables are in `server/src/db.ts`. Change them only by adding a migration to the end of its list.
@@ -133,7 +134,7 @@ Coin changes and the cards they buy are written in one transaction. `ledger` is 
 | Route | Purpose |
 |---|---|
 | `POST /api/register`, `/login`, `/logout` | Accounts |
-| `GET /api/me` | Coins, collection and decks. Every change below answers with the same data |
+| `GET /api/me` | Coins, collection, decks and beaten ladder opponents. Every change below answers with the same data |
 | `GET /api/invite` | Whether signing up needs an invite code |
 | `POST /api/decks`, `PUT/DELETE /api/decks/:id` | Decks, which may be unfinished. Legality and ownership are checked when a match starts |
 | `POST /api/starter` | Choose a starter deck, once |
@@ -145,7 +146,7 @@ Coin changes and the cards they buy are written in one transaction. `ledger` is 
 |---|---|
 | `createRoom {deck}`, `joinRoom {code, deck}`, `leaveRoom` | `lobby {online, incoming, outgoing, room}` |
 | `challenge {player, deck}`, `cancelChallenge`, `answerChallenge {player, deck or null}` | (the same `lobby` message) |
-| `playBot {deck, level, botDeck}` | `match {view, legal, version, events, log, clock, opponentAway, result}` |
+| `playBot {deck, level, botDeck}`, `playLadder {deck, opponent}` | `match {view, legal, version, events, log, clock, opponentAway, result}` |
 | `action {match, version, action}` | (the same `match` message) |
 | `rematch`, `leaveMatch` | `noMatch` |
 | `hide {hidden}` | `me` (coins or cards changed), `error` |
@@ -188,4 +189,4 @@ The tunnel puts the server on the public internet, so:
 | `npm run test:browser` | Whole matches and every screen in Chrome, at computer, tablet and phone sizes |
 | `SAFARI=1 npm run test:browser` | The same in WebKit, the engine of iPhones and iPads |
 
-The engine tests cover every card, and play thousands of random matches to check that each one finishes and no card is lost or doubled. `server/test/online.test.ts` checks that no hidden card is ever sent.
+The engine tests cover every card, and play a few hundred random matches to check that each one finishes and no card is lost or doubled. `server/test/online.test.ts` checks that no hidden card is ever sent.

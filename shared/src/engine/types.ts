@@ -39,8 +39,10 @@ export interface Creature {
 export interface PlayerState {
   kingHp: number;
   hand: CardInstance[];
-  /** The next card to draw is last. */
+  /** Everything but resources. The next card to draw is last. */
   deck: CardInstance[];
+  /** Resources, which enter play by themselves at the start of a round. The next one is last. */
+  resourceDeck: CardInstance[];
   discard: CardInstance[];
   /** Kept out of reshuffles until the round ends, so cards can't loop. */
   discardedThisRound: CardInstance[];
@@ -51,8 +53,6 @@ export interface PlayerState {
   kingStatuses: Status[];
   /** Has drawn, and takes no more turns this round. */
   hasDrawn: boolean;
-  /** Can still swap an opening hand without resources. Ends with their first action. */
-  canRedeal: boolean;
 }
 
 export type TargetRef = { kind: "creature"; id: number } | { kind: "king"; player: PlayerId };
@@ -108,8 +108,6 @@ export type Board = Pick<GameState, "creatures">;
 
 /** Card and creature ids are CardInstance ids. `pay` lists the resource cards to tap. */
 export type Action =
-  | { type: "redeal" }
-  | { type: "playResource"; card: number }
   | { type: "playCreature"; card: number; space: CreatureSpace; pay: number[] }
   /** Move, use an ability, or both. `pay` covers everything together. */
   | {
@@ -137,8 +135,8 @@ export type Action =
 
 /** What happened, in order. The client animates these and writes the game log from them. */
 export type GameEvent =
-  | { type: "redealt"; player: PlayerId; cards: CardInstance[] }
-  | { type: "resourcePlayed"; player: PlayerId; card: CardInstance }
+  /** At the start of a round. */
+  | { type: "resourceDrawn"; player: PlayerId; card: CardInstance }
   | { type: "creaturePlayed"; player: PlayerId; card: CardInstance; space: CreatureSpace }
   | { type: "resourcesTapped"; player: PlayerId; cards: number[] }
   /** `path` includes the starting space. */

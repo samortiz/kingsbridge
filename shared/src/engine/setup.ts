@@ -1,6 +1,6 @@
 import { getCard } from "../cards/index.ts";
 import { randomInt, seedRng, shuffle, type RngState } from "./rng.ts";
-import { KING_HP, OPENING_HAND } from "./rules.ts";
+import { PACE, resourcesIn } from "./rules.ts";
 import type { GameState, PlayerId, PlayerState } from "./types.ts";
 
 function newPlayer(rng: RngState, owner: PlayerId, cardIds: readonly string[], firstId: number): PlayerState {
@@ -10,17 +10,20 @@ function newPlayer(rng: RngState, owner: PlayerId, cardIds: readonly string[], f
   shuffle(rng, list);
   const deck = list.map((cardId, i) => ({ id: firstId + i, cardId, owner }));
   shuffle(rng, deck);
+  const isResource = ({ cardId }: { cardId: string }) => getCard(cardId).kind === "resource";
+  const cards = deck.filter((card) => !isResource(card));
+  const resourceDeck = deck.filter(isResource);
   return {
-    kingHp: KING_HP,
-    hand: deck.splice(-OPENING_HAND),
-    deck,
+    kingHp: PACE.kingHp,
+    hand: cards.splice(-PACE.openingHand),
+    deck: cards,
+    resourceDeck,
     discard: [],
     discardedThisRound: [],
     destroyed: [],
     kingStatuses: [],
-    resources: [],
+    resources: resourceDeck.splice(Math.max(0, resourceDeck.length - resourcesIn(1))).map((card) => ({ card, tapped: false })),
     hasDrawn: false,
-    canRedeal: true,
   };
 }
 

@@ -8,6 +8,7 @@ All numbers are in `shared/src/economy.ts`.
 | Loss against a person | 40 |
 | Win against AI with a starter deck (easy / normal / hard) | 30 / 50 / 80 |
 | Win against AI with a strong deck (easy / normal / hard) | 40 / 70 / 110 |
+| First win against each [ladder](ladder.md) opponent, by tier | 50 / 100 / 175 / 275 / 750 |
 | Loss against AI | 15 |
 | Draw | 50 |
 

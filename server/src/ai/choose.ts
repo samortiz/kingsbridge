@@ -86,7 +86,7 @@ function easy(state: GameState, player: PlayerId, legal: Action[], rng: RngState
   return sensible[randomInt(rng, sensible.length)]!.action;
 }
 
-function hard(question: Question, first: GameState, canRedeal: boolean): Action {
+function hard(question: Question, first: GameState): Action {
   const { view, legal, deck, seed, time } = question;
   const { you } = view;
   const start = performance.now();
@@ -98,7 +98,7 @@ function hard(question: Question, first: GameState, canRedeal: boolean): Action 
   const totals = promising.map(() => 0);
   let guesses = 0;
   while (guesses < SEARCH.guesses && (guesses === 0 || time === undefined || performance.now() - start < time)) {
-    const state = guesses === 0 ? first : guessState(view, deck, canRedeal, `${seed}/${guesses}`);
+    const state = guesses === 0 ? first : guessState(view, deck, `${seed}/${guesses}`);
     promising.forEach(({ action }, i) => {
       totals[i]! += evaluate(playOn(after(state, you, action), SEARCH.ahead), you);
     });
@@ -112,10 +112,8 @@ function hard(question: Question, first: GameState, canRedeal: boolean): Action 
 export function chooseAction(question: Question): Action {
   const { view, legal, deck, level, seed } = question;
   if (legal.length === 1) return legal[0]!;
-  const redeal = legal.find(({ type }) => type === "redeal");
-  if (redeal) return redeal;
-  const state = guessState(view, deck, false, seed);
+  const state = guessState(view, deck, seed);
   if (level === "easy") return easy(state, view.you, legal, seedRng(seed));
-  if (level === "hard") return hard(question, state, false);
+  if (level === "hard") return hard(question, state);
   return best(score(state, view.you, legal)).action;
 }

@@ -14,7 +14,8 @@ Why the game is the way it is, where the paper cards and the original idea left 
 | Steal Enchantment | Reaches the whole board |
 | Electric x2 | Added; it isn't among the photographed cards |
 | Lightning | Spelled "Lighting" on the paper card |
-| Draw rule | The original idea gave both 2 cards and 1 card for 4 tapped resources. 4 gives 2, and 5 or more gives 1 |
+| Resources | A pile of their own. One enters play every round by itself, two in round 1 |
+| Draw rule | 5 cards to start, then 1 a round in rounds 1-2, 2 in rounds 3-4 and 3 after that. Tapped resources no longer matter |
 
 ## Cards made for the digital game
 
@@ -29,7 +30,7 @@ Why the game is the way it is, where the paper cards and the original idea left 
 
 | Question | Decision |
 |---|---|
-| King | 20 HP. 1 damage per resource, as often as you like. HP is `KING_HP` in `shared/src/engine/rules.ts` |
+| King | 12 HP. 1 damage per resource, as often as you like. HP is in `PACE` in `shared/src/engine/rules.ts` |
 | When are instants played? | Only in answer to an attack. The game pauses only for a player who has a useful one that they can pay for |
 | Does pausing reveal that someone has an instant? | Yes, and that is accepted |
 | Do shields played after drawing lower the draw? | No, the count is fixed when you draw |
@@ -42,6 +43,24 @@ Why the game is the way it is, where the paper cards and the original idea left 
 | Does a miss still cost everything? | Yes, HP and life too |
 | Does Napalm burn kings at the end of the round? | Yes |
 | River and bridges | Decoration only |
+| Confirming | Never without a real choice: play should be smooth and fast, even if a click sometimes does something by accident |
+| Moving | A click on a card alone never moves it, even if it is the only move. After choosing an ability, a click on a target moves and attacks; the player only picks the space if there are several. A click on an empty space then cancels |
+| No moves left | The round ends by itself |
+
+## Pace (on trial since 2026-12-24)
+
+The owner wants matches that speed up steadily and end after 6 rounds on average, mostly within 4-8. The first idea was a king with 15 HP and one resource a round from the start. The computer needed 9-10 rounds for that, so two numbers were changed: 12 HP, and 2 resources in round 1.
+
+| Played by the computer | Rounds on average | Standard deviation | Within 4-8 rounds |
+|---|---|---|---|
+| Starter decks, Normal | 5.4 | 2.0 | 92% |
+| Random decks, Normal | 7.2 | 3.0 | 78% |
+| Starter decks, Hard (40 matches) | 6.0 | 1.6 | 93% |
+| As first proposed, starter decks | 8.9 | 3.2 | 56% |
+| As first proposed, random decks | 10.5 | 5.1 | 39% |
+
+- The king's HP changes the length most: each point is about half a round.
+- More cards or more resources in later rounds don't shorten matches, because they help the defender as much.
 
 ## Online play
 
@@ -65,6 +84,7 @@ Why the game is the way it is, where the paper cards and the original idea left 
 | Unfinished decks | Can be saved, but not played |
 | Easy computer | Stays weak, so that beginners can win |
 | The computer's deck | The player chooses at every level: a random starter, or a stronger deck |
+| Ladder | Named opponents with their own decks. One of each basic type comes first, then harder ones, and the coins rise with the difficulty |
 | Coins against the computer | More for a harder level and for a stronger deck |
 
 ## Drawings
@@ -77,10 +97,11 @@ Why the game is the way it is, where the paper cards and the original idea left 
 
 ## To watch
 
-- **The starter decks are even for the computer, not yet for people.** They were changed until each won about 43-57% against each other one with Normal playing ([balance_report.md](balance_report.md)). With Hard playing there are fewer games to go by: totals of 46-53%, and fire may have an edge over water. Try them with people.
+- **The starter decks are even for the computer, not yet for people.** They were changed until each won about 45-55% against each other one with Normal playing ([balance_report.md](balance_report.md)). Try them with people.
 - **The king's attack is efficient.** 5 resources kill most small creatures next to the king, and a boost makes it stronger still.
-- **Four enemies next to a king stop new creatures.** The king's attack helps to clear them. All 8,000 simulated games ended with a winner or a draw.
-- **Drawing first gives the first turn of the next round,** which could reward waiting. Simulations don't show it: whoever is more often first to draw wins only about 3 in 10 games.
+- **Few resource cards make a deck stronger.** Only about 7 are drawn in a match, and Fire x2 and its like count double, so a deck with 3 Fire and 3 Fire x2 draws doubles half the time. It won 81% against the starters, and a similar deck with 18 resources 66%. A minimum number of resource cards would stop it. Later measurements with better decks show a smaller effect ([decks.md](decks.md)).
+- **Four enemies next to a king stop new creatures.** The king's attack helps to clear them. All simulated games ended with a winner or a draw.
+- **Drawing first gives the first turn of the next round,** which could reward waiting. Simulations don't show it: whoever is more often first to draw wins only 4 in 10 games with random decks, and half with starter decks.
 - **10 seconds to answer an attack** may be short on a phone.
 
 ## Not tried yet

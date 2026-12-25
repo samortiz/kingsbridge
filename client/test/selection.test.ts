@@ -6,8 +6,8 @@ import { nextRandom, seedRng } from "../../shared/src/engine/rng.ts";
 import { creatureAt, handCard, position, ref, untapped } from "../../shared/test/engine/helpers.ts";
 import { decksFor } from "../../shared/test/engine/random.ts";
 import {
-  abilityOptions, actionFor, aim, chooseAbility, chooseBonus, chooseKingTarget, chooseSpace, chooseTarget, draftFor, isPaid, isPickable, isUsable,
-  kingAmounts, kingTypes, needsConfirming, pickResource, select, spacesFor, targetsFor, type Selection,
+  abilityOptions, actionFor, aim, chooseAbility, chooseBonus, chooseSpace, chooseTarget, draftFor, isPaid, isPickable, isUsable,
+  kingAmounts, kingTypes, needsConfirming, onlyAction, pickResource, quickAbility, select, selectKing, spacesFor, targetsFor, toggleKingResource, type Selection,
 } from "../src/match/selection.ts";
 
 const seen = (state: GameState): [PlayerView, Action[]] => [viewFor(state, "A"), legalActions(state, "A")];
@@ -21,17 +21,22 @@ test("a click on a target out of reach moves the creature closer and attacks", (
   expect(abilityOptions(view, legal, start)[1]).toMatchObject({ usable: true });
 
   // Only a space: a move, at once.
-  const move = actionFor(view, legal, chooseSpace(view, legal, start, "T1"))!;
+  const moving = chooseSpace(view, legal, start, "T1");
+  const move = actionFor(view, legal, moving)!;
   expect(move).toMatchObject({ type: "useCreature", moveTo: "T1", pay: [] });
-  expect(needsConfirming(view, move)).toBe(false);
+  expect(needsConfirming(view, legal, moving)).toBe(false);
 
   const attacking = chooseAbility(start, 1);
   expect(targetsFor(view, legal, attacking)).toHaveLength(2); // the soldier and the king
-  expect([...spacesFor(view, legal, attacking).keys()]).toEqual(["T1"]);
+  // Only targets can be clicked now, unless the player asked to move first.
+  expect(spacesFor(view, legal, attacking).size).toBe(0);
+  expect([...spacesFor(view, legal, { ...attacking, moving: true }).keys()]).toEqual(["T1"]);
+  expect(chooseTarget(view, legal, attacking, ref(state, "T2"))).toMatchObject({ space: "T1", asking: false });
   expect(draftFor(view, legal, attacking)).toMatchObject({ pay: untapped(state, "A", "fire", 2) });
-  const action = actionFor(view, legal, aim(view, legal, attacking, ref(state, "T2")))!;
+  const aimed = aim(view, legal, attacking, ref(state, "T2"));
+  const action = actionFor(view, legal, aimed)!;
   expect(action).toMatchObject({ moveTo: "T1", ability: { index: 1, target: ref(state, "T2") }, pay: untapped(state, "A", "fire", 2) });
-  expect(needsConfirming(view, action)).toBe(false);
+  expect(needsConfirming(view, legal, aimed)).toBe(false);
   expect("error" in applyAction(state, "A", action)).toBe(false);
 });
 
@@ -77,21 +82,72 @@ test("the player picks the space when a target can be attacked from several", ()
   expect(actionFor(clear, moves, chooseTarget(clear, moves, first, ref(open, "T4")))).toMatchObject({ moveTo: "T3" });
 });
 
-test("what a click doesn't make clear has to be confirmed", () => {
-  const confirms = (state: GameState, space: "M3" | "B1", ability: number, target?: "T2" | "T4") => {
+test("only a real choice waits for another click", () => {
+  const waits = (state: GameState, space: "M3" | "B1", ability: number, target?: "T2" | "T4") => {
     const [view, legal] = seen(state);
     const chosen = chooseAbility(select({ kind: "creature", id: creatureAt(state, space).card.id }), ability);
-    return needsConfirming(view, actionFor(view, legal, target ? aim(view, legal, chosen, ref(state, target)) : chosen)!);
+    const selection = target ? aim(view, legal, chosen, ref(state, target)) : chosen;
+    expect(actionFor(view, legal, selection)).not.toBeNull();
+    return needsConfirming(view, legal, selection);
   };
-  const food = Array(6).fill("food") as string[];
   const enemy = { B: { creatures: { T2: "soldier" } } };
-  // Everything in the area, and a price that depends on the target.
-  expect(confirms(position({ A: { resources: ["fire", "fire"], creatures: { M3: "flash-bomb" } }, ...enemy }), "M3", 1)).toBe(true);
-  expect(confirms(position({ A: { resources: food, creatures: { M3: "blob" } }, ...enemy }), "M3", 1, "T2")).toBe(true);
-  expect(confirms(position({ A: { resources: food, creatures: { M3: "blob" } }, ...enemy }), "M3", 0, "T2")).toBe(false);
-  // A jump that has to be paid for.
-  const jumper = position({ A: { resources: ["electric", "electric"], creatures: { B1: "twinkle" } }, B: { creatures: { T4: "soldier" } } });
-  expect(confirms(jumper, "B1", 0, "T4")).toBe(true);
+  // Everything in the area, a price that depends on the target, and a jump that has to be paid for.
+  expect(waits(position({ A: { resources: ["fire", "fire"], creatures: { M3: "flash-bomb" } }, ...enemy }), "M3", 1)).toBe(false);
+  expect(waits(position({ A: { resources: Array(6).fill("food"), creatures: { M3: "blob" } }, ...enemy }), "M3", 1, "T2")).toBe(false);
+  expect(waits(position({ A: { resources: ["electric", "electric"], creatures: { B1: "twinkle" } }, B: { creatures: { T4: "soldier" } } }), "B1", 0, "T4")).toBe(false);
+
+  // Which of two enchantments to steal.
+  const steal = position({ A: { resources: Array(6).fill("no-type"), creatures: { M3: "wizard-thief" } }, ...enemy });
+  const { enchantments } = creatureAt(steal, "T2");
+  const [thief] = abilityOptions(...seen(steal), select({ kind: "creature", id: creatureAt(steal, "M3").card.id })).filter(({ ability }) => ability.target.who === "enchanted");
+  enchantments.push({ id: 9000, cardId: "dry", owner: "B" });
+  expect(waits(steal, "M3", thief!.index, "T2")).toBe(false);
+  enchantments.push({ id: 9001, cardId: "wet", owner: "B" });
+  expect(waits(steal, "M3", thief!.index, "T2")).toBe(true);
+});
+
+test("a card with one possible use needs no choice, except for a space", () => {
+  const only = (state: GameState, card: string) => onlyAction(legalActions(state, "A"), { kind: "hand", id: handCard(state, "A", card) });
+  const state = position({ A: { hand: ["boost", "untap", "dry", "candle"], deck: ["grunt", "grunt"], resources: ["fire"], creatures: { B1: "grunt", B2: "grunt" } } });
+  creatureAt(state, "B1").tapped = true;
+  expect(only(state, "boost")).toMatchObject({ type: "playEffect", choose: [] });
+  expect(only(state, "untap")).toMatchObject({ choose: [creatureAt(state, "B1").card.id] });
+  expect(only(state, "dry")).toBeUndefined(); // on either Grunt
+  expect(only(state, "candle")).toBeUndefined(); // on B3 or B4
+
+  // One free space to enter on, and one to walk to.
+  const full = position({
+    A: { hand: ["candle"], resources: ["fire"], creatures: { B1: "grunt", B2: "grunt", B3: "grunt", M1: "grunt", M2: "grunt" } }, B: { creatures: { T1: "soldier" } },
+  });
+  const legal = legalActions(full, "A");
+  expect(legal.filter((action) => action.type === "playCreature")).toHaveLength(1);
+  expect(only(full, "candle")).toBeUndefined();
+  const id = creatureAt(full, "B1").card.id;
+  expect(onlyAction([{ type: "useCreature", creature: id, moveTo: "B4", pay: [] }], { kind: "creature", id })).toBeUndefined();
+});
+
+test("choosing an ability also picks its only target, unless there is more to choose", () => {
+  const quick = (state: GameState, index: number) => {
+    const [view, legal] = seen(state);
+    const start = select({ kind: "creature", id: creatureAt(state, "B2").card.id });
+    const next = quickAbility(view, legal, start, index);
+    const { moveFirst } = abilityOptions(view, legal, start)[index]!;
+    return { action: actionFor(view, legal, next), waits: needsConfirming(view, legal, next), moveFirst };
+  };
+  // Far from the enemy king, which would be another target.
+  const one = position({ A: { resources: ["fire", "fire"], creatures: { B2: "campfire" } }, B: { creatures: { M3: "soldier" } } });
+  expect(quick(one, 0)).toMatchObject({ action: { ability: { target: ref(one, "M3") } }, moveFirst: true });
+  expect(quick(one, 0).action).not.toHaveProperty("moveTo", expect.anything());
+  const two = position({ A: { resources: ["fire", "fire"], creatures: { B2: "campfire" } }, B: { creatures: { M3: "soldier", B1: "grunt" } } });
+  expect(quick(two, 0)).toMatchObject({ action: null, moveFirst: true });
+  // The only target is out of reach: the player clicks it, because that also moves.
+  const far = position({ A: { resources: ["fire", "fire"], creatures: { B2: "campfire" } }, B: { creatures: { M1: "soldier" } } });
+  expect(quick(far, 0)).toMatchObject({ action: null, moveFirst: false });
+  // Shock could be added to an attack on everything around.
+  const bomb = position({ A: { resources: ["electric", "electric", "fire", "fire", "fire"], creatures: { B2: "flash-bomb" } }, B: { creatures: { M3: "soldier" } } });
+  expect(quick(bomb, 1)).toMatchObject({ waits: false, moveFirst: true });
+  creatureAt(bomb, "B2").enchantments.push({ id: 9000, cardId: "shock", owner: "A" });
+  expect(quick(bomb, 1)).toMatchObject({ waits: true, moveFirst: true });
 });
 
 test("Shock is added before picking the target", () => {
@@ -99,9 +155,10 @@ test("Shock is added before picking the target", () => {
   creatureAt(state, "M3").enchantments.push({ id: 9000, cardId: "shock", owner: "A" });
   const [view, legal] = seen(state);
   const chosen = chooseBonus(view, legal, chooseAbility(select({ kind: "creature", id: creatureAt(state, "M3").card.id }), 0), true);
-  const action = actionFor(view, legal, aim(view, legal, chosen, ref(state, "T2")))!;
+  const aimed = aim(view, legal, chosen, ref(state, "T2"));
+  const action = actionFor(view, legal, aimed)!;
   expect(action).toMatchObject({ ability: { withBonus: true }, pay: untapped(state, "A", "electric", 2) });
-  expect(needsConfirming(view, action)).toBe(false);
+  expect(needsConfirming(view, legal, aimed)).toBe(false);
 });
 
 test("the player can tap other resources than the suggested ones", () => {
@@ -114,15 +171,35 @@ test("the player can tap other resources than the suggested ones", () => {
   expect([paid([first]), paid([second]), paid([water]), paid([first, second]), paid([])]).toEqual([true, true, false, false, false]);
 });
 
-test("the king picks a target, a type and an amount", () => {
-  const state = position({ A: { resources: ["fire", "fire", "water"], creatures: {} }, B: { creatures: { B1: "soldier" } } });
+test("the king starts with all resources of its best type, and a click on a creature attacks", () => {
+  const state = position({ A: { resources: ["water", "fire", "fire"], creatures: {} }, B: { creatures: { B1: "soldier" } } });
   const [view, legal] = seen(state);
-  const selection = chooseKingTarget(view, legal, select({ kind: "king" }), ref(state, "B1"));
-  expect(kingTypes(legal, selection).sort()).toEqual(["fire", "water"]);
-  const fire = chooseKingTarget(view, legal, selection, ref(state, "B1"), "fire");
-  expect(kingAmounts(view, legal, fire).map(({ amount }) => amount)).toEqual([1, 2]);
-  expect(actionFor(view, legal, fire)).toMatchObject({ damageType: "fire", pay: untapped(state, "A", "fire", 2) });
-  expect(isPaid(view, actionFor(view, legal, { ...fire, pay: untapped(state, "A", "water") })!)).toBe(false);
+  const target = ref(state, "B1");
+  const attack = (selection: Selection) => {
+    const action = actionFor(view, legal, { ...selection, target });
+    return action && isPaid(view, action) ? action : null;
+  };
+  const start = selectKing(view, legal);
+  const [first, second] = untapped(state, "A", "fire", 2) as [number, number];
+  const water = view.me.resources.find(({ card }) => card.cardId === "water")!;
+  const fire = view.me.resources.find(({ card }) => card.id === first)!;
+  expect(targetsFor(view, legal, start)).toEqual([target]);
+  // Nothing happens before the target is clicked, and then no more questions are asked.
+  expect(actionFor(view, legal, start)).toBeNull();
+  expect(needsConfirming(view, legal, { ...start, target })).toBe(false);
+  expect(attack(start)).toMatchObject({ type: "kingAttack", damageType: "fire", pay: [first, second] });
+  expect(kingTypes(legal, start).sort()).toEqual(["fire", "water"]);
+  expect(kingAmounts(view, legal, start).map(({ amount }) => amount)).toEqual([1, 2]);
+
+  // With fewer resources, with none, and with another type.
+  const fewer = toggleKingResource(legal, start, fire);
+  expect(attack(fewer)).toMatchObject({ damageType: "fire", pay: [second] });
+  expect("error" in applyAction(state, "A", attack(fewer)!)).toBe(false);
+  expect(attack({ ...start, pay: [] })).toBeNull();
+  expect(attack(toggleKingResource(legal, start, water))).toMatchObject({ damageType: "water", pay: [water.card.id] });
+  expect(attack(selectKing(view, legal, "water"))).toMatchObject({ damageType: "water", pay: [water.card.id] });
+  // Even with one possible attack, a click on the king alone doesn't start it.
+  expect(onlyAction([legal.find(({ type }) => type === "kingAttack")!], { kind: "king" })).toBeUndefined();
 });
 
 test("an effect card takes any of several identical resources", () => {
@@ -144,11 +221,21 @@ test("an effect card takes any of several identical resources", () => {
   expect(action).toMatchObject({ type: "playEffect", choose: [mine, theirs] });
 });
 
+/** An ability on everything around that needs a move: a click on one of its targets, and on a space if there are several. */
+function areaChoice(view: PlayerView, legal: Action[], selection: Selection, action: Action & { type: "useCreature" }): Selection {
+  for (const target of targetsFor(view, legal, selection)) {
+    const picked = chooseTarget(view, legal, selection, target);
+    if (picked.space === action.moveTo) return picked;
+    if (picked.asking && spacesFor(view, legal, picked).has(action.moveTo!)) return chooseSpace(view, legal, picked, action.moveTo);
+  }
+  throw new Error(`No click leads to ${JSON.stringify(action)}`);
+}
+
 /** Makes the choices that should lead to this action, checking that the screen offers each one. */
 function choicesFor(view: PlayerView, legal: Action[], action: Action): Selection {
   switch (action.type) {
     case "kingAttack": {
-      const selection = chooseKingTarget(view, legal, select({ kind: "king" }), { kind: "creature", id: action.target }, action.damageType);
+      const selection: Selection = { ...selectKing(view, legal, action.damageType), target: { kind: "creature", id: action.target } };
       const amount = kingAmounts(view, legal, selection).find(({ pay }) => String(pay) === String(action.pay));
       return { ...selection, pay: amount!.pay };
     }
@@ -161,6 +248,16 @@ function choicesFor(view: PlayerView, legal: Action[], action: Action): Selectio
         if (action.ability.withBonus) selection = chooseBonus(view, legal, selection, true);
       }
       if (action.moveTo) {
+        // After choosing an ability: by "Move first", or because the target can be attacked from several spaces.
+        const { ability } = action;
+        if (ability) {
+          const option = abilityOptions(view, legal, selection).find(({ index }) => index === ability.index)!;
+          const asked = ability.target && chooseTarget(view, legal, selection, ability.target);
+          if (asked?.space === action.moveTo) return { ...asked, enchantment: ability.enchantment };
+          if (option.moveFirst) selection = { ...selection, moving: true };
+          else if (asked) selection = asked;
+          else return areaChoice(view, legal, selection, action);
+        }
         expect(spacesFor(view, legal, selection).has(action.moveTo)).toBe(true);
         selection = chooseSpace(view, legal, selection, action.moveTo);
       }
@@ -179,8 +276,6 @@ function choicesFor(view: PlayerView, legal: Action[], action: Action): Selectio
       if (isCreature) return { ...selection, target: { kind: "creature", id: action.choose[0]! } };
       return action.choose.reduce((chosen, id) => pickResource(view, chosen, id), selection);
     }
-    case "playResource":
-      return select({ kind: "hand", id: action.card });
     default:
       throw new Error(`${action.type} isn't made with a selection`);
   }
@@ -196,7 +291,7 @@ test("every legal action can be reached by clicking", () => {
       const view = viewFor(state, player);
       const legal = legalActions(state, player);
       for (const action of legal) {
-        if (["draw", "redeal", "respond", "raise", "keep", "pass"].includes(action.type)) continue;
+        if (["draw", "respond", "raise", "keep", "pass"].includes(action.type)) continue;
         const made = actionFor(view, legal, choicesFor(view, legal, action));
         expect(made).toEqual(action);
         expect(isPaid(view, made!)).toBe(true);
@@ -207,5 +302,5 @@ test("every legal action can be reached by clicking", () => {
       state = result.state;
     }
   }
-  expect([...checked].sort()).toEqual(["kingAttack", "playCreature", "playEffect", "playEnchantment", "playResource", "useCreature"]);
+  expect([...checked].sort()).toEqual(["kingAttack", "playCreature", "playEffect", "playEnchantment", "useCreature"]);
 }, 30_000);

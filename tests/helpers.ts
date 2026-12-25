@@ -20,8 +20,8 @@ export async function fixRandomness(page: Page): Promise<void> {
 }
 
 /** Plays by clicking whatever the screen offers, until the match ends. Runs inside the page, for speed. */
-export async function clickThroughMatch(page: Page, seed: number, maxActions = 6000) {
-  return page.evaluate(async ([start, maxActions]) => {
+export async function clickThroughMatch(page: Page, seed: number, maxActions = 6000, maxWaits = 4000) {
+  return page.evaluate(async ([start, maxActions, maxWaits]) => {
     let seed = start;
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
@@ -34,7 +34,7 @@ export async function clickThroughMatch(page: Page, seed: number, maxActions = 6
     let gaveUp = 0;
     let waits = 0;
     const oddLines = new Set<string>();
-    while (actions + gaveUp < maxActions && waits < 4000 && all("[data-finish]").length === 0) {
+    while (actions + gaveUp < maxActions && waits < maxWaits && all("[data-finish]").length === 0) {
       for (const line of all(".log li").slice(-12)) {
         if (/Not possible|undefined|NaN|A creature/.test(line.textContent ?? "")) oddLines.add(line.textContent!);
       }
@@ -67,6 +67,12 @@ export async function clickThroughMatch(page: Page, seed: number, maxActions = 6
           actions++;
           break;
         }
+        // The target is chosen, and only the space to attack it from is left.
+        const asked = all(".slot.asked");
+        if (asked.length > 0) {
+          await click(pick(asked));
+          continue;
+        }
         const confirm = all("[data-confirm]:not(:disabled)")[0];
         if (confirm && random() < (all(".king.target:not(.chosen)").length > 0 ? 0.2 : 0.7)) {
           await click(confirm);
@@ -95,7 +101,7 @@ export async function clickThroughMatch(page: Page, seed: number, maxActions = 6
       }
     }
     return { actions, gaveUp, finished: all("[data-finish]").length === 1, oddLines: [...oddLines] };
-  }, [seed, maxActions] as const);
+  }, [seed, maxActions, maxWaits] as const);
 }
 
 let players = 0;

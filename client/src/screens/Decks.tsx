@@ -4,6 +4,7 @@ import {
 } from "@kingsbridge/shared";
 import { ActionButton } from "../components/ActionButton.tsx";
 import { CardBrowser } from "../components/CardBrowser.tsx";
+import { BuildDialog, DeckChecker, typeName } from "../components/DeckTools.tsx";
 import { PipIcon } from "../components/Symbols.tsx";
 import { isPlayable } from "../chosenDeck.ts";
 import { change } from "../net.ts";
@@ -13,12 +14,15 @@ interface Draft {
   id: number | null;
   name: string;
   cards: string[];
+  /** About a deck that was built. */
+  notes?: string[];
 }
 
 const KIND_ORDER = ["resource", "creature", "instant", "enchantment", "effect"];
 
 export function Decks({ me }: { me: Me }) {
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [isBuilding, setBuilding] = useState(false);
   if (draft) return <DeckEditor me={me} start={draft} onClose={() => setDraft(null)} />;
   return (
     <main class="page">
@@ -43,7 +47,20 @@ export function Decks({ me }: { me: Me }) {
           </li>
         ))}
       </ul>
-      <button class="primary" onClick={() => setDraft({ id: null, name: "New deck", cards: [] })}>New deck</button>
+      <div class="actions">
+        <button class="primary" onClick={() => setDraft({ id: null, name: "New deck", cards: [] })}>New deck</button>
+        <button onClick={() => setBuilding(true)}>Build a deck for me</button>
+      </div>
+      {isBuilding && (
+        <BuildDialog
+          collection={me.collection}
+          onClose={() => setBuilding(false)}
+          onBuild={({ cards, types, notes }) => {
+            setBuilding(false);
+            setDraft({ id: null, name: `${types.map(typeName).join(" and ")} deck`, cards, notes });
+          }}
+        />
+      )}
     </main>
   );
 }
@@ -105,6 +122,13 @@ function DeckEditor({ me, start, onClose }: { me: Me; start: Draft; onClose: () 
         </div>
         <label>Name<input value={name} maxLength={DECK_NAME_LENGTH} onInput={(e) => setName(e.currentTarget.value)} /></label>
         <Balance cards={cards} />
+        {start.notes?.map((note) => <p key={note} class="note">{note}</p>)}
+        {cards.length > 0 && (
+          <details class="check" open={!isNarrow}>
+            <summary>Deck check</summary>
+            <DeckChecker cards={cards} collection={me.collection} onChange={setCards} />
+          </details>
+        )}
         <details open={!isNarrow}>
           <summary>Cards in this deck</summary>
           <ul>

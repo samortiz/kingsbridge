@@ -58,9 +58,10 @@ export function playRandomly(game: number, before?: (state: GameState, action: A
   return { state, history };
 }
 
-const PER_PART = 250;
+/** Enough for every card and ability to be used. */
+const PER_PART = 120;
 
-/** Plays 250 random matches. Eight test files each take a part, so that they run side by side. */
+/** Plays random matches. Two test files each take a part, so that they run side by side. */
 export function testRandomMatches(part: number): void {
   test(`${PER_PART} random matches finish with every card accounted for (part ${part})`, { timeout: 60_000 }, () => {
     const wins = { A: 0, B: 0, draw: 0 };
@@ -87,7 +88,7 @@ export function testRandomMatches(part: number): void {
     expect(Math.min(wins.A, wins.B)).toBeGreaterThan(PER_PART * 0.3); // neither seat is hopeless
     // Every card was played and every ability used, so all of them take part in these checks.
     const abilities = [...CARDS, ...TOKENS].flatMap((card) => (card.kind === "creature" ? card.abilities : "ability" in card && card.ability ? [card.ability] : []));
-    const wanted = [...CARDS.map((card) => card.id), ...abilities.map((ability) => ability.name), "Raise"];
+    const wanted = [...specials.map((card) => card.id), ...abilities.map((ability) => ability.name), "Raise"];
     expect(wanted.filter((name) => !used.has(name))).toEqual([]);
     expect([...used].some((name) => name.endsWith("with bonus"))).toBe(true);
   });

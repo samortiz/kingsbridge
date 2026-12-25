@@ -18,6 +18,8 @@ export interface Selection {
   /** The target can be attacked from several spaces, and the player still has to pick one. */
   asking?: boolean;
   ability?: number;
+  /** The player asked to pick a space before the target. */
+  moving?: boolean;
   target?: TargetRef;
   enchantment?: number;
   withBonus?: boolean;
@@ -65,9 +67,10 @@ function abilityUses(legal: readonly Action[], selection: Selection, space = fix
     ability?.index === selection.ability && Boolean(ability?.withBonus) === Boolean(selection.withBonus) && (!space || moveTo === space));
 }
 
-/** The spaces to light up. A jump costs extra. With an ability chosen, only the spaces where it can be used. */
+/** The spaces to light up. A jump costs extra. With an ability chosen the target comes next, so there are none unless the player has to pick one or asked to. */
 export function spacesFor(view: PlayerView, legal: readonly Action[], selection: Selection): Map<CreatureSpace, "enter" | "walk" | "jump"> {
   const spaces = new Map<CreatureSpace, "enter" | "walk" | "jump">();
+  if (selection.ability !== undefined && !selection.asking && !selection.moving) return spaces;
   let actions = selection.ability === undefined ? from(legal, selection.source) : abilityUses(legal, { ...selection, space: undefined });
   if (selection.asking) actions = approaches(view, legal, selection, selection.target!);
   for (const action of actions) {
@@ -82,6 +85,8 @@ export interface AbilityOption {
   ability: Ability;
   /** Usable from where the creature is, or after moving. */
   usable: boolean;
+  /** The creature could also go to a space of the player's choice first, which clicking a target doesn't offer. */
+  moveFirst: boolean;
 }
 
 /** The abilities to choose from. Jumping isn't one: that is done by clicking a space. */
@@ -89,8 +94,13 @@ export function abilityOptions(view: PlayerView, legal: readonly Action[], selec
   const creature = creatureOf(view, selection);
   if (!creature) return [];
   const actions = uses(legal, selection);
-  return abilitiesOf(creature).flatMap((ability, index) =>
-    ability.asMove ? [] : [{ index, ability, usable: actions.some((action) => action.ability?.index === index) }]);
+  return abilitiesOf(creature).flatMap((ability, index) => {
+    if (ability.asMove) return [];
+    const own = actions.filter((action) => action.ability?.index === index);
+    const moves = own.filter(({ moveTo }) => moveTo);
+    const moveFirst = moves.length > 0 && (own.length > moves.length || (moves.some(({ jump }) => jump) && moves.some(({ jump }) => !jump)));
+    return [{ index, ability, usable: own.length > 0, moveFirst }];
+  });
 }
 
 /** The ability that was chosen. */
@@ -136,7 +146,7 @@ function approaches(view: PlayerView, legal: readonly Action[], selection: Selec
   return walks.length > 0 ? walks : all;
 }
 
-/** Picks a target the player clicked. If the creature has to move and could go to several spaces, the player is asked which. */
+/** Picks a target the player clicked. If the creature has to move for it and could go to several spaces, the player is asked which. */
 export function chooseTarget(view: PlayerView, legal: readonly Action[], selection: Selection, target: TargetRef): Selection {
   const aimed = aim(view, legal, selection, target);
   if (!aimed.auto || !aimed.space) return aimed;
@@ -248,19 +258,31 @@ const amountOf = (view: PlayerView, type: DamageType, pay: readonly number[]): n
     .filter(({ card }) => pay.includes(card.id))
     .reduce((sum, resource) => sum + kingDamageFrom(resourceCard(resource), type), 0);
 
-/** The attacks a king can make on the chosen target with one type, weakest first. */
+/** The attacks a king can make with the chosen type, weakest first. They are the same for every target. */
 export function kingAmounts(view: PlayerView, legal: readonly Action[], selection: Selection): { amount: number; pay: number[] }[] {
-  return kingAttacks(legal, selection.target)
-    .filter(({ damageType }) => damageType === selection.damageType)
+  const [first] = kingAttacks(legal);
+  return kingAttacks(legal)
+    .filter(({ damageType, target }) => damageType === selection.damageType && target === first!.target)
     .map(({ damageType, pay }) => ({ amount: amountOf(view, damageType, pay), pay }));
 }
 
-/** Picks the king's target, starting with every resource of one type. */
-export function chooseKingTarget(view: PlayerView, legal: readonly Action[], selection: Selection, target: TargetRef, type?: DamageType): Selection {
-  const next: Selection = { ...selection, target };
-  next.damageType = type ?? kingTypes(legal, next)[0];
-  next.pay = kingAmounts(view, legal, next).at(-1)?.pay;
-  return next;
+/** Starts the king's attack with every resource of one type: the one that does most damage, unless the player picks another. */
+export function selectKing(view: PlayerView, legal: readonly Action[], type?: DamageType): Selection {
+  const start = select({ kind: "king" });
+  const options = (type ? [type] : kingTypes(legal, start)).map((damageType) => ({ damageType, most: kingAmounts(view, legal, { ...start, damageType }).at(-1) }));
+  const best = options.reduce((a, b) => ((b.most?.amount ?? 0) > (a.most?.amount ?? 0) ? b : a));
+  return { ...start, damageType: best.damageType, pay: best.most?.pay ?? [] };
+}
+
+/** Adds a resource to the king's attack or takes it out. One that doesn't give the chosen type starts again with its own type. */
+export function toggleKingResource(legal: readonly Action[], selection: Selection, resource: ResourceInPlay): Selection {
+  const { id } = resource.card;
+  const pay = selection.pay ?? [];
+  if (pay.includes(id)) return { ...selection, pay: pay.filter((one) => one !== id) };
+  const gives = (type: DamageType) => kingDamageFrom(resourceCard(resource), type) > 0;
+  if (gives(selection.damageType!)) return { ...selection, pay: [...pay, id] };
+  const other = kingTypes(legal, selection).find(gives);
+  return other ? { ...selection, damageType: other, pay: [id] } : selection;
 }
 
 // The result
@@ -305,7 +327,11 @@ export function actionFor(view: PlayerView, legal: readonly Action[], selection:
 export function draftFor(view: PlayerView, legal: readonly Action[], selection: Selection): Action | null {
   const action = actionFor(view, legal, selection);
   if (action) return action;
-  if (selection.source.kind === "king" || chosenAbility(view, selection)?.costPerTargetHp) return null;
+  if (selection.source.kind === "king") {
+    const [first] = kingAttacks(legal);
+    return first && selection.damageType ? { ...first, damageType: selection.damageType, pay: selection.pay ?? [] } : null;
+  }
+  if (chosenAbility(view, selection)?.costPerTargetHp) return null;
   // Marking resources for the price would look like picking them for the card.
   if (resourcePicks(view, selection).mine > 0) return null;
   const options = selection.source.kind === "hand" ? from(legal, selection.source) : abilityUses(legal, selection);
@@ -314,22 +340,33 @@ export function draftFor(view: PlayerView, legal: readonly Action[], selection: 
   return selection.pay && "pay" in draft ? { ...draft, pay: selection.pay } : draft;
 }
 
-/** Whether to ask before doing this, because the last click doesn't make clear what will happen. */
-export function needsConfirming(view: PlayerView, action: Action): boolean {
-  if (action.type === "playEffect") return !view.creatures.some(({ card }) => card.id === action.choose[0]);
-  if (action.type !== "useCreature") return action.type === "kingAttack";
-  if (!action.ability) return false;
-  const { target, index, withBonus } = action.ability;
-  // It hits a whole area, or needs no target at all.
-  if (!target) return true;
-  const creature = view.creatures.find(({ card }) => card.id === action.creature)!;
-  // More expensive than the ability says, for a jump or a big meal.
-  const price = costOf(view, action)!.pips.length;
-  const printed = abilitiesOf(creature)[index]!.cost.pips.length;
-  if (price > printed + (withBonus ? costToUse(view, creature, false, action.ability).pips.length - costToUse(view, creature, false, { index, target }).pips.length : 0)) return true;
+/** The only thing to do with this card or creature, if there is no choice at all. A click on a card alone never moves anything, and the king always waits for a target. */
+export function onlyAction(legal: readonly Action[], source: Source): Action | undefined {
+  const actions = from(legal, source);
+  const [only] = actions;
+  if (!only || actions.length > 1 || only.type === "kingAttack" || only.type === "playCreature" || (only.type === "useCreature" && only.moveTo)) return undefined;
+  return only;
+}
+
+/** Whether a complete choice waits for another click, because the player hasn't seen all there is to choose yet. */
+export function needsConfirming(view: PlayerView, legal: readonly Action[], selection: Selection): boolean {
+  const action = actionFor(view, legal, selection);
+  if (action?.type !== "useCreature" || !action.ability) return false;
+  const { target, enchantment } = action.ability;
+  if (!target) return selection.withBonus === undefined && canAddBonus(legal, selection);
   // Several enchantments to choose from.
-  return action.ability.enchantment !== undefined
+  return enchantment !== undefined && selection.enchantment === undefined
     && view.creatures.find(({ card }) => target.kind === "creature" && card.id === target.id)!.enchantments.length > 1;
+}
+
+/** Picks an ability, and its target too if there is only one and it is in reach. Without a target, it is used where the creature stands. */
+export function quickAbility(view: PlayerView, legal: readonly Action[], selection: Selection, index: number): Selection {
+  const next = chooseAbility(selection, index);
+  if (canAddBonus(legal, next) || actionFor(view, legal, next)) return next;
+  const [target, ...others] = targetsFor(view, legal, next);
+  if (!target || others.length > 0) return next;
+  const aimed = chooseTarget(view, legal, next, target);
+  return aimed.space || aimed.asking ? next : aimed;
 }
 
 /** Whether an attack's extra damage (Shock) can be added to the chosen ability. */

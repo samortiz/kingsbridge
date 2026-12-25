@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { getCard, isToken, legalActions, viewFor, type CreatureSpace, type GameState } from "../../src/index.ts";
+import { getCard, isToken, legalActions, PACE, viewFor, type CreatureSpace, type GameState } from "../../src/index.ts";
 import { act, creatureAt, enchant, handCard, play, position, use } from "./helpers.ts";
 
 // Effects that happen by themselves: summoning, groups, luck, thorns, auras, arrivals, last wishes and rounds.
@@ -55,19 +55,19 @@ describe("groups", () => {
       A: { hand: ["volcano"], resources: RICH, creatures: { B1: "grunt" } }, B: { creatures: { T1: "soldier", M4: "dace" } },
     });
     const after = play(state, "A", "volcano");
-    expect([hp(after, "T1"), hp(after, "M4"), hp(after, "B1"), after.players.B.kingHp]).toEqual([4, 4, 5, 20]);
+    expect([hp(after, "T1"), hp(after, "M4"), hp(after, "B1"), after.players.B.kingHp]).toEqual([4, 4, 5, PACE.kingHp]);
   });
 
   test("a sweeping attack spares friends", () => {
     const state = position({ A: { resources: RICH, creatures: { T3: "dragon", T2: "soldier" } }, B: { creatures: { M3: "soldier", T4: "tentacular" } } });
     const after = use(state, "T3", "Fire Breath");
-    expect([hp(after, "T2"), hp(after, "M3"), hp(after, "T4"), after.players.B.kingHp]).toEqual([7, 1, 4, 14]);
+    expect([hp(after, "T2"), hp(after, "M3"), hp(after, "T4"), after.players.B.kingHp]).toEqual([7, 1, 4, PACE.kingHp - 6]);
   });
 
   test("a storm reaches everyone, but no king", () => {
     const state = position({ A: { resources: RICH, creatures: { B1: "thunderbird" } }, B: { creatures: { T4: "soldier", M2: "soldier" } } });
     const after = use(state, "B1", "Thunderstorm");
-    expect([hp(after, "T4"), hp(after, "M2"), after.players.B.kingHp]).toEqual([3, 3, 20]);
+    expect([hp(after, "T4"), hp(after, "M2"), after.players.B.kingHp]).toEqual([3, 3, PACE.kingHp]);
   });
 
   test("Flood taps and hurts, Rain heals, and Power Surge untaps", () => {
@@ -183,12 +183,12 @@ describe("arriving, dying and every round", () => {
   });
 });
 
-test("kings are healed up to 20, and resources can be made", () => {
-  const state = position({ A: { hand: ["picnic", "harvest"], kingHp: 18, resources: RICH } });
-  expect(play(state, "A", "picnic").players.A.kingHp).toBe(20);
+test("kings are healed up to where they started, and resources can be made", () => {
+  const state = position({ A: { hand: ["picnic", "harvest"], kingHp: PACE.kingHp - 2, resources: RICH } });
+  expect(play(state, "A", "picnic").players.A.kingHp).toBe(PACE.kingHp);
   const made = play(state, "A", "harvest").players.A.resources.at(-1)!;
   expect([made.card.cardId, made.tapped]).toEqual(["food-x2", true]);
-  state.players.A.kingHp = 20;
+  state.players.A.kingHp = PACE.kingHp;
   expect(legalActions(state, "A").some((a) => "card" in a && a.card === handCard(state, "A", "picnic"))).toBe(false);
 });
 

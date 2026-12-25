@@ -5,7 +5,7 @@ import { damageTo } from "./damage.ts";
 import { createPayer, kingPayments } from "./payment.ts";
 import {
   abilitiesOf, attackBonusOf, canDraw, costToUse, creatureCard, enchantable, findCreature, isAttack, jumpOf, jumpSpaces,
-  kingTargets, mayRedeal, needsTarget, opponentOf, playerToAct, routes, spawnSpaces, targetsFor, wouldHelp,
+  kingTargets, needsTarget, opponentOf, playerToAct, routes, spawnSpaces, targetsFor, wouldHelp,
 } from "./rules.ts";
 import type { AbilityUse, Action, Attack, Creature, GameState, PlayerId, ResourceInPlay, TargetRef } from "./types.ts";
 
@@ -125,14 +125,10 @@ export function legalActions(state: GameState, player: PlayerId): Action[] {
   }
 
   const actions: Action[] = [];
-  if (mayRedeal(me)) actions.push({ type: "redeal" });
 
   for (const { id, cardId } of me.hand) {
     const card = getCard(cardId);
-    if (card.kind === "resource") {
-      actions.push({ type: "playResource", card: id });
-      continue;
-    }
+    if (card.kind === "resource") continue;
     const pay = payFor(card.cost);
     if (!pay) continue;
     if (card.kind === "creature") {

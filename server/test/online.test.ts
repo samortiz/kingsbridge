@@ -60,7 +60,7 @@ test("nothing sent to a player names a card that is hidden from them", async () 
         checked++;
       }
       expect(Object.keys(message.view.opponent).sort()).toEqual([
-        "deckCount", "destroyed", "discard", "drawCount", "handCount", "hasDrawn", "kingHp", "kingStatuses", "resources",
+        "deckCount", "destroyed", "discard", "drawCount", "handCount", "hasDrawn", "kingHp", "kingStatuses", "resourceDeckCount", "resources",
       ]);
       expect(Object.keys(message.view.me)).not.toContain("deck");
       for (const event of message.events) {
@@ -98,7 +98,7 @@ test("stale, illegal and malformed actions change nothing", async () => {
   expect(await act(other, { type: "draw" })).toBe("It isn't your turn");
   expect(await act(now, { type: "draw" }, 5)).toBe("The game had already moved on");
   expect(await act(now, { type: "draw" }, 0, "other")).toBe("That match is over");
-  expect(await act(now, { type: "playResource", card: 9999 })).not.toBe("");
+  expect(await act(now, { type: "playEnchantment", card: 9999, creature: 1, pay: [] })).not.toBe("");
   for (const bad of [null, 5, {}, { type: "win" }, { type: "playCreature", card: 1, space: "KB", pay: [] }, { type: "raise", pay: ["x"] }, { type: "raise", pay: { length: 3 } }]) {
     expect(await act(now, bad)).toBe("That message wasn't understood");
   }

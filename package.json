@@ -22,6 +22,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "balance": "node --import tsx tools/balance.ts",
+    "decks": "node --import tsx tools/decks.ts",
     "simulate": "node --import tsx tools/simulate.ts",
     "test:browser": "npm run build && playwright test",
     "check": "concurrently -g -n types,lint,test,build \"npm run typecheck\" \"npm run lint\" \"npm test\" \"npm run build\""

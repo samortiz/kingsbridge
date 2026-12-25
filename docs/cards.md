@@ -228,12 +228,12 @@ A new player chooses one. 40 cards each.
 | Part | Fire | Water | Food | Electric |
 |---|---|---|---|---|
 | Resources (18) | 14 Fire, 2 Fire x2, 2 No Type | 14 Water, 2 Water x2, 2 No Type | 14 Food, 2 Food x2, 2 No Type | 14 Electric, 2 Electric x2, 2 No Type |
-| Own creatures | 3 Fire Ball, 3 Campfire, 2 Lava Lump, 1 Phoenix | 3 Dace, 3 Trout, 2 Mackerel, 2 Barracuda | 3 Furry, 3 Leech, 2 Fox, 1 Chompy, 1 Blob, 1 Princess | 3 Electric Eel, 3 Live Wire, 1 Spark, 1 Twinkle, 1 Tentacular |
-| Creatures without a type | 3 Grunt, 2 Soldier | 2 Grunt, 2 Soldier | 2 Grunt, 2 Soldier | 3 Grunt, 2 Soldier |
-| Instants | 2 Flaming Sword, 2 Fire Shield | 2 Splash, 2 Water Shield | 2 Rot, 1 Shield | 3 Zap, 1 Energy Shield |
-| Enchantments and effects | Obsidian Skin, Salvage, Untap, Boost | Liquid Skin, Block, Untap, Boost | 2 Wet, Untap, Boost | Fizz Blizz, Wet, Untap, Boost |
+| Own creatures | 3 Fire Ball, 3 Campfire, 2 Lava Lump, 1 Phoenix | 3 Dace, 3 Trout, 2 Mackerel, 2 Barracuda | 3 Furry, 2 Leech, 3 Fox, 2 Chompy, 1 Blob | 3 Electric Eel, 3 Live Wire, 1 Spark, 1 Twinkle, 1 Tentacular |
+| Creatures without a type | 3 Grunt, 1 Soldier | 2 Grunt, 2 Soldier | 2 Grunt, 2 Soldier | 3 Grunt, 2 Soldier |
+| Instants | 2 Flaming Sword, 2 Fire Shield | 3 Splash, 2 Water Shield | 2 Rot, 2 Shield | 3 Zap, 1 Energy Shield |
+| Enchantments and effects | 2 Obsidian Skin, Salvage, Untap, Boost | Block, Untap, Boost | Wet, Untap, Boost | Fizz Blizz, Wet, Untap, Boost |
 
-They are made to be even: in simulated games each wins about 43-57% against each other one ([balance_report.md](balance_report.md)). The matchups are easily upset by cards that work against one type. Candle and Fire Worm (+2F against food) and Fox (Def -2E) made fire beat food and food beat electric about two times in three. After a change, run `npm run balance`.
+They are made to be even: in simulated games each wins about 45-55% against each other one ([balance_report.md](balance_report.md)). The matchups are easily upset by cards that work against one type. Candle and Fire Worm (+2F against food) and Fox (Def -2E) made fire beat food and food beat electric about two times in three. After a change, run `npm run balance`.
 
 Players keep the cards and the deck they were given when they chose, so a change here only reaches new players.
 

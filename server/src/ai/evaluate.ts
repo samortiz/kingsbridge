@@ -108,7 +108,7 @@ function sideWorth(state: GameState, player: PlayerId): number {
     WORTH.king * Math.sqrt(Math.max(0, kingHp - burning)) +
     WORTH.resource * Math.min(symbols, USEFUL_RESOURCES) + WORTH.spareResource * Math.max(0, symbols - USEFUL_RESOURCES) +
     WORTH.card * hand.length +
-    (state.players[player].hasDrawn ? 0 : WORTH.draw * drawCount(state.players[player])) +
+    (state.players[player].hasDrawn ? 0 : WORTH.draw * drawCount(state.round)) +
     state.creatures.reduce((sum, creature) => sum + (creature.card.owner === player ? creatureWorth(creature, enemyKing) : 0), 0)
   );
 }
