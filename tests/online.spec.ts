@@ -110,6 +110,76 @@ test("building a deck and playing with it", async ({ browser }) => {
   expect(errors).toEqual([]);
 });
 
+test("leaving a changed deck asks to save it", async ({ browser }) => {
+  const { page, errors } = await newPlayer(browser, "Kim", "fire");
+  const link = (name: string) => page.getByRole("link", { name, exact: true });
+  const ask = page.getByRole("dialog", { name: "Save your changes?" });
+  const answer = (name: string) => ask.getByRole("button", { name, exact: true }).click();
+  const heading = (name: string) => page.getByRole("heading", { name, exact: true });
+  const edit = () => page.getByRole("button", { name: "Edit" }).click();
+  const name = page.getByLabel("Name");
+
+  // Nothing changed, so nothing is asked, also after a card was taken out and put back.
+  await link("Decks").click();
+  await edit();
+  await page.getByRole("button", { name: "Remove one Boost" }).click();
+  await page.locator('[data-card-id="boost"]').click();
+  await link("Shop").click();
+  await expect(heading("Shop")).toBeVisible();
+
+  // Keep editing, then leave without saving.
+  await link("Decks").click();
+  await edit();
+  await name.fill("Lost");
+  await link("Shop").click();
+  await answer("Keep editing");
+  await expect(ask).toHaveCount(0);
+  await expect(page).toHaveURL(/\/decks$/);
+  await expect(name).toHaveValue("Lost");
+  await link("Shop").click();
+  await answer("Don't save");
+  await expect(heading("Shop")).toBeVisible();
+
+  // The back button asks too, more than once, and then goes where it was going.
+  await link("Decks").click();
+  await expect(heading("Fire starter")).toBeVisible();
+  await edit();
+  await name.fill("Kept");
+  for (const choice of ["Keep editing", "Save"]) {
+    await page.goBack();
+    await expect(ask).toBeVisible();
+    await expect(page).toHaveURL(/\/decks$/);
+    await answer(choice);
+  }
+  await expect(heading("Shop")).toBeVisible();
+  await expect(page).toHaveURL(/\/shop$/);
+  await link("Decks").click();
+  await expect(heading("Kept")).toBeVisible();
+
+  // Close, and the browser's own question on a reload.
+  await edit();
+  await name.fill("Closed");
+  let question = "";
+  page.once("dialog", (dialog) => {
+    question = dialog.type();
+    void dialog.accept();
+  });
+  await page.reload();
+  expect(question).toBe("beforeunload");
+  await edit();
+  await name.fill("Closed");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await answer("Save");
+  await expect(heading("Closed")).toBeVisible();
+
+  await edit();
+  await name.fill("Gone");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await answer("Don't save");
+  await expect(heading("Sign in")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a deck is built from the player's cards, checked, and fixed", async ({ browser }) => {
   const { page, errors } = await newPlayer(browser, "Ivy", "fire");
   await page.getByRole("link", { name: "Decks" }).click();
@@ -153,11 +223,21 @@ test("beating or losing to the computer pays coins, which buy cards", async ({ b
   await page.getByRole("link", { name: "Shop" }).click();
   await page.getByRole("button", { name: /Open a pack/ }).click();
   await expect(page.locator(".opened")).toHaveCount(5);
+  // Cards that can be bought are in colour, also those the player doesn't have. Basic resources are free, so the shop leaves them out.
+  await expect(page.locator('[data-card-id="mackerel"]')).not.toHaveClass(/grey/);
+  await expect(page.locator('[data-card-id="fire"]')).toHaveCount(0);
   await page.locator('[data-card-id="mackerel"]').click();
   const dialog = page.getByRole("dialog");
   const before = Number((await dialog.getByText(/owned,/).textContent())!.match(/^\d+/)![0]);
   await dialog.getByRole("button", { name: "Buy for 100 coins" }).click();
   await expect(dialog.getByText(/owned,/)).toContainText(`${before + 1} owned`);
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("link", { name: "Cards", exact: true }).click();
+  await expect(page.locator('[data-card-id="mackerel"]')).toBeVisible();
+  await expect(page.locator(".card-button.grey")).toHaveCount(0);
+  await expect(page.locator('[data-card-id="fire"]')).toHaveCount(0);
+  await expect(page.locator(".card-button .caption").filter({ hasText: /^0 owned/ })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

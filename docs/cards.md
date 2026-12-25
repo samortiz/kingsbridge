@@ -1,6 +1,6 @@
 # Cards
 
-There are 162 different cards: 21 resources, 82 creatures, 19 instants, 21 enchantments and 19 effects. 79 come from the paper cards in `assets/source_photos/`; Electric x2 and 82 others were made for the digital game. In each table the paper cards come first. The game shows all of them at `/cards`.
+There are 159 different cards: 20 resources, 81 creatures, 19 instants, 21 enchantments and 18 effects. 78 come from the paper cards in `assets/source_photos/`; Electric x2 and 80 others were made for the digital game. In each table the paper cards come first. The game shows all of them at `/cards`.
 
 Fire, water, food and electric have as many resources, creatures and instants each, from 1 to 4 or more symbols. The new cards fill the gaps between the paper ones: cheap and expensive creatures, every pair of types, and things that would be a lot of work with paper: see [abilities that happen by themselves](rules.md#effects-that-happen-by-themselves).
 
@@ -8,13 +8,13 @@ The data is in `shared/src/cards/`, one file per kind. When a card changes, chan
 
 Notation: `F` fire, `E` electric, `G` food (green), `W` water, `*` any (black). `2F` in an ability is 2 fire damage, and a plain number is untyped damage. `WW*` costs two water and one any. "Def -2W" lowers water damage by 2. Attacks reach distance 1 unless they say otherwise. [rules.md](rules.md) explains costs, attacks and special cases.
 
-## Resources (21)
+## Resources (20)
 
 | Basic (unlimited in decks) | Special (max 3 each) |
 |---|---|
-| Fire, Water, Food, Electric, No Type | Fire x2, Water x2, Food x2, Electric x2, and each pair of types both as "+" (gives both) and as "OR" (gives one) |
+| Fire, Water, Food, Electric | Fire x2, Water x2, Food x2, Electric x2, and each pair of types both as "+" (gives both) and as "OR" (gives one) |
 
-## Creatures (82)
+## Creatures (81)
 
 **Fire**
 
@@ -107,7 +107,7 @@ Notation: `F` fire, `E` electric, `G` food (green), `W` water, `*` any (black). 
 | Plasma Ball | FE* | 9 | Glow F: 2F. Crackle E: 2E. Overload FE*: 3F and 4E (costs itself 2 HP) |  |
 | Tea Kettle | FW | 6 | Drip W: 2W. Steam FW: 4W (target has a 50% chance to miss its next attack) |  |
 | Steam Engine | FW* | 8 | Puff F: 2F. Whistle W: 2W. Full Steam FW*: 3F and 3W | Can move 2 spaces |
-| Water Lily | WG | 7 | Splash W: 2W. Slap WG: 4G. Bloom WG: Heals all your creatures within 1 by 3 HP; Heals your king 1 HP |  |
+| Water Lily | WG | 7 | Splash W: 2W. Slap WG: 4G. Bloom WG: Heals all your creatures within 1 by 3 HP |  |
 | Swamp Monster | WWG* | 10 | Grab G: 2G (taps the target). Drag Under WG*: 6W | When it dies: Summons 2 Tadpoles (2 HP) |
 | Potato Battery | GE | 7 | Bonk G: 2G. Buzz GE: 4E | When it enters: Draw a card |
 | Storm Cloud | WE* | 8 | Rain W: 2W. Thunder WE: 4E. Lightning Show WE*: 2 times 3 electric damage to a random enemy creature |  |
@@ -126,7 +126,6 @@ Notation: `F` fire, `E` electric, `G` food (green), `W` water, `*` any (black). 
 | Rat | * | 4 | Gnaw *: 2 | Can move 2 spaces. Haste: enters untapped |
 | Drummer | ** | 6 | Stick *: 2. Cymbal Crash **: 3. Drum Roll **: +2 damage on the next attack of all your creatures within 1 |  |
 | Knight | *** | 8 | Slash *: 2. Charge ***: 6 | Defence: -1 any |
-| Necromancer | *** | 9 | Drain Life **: 3 (heals itself 2 HP). Raise Skeletons ***: Summons 2 Skeletons (3 HP) |  |
 
 The paper card spells Lightning as "Lighting".
 
@@ -143,7 +142,6 @@ Other cards bring these into play. They can't be owned or put in a deck, and are
 | Little Bee | G | 1 | Sting G: 2G | Haste: enters untapped |
 | Sparkling | E | 2 | Zap E: 2E | Haste: enters untapped |
 | Chick | G | 3 | Peck *: 2 |  |
-| Skeleton | * | 3 | Rattle *: 2 |  |
 
 ## Instants (19)
 
@@ -163,7 +161,7 @@ Other cards bring these into play. They can't be owned or put in a deck, and are
 | Bubble | W | -1 any or -3 fire damage |
 | Tidal Force | WWW | +5 water damage, added to an attack |
 | Vitamins | G | +2 food damage, added to an attack |
-| Overgrowth | GGG | -4 any damage. Heals your king 2 HP |
+| Overgrowth | GGG | -4 any damage. Heals all your creatures on the board by 2 HP |
 | Static | E | +2 electric damage, added to an attack |
 | Force Field | EEE | -6 any damage |
 | Dodge | * | -2 any damage |
@@ -197,7 +195,7 @@ An instant can also be limited to its owner's turn (`timing: "ownTurn"`, "instan
 | Banner | ** | Your other creatures within 1 do +1 damage |
 | Booby Trap | free | When it dies: 2 untyped damage to all enemy creatures within 1 |
 
-## Effects (19)
+## Effects (18)
 
 | Card | Cost | Effect |
 |---|---|---|
@@ -212,28 +210,27 @@ An instant can also be limited to its owner's turn (`timing: "ownTurn"`, "instan
 | Rain | W | Heals all your creatures on the board by 2 HP |
 | Flood | WWW | 1 water damage to all enemy creatures on the board. Taps all enemy creatures on the board |
 | Fishing | WW | Draw 2 cards |
-| Picnic | GG | Heals your king 5 HP |
+| Picnic | GG | Heals all your creatures on the board by 4 HP |
 | Garden | GG | Summons 2 Sprouts (3 HP) |
 | Harvest | GG | Makes the resource Food x2, tapped |
 | Overcharge | E | +1 damage on the next attack of all your creatures on the board |
 | Lightning Strike | EE | 5 electric damage to a random enemy creature |
 | Power Surge | EE | Untaps all your creatures on the board |
 | Pickpocket | ** | The opponent loses a random card from the hand. Draw a card |
-| Skeleton Army | **** | Summons 3 Skeletons (3 HP) |
 
 ## Starter decks
 
-A new player chooses one. 40 cards each.
+A new player chooses one, and can buy others later ([economy.md](economy.md)). 40 cards each.
 
 | Part | Fire | Water | Food | Electric |
 |---|---|---|---|---|
-| Resources (18) | 14 Fire, 2 Fire x2, 2 No Type | 14 Water, 2 Water x2, 2 No Type | 14 Food, 2 Food x2, 2 No Type | 14 Electric, 2 Electric x2, 2 No Type |
-| Own creatures | 3 Fire Ball, 3 Campfire, 2 Lava Lump, 1 Phoenix | 3 Dace, 3 Trout, 2 Mackerel, 2 Barracuda | 3 Furry, 2 Leech, 3 Fox, 2 Chompy, 1 Blob | 3 Electric Eel, 3 Live Wire, 1 Spark, 1 Twinkle, 1 Tentacular |
-| Creatures without a type | 3 Grunt, 1 Soldier | 2 Grunt, 2 Soldier | 2 Grunt, 2 Soldier | 3 Grunt, 2 Soldier |
-| Instants | 2 Flaming Sword, 2 Fire Shield | 3 Splash, 2 Water Shield | 2 Rot, 2 Shield | 3 Zap, 1 Energy Shield |
-| Enchantments and effects | 2 Obsidian Skin, Salvage, Untap, Boost | Block, Untap, Boost | Wet, Untap, Boost | Fizz Blizz, Wet, Untap, Boost |
+| Resources (14) | 12 Fire, 2 Fire x2 | 12 Water, 2 Water x2 | 12 Food, 2 Food x2 | 12 Electric, 2 Electric x2 |
+| Own creatures | 3 Fire Ball, 3 Campfire, 2 Lava Lump, 2 Candle, 1 Phoenix | 3 Dace, 3 Trout, 3 Mackerel, 2 Barracuda, 1 Shrimp | 3 Furry, 2 Leech, 3 Fox, 2 Chompy, Blob, Bee, Mushroom | 3 Electric Eel, 3 Live Wire, Spark, Twinkle, Tentacular, Firefly, Battery |
+| Creatures without a type | 3 Grunt, 1 Soldier | 2 Grunt, 3 Soldier | 2 Grunt, 2 Soldier | 3 Grunt, 2 Soldier |
+| Instants | 2 Flaming Sword, 2 Fire Shield, 2 Kindle | 3 Splash, 2 Water Shield, Bubble | 2 Rot, 2 Shield | 3 Zap, Static, Energy Shield |
+| Enchantments and effects | 2 Obsidian Skin, Salvage, Untap, Boost | Block, Untap, Boost | 2 Moss, Wet, Untap, Boost | Fizz Blizz, Wet, Overcharge, Untap, Boost |
 
-They are made to be even: in simulated games each wins about 45-55% against each other one ([balance_report.md](balance_report.md)). The matchups are easily upset by cards that work against one type. Candle and Fire Worm (+2F against food) and Fox (Def -2E) made fire beat food and food beat electric about two times in three. After a change, run `npm run balance`.
+They are made to be even: with 1,000 simulated games for each pair, every deck won 47-54% against each other one. The [balance report](balance_report.md) plays only about 250 for each pair, so its numbers can be 6 points off by luck: it shows fire winning 61% against electric, which was 52% in 600 other games. They have 14 resources (18 before 2026-12-25), because a player sees only about 7 in a match. The matchups are easily upset by cards that work against one type. Candle and Fire Worm (+2F against food) and Fox (Def -2E) made fire beat food and food beat electric about two times in three. After a change, run `npm run balance`.
 
 Players keep the cards and the deck they were given when they chose, so a change here only reaches new players.
 

@@ -63,7 +63,7 @@ test("a starter deck can be chosen once", async () => {
   expect((await post("/api/starter", { name: "constructor" }, cookie)).status).toBe(400);
   const { body } = await post("/api/starter", { name: "water" }, cookie);
   expect(body).toMatchObject({ starter: "water", decks: [{ name: "Water starter", cards: STARTER_DECKS.water }] });
-  expect(body.collection).toMatchObject({ dace: 3, mackerel: 2, "water-x2": 2 });
+  expect(body.collection).toMatchObject({ dace: 3, mackerel: 3, "water-x2": 2 });
   expect(body.collection).not.toHaveProperty("water"); // basics are free for everyone
   expect((await post("/api/starter", { name: "fire" }, cookie)).status).toBe(409);
 });
@@ -92,9 +92,9 @@ test("decks are checked against the rules and the collection", async () => {
 test("unfinished decks can be saved, but not played", async () => {
   const oda = await TestPlayer.join(server.url, "Oda", "fire");
   const save = async (cards: string[]) => (await post("/api/decks", { name: "Draft", cards }, oda.cookie)).body.decks!.at(-1)!.id;
-  const short = await save(["fire", "candle"]);
+  const short = await save(["fire", "matchstick"]);
   expect(await oda.refusal({ type: "createRoom", deck: short })).toContain("this one has 2");
-  const missing = await save([...STARTER_DECKS.fire.slice(0, 39), "candle"]);
+  const missing = await save([...STARTER_DECKS.fire.slice(0, 39), "matchstick"]);
   expect(await oda.refusal({ type: "playBot", deck: missing, level: "easy", botDeck: "starter" })).toContain("you own 0");
 });
 

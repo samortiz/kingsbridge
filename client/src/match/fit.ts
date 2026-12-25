@@ -1,9 +1,17 @@
 import { useLayoutEffect } from "preact/hooks";
 
 /** What small cards leave out, in this order, when there is too little room. style.css has the rules for `data-fit`. */
-const LEVELS = ["all", "no-art", "no-costs", "only-damage", "one-row", "no-abilities", "no-marks"] as const;
+const LEVELS = ["all", "no-art", "no-costs", "only-damage", "one-row", "no-abilities", "one-line", "dots", "name"] as const;
+
+/** Whether a card has rules, but shows none of them. */
+function isBlank(card: HTMLElement): boolean {
+  const rules = [...card.querySelectorAll<HTMLElement>(":scope > :is(.uses, .marks)")].filter((one) => one.childElementCount > 0);
+  return rules.length > 0 && rules.every((one) => one.offsetHeight === 0);
+}
 
 function isTooFull(card: HTMLElement): boolean {
+  // An empty box would look like a mistake. At the last level there is no room for one.
+  if (card.dataset.fit !== "name" && isBlank(card)) return true;
   const { paddingLeft, paddingRight } = getComputedStyle(card);
   const [start, end] = [parseFloat(paddingLeft), card.clientWidth - parseFloat(paddingRight)];
   return [...card.children].some((child) => {

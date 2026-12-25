@@ -113,6 +113,11 @@ export function createApi(store: Store, settings: Settings, options: ApiOptions 
     if (typeof card !== "string") throw new Refused("Choose a card");
     store.buyCard(user.id, card);
   }));
+  api.post("/shop/deck", signedIn((user, req) => {
+    const { name } = fieldsOf(req);
+    if (!isStarterName(name)) throw new Refused("Choose one of the starter decks");
+    store.buyDeck(user.id, name);
+  }));
   api.post("/shop/sell", signedIn((user, req) => {
     const { card } = fieldsOf(req);
     if (typeof card !== "string") throw new Refused("Choose a card");

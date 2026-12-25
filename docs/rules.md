@@ -2,7 +2,7 @@
 
 Two players each bring a deck of exactly 40 cards. They take turns playing cards and using creatures, and win by bringing the enemy king to 0 HP. `shared/src/engine/` is the code for all of this; [cards.md](cards.md) lists the cards, and [decisions.md](decisions.md) says why some rules are as they are.
 
-- **Resource types:** fire, electric, food, water. No Type pays only for black ("any") symbols.
+- **Resource types:** fire, electric, food, water. A black ("any") symbol can be paid with any of them.
 - **Card kinds:** resource, creature, effect, enchantment, instant.
 - **Decks:** at most 3 copies of a card. Basic resources are free and unlimited.
 
@@ -42,7 +42,7 @@ There are 13 creature spaces and 2 king spaces, copied from the hand-drawn board
 
 1. Split each deck into two piles, resources and everything else, and shuffle both.
 2. Deal 5 cards each from the second pile, and put 2 resources each into play, untapped.
-3. Both kings start at 12 HP. A random player goes first in round 1.
+3. Both kings start at 14 HP. A random player goes first in round 1.
 
 ## Pace
 
@@ -63,7 +63,7 @@ Players alternate, one action per turn:
 | Use a creature | It must be untapped. Move (optional), then use one ability (optional); at least one of the two. It then taps |
 | Play an enchantment | Pay its cost and attach it to one of your own creatures, anywhere on the board |
 | Play an effect | Pay its cost, resolve it, discard it |
-| King attack | Pick one resource type and tap cards that give it, or No Type for untyped damage. Damage equals the units of that type tapped. Hits one enemy creature adjacent to your king. The king never taps, so it can attack again on a later turn |
+| King attack | Pick one resource type and tap cards that give it. Damage equals the units of that type tapped. Hits one enemy creature adjacent to your king. The king never taps, so it can attack again on a later turn |
 | Draw | Draw cards and take no more turns this round. How many depends only on the round (see Pace) |
 
 - Once a player has drawn, the other takes consecutive turns until they draw.
@@ -74,9 +74,8 @@ Players alternate, one action per turn:
 
 ## Paying costs
 
-- A coloured pip needs that type. A black pip accepts any type, including No Type.
+- A coloured pip needs that type. A black pip accepts any type.
 - All black pips in one cost must be paid with the same type, unless the cost says "mix". They don't have to match the coloured pips.
-- No Type counts as its own type here, so No Type + Fire can't pay two black pips without "mix".
 - `Water+Food` provides one of each. `Water OR Food` provides one, chosen when tapped.
 - Resource cards tap whole. Fire x2 paying a cost of 1 wastes the other half.
 - You can't tap a card that contributes nothing to the cost.
@@ -109,7 +108,7 @@ An attack holds one or more damage amounts, each with a type: fire, electric, fo
 - Creatures can attack an enemy king from any space adjacent to it.
 - Boost instants can be added to creature attacks and king attacks. The boost keeps its own type: a king's 3 food attack with Flaming Sword deals 3 food + 3 fire.
 - Shields can protect creatures or kings.
-- Healing never exceeds max HP.
+- Healing never exceeds max HP. Kings can't be healed.
 
 ## Effects that happen by themselves
 

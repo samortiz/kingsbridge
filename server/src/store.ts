@@ -1,7 +1,7 @@
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import {
-  CARD_PRICES, CARDS, checkSale, countOwnable, DECK_NAME_LENGTH, findDeckProblemsFor, findDraftProblems, findOpponent, MAX_COPIES, MAX_DECKS, openPack, PACK_PRICE, rarityOf, rewardFor,
-  sellPrice, STARTER_DECKS, type Action, type BotDeck, type BotLevel, type Deck, type EndReason, type Me, type OpenedCard, type PlayerId, type StarterName,
+  CARD_PRICES, CARDS, checkSale, countOwnable, DECK_NAME_LENGTH, DECK_OFFER_LIMIT, DECK_PRICE, deckOffer, findDeckProblemsFor, findDraftProblems, findOpponent, MAX_COPIES, MAX_DECKS, openPack, PACK_PRICE, rarityOf,
+  rewardFor, sellPrice, STARTER_DECKS, type Action, type BotDeck, type BotLevel, type Deck, type EndReason, type Me, type OpenedCard, type PlayerId, type StarterName,
 } from "@kingsbridge/shared";
 import { transaction } from "./db.ts";
 
@@ -144,7 +144,22 @@ export class Store {
       const { changes } = this.#run("UPDATE users SET starter = ? WHERE id = ? AND starter IS NULL", name, user);
       if (changes === 0) throw new Refused("You already chose a starter deck", 409);
       this.addCards(user, countOwnable(STARTER_DECKS[name]));
-      this.saveDeck(user, null, `${name[0]!.toUpperCase()}${name.slice(1)} starter`, STARTER_DECKS[name]);
+      this.#saveStarter(user, name);
+    });
+  }
+
+  #saveStarter(user: number, name: StarterName): void {
+    this.saveDeck(user, null, `${name[0]!.toUpperCase()}${name.slice(1)} starter`, STARTER_DECKS[name]);
+  }
+
+  /** A starter deck of another type. The player gets the cards they don't have yet, and the deck is saved. */
+  buyDeck(user: number, name: StarterName): void {
+    transaction(this.db, () => {
+      const offer = deckOffer(name, this.#collection(user));
+      if (!offer) throw new Refused(`This deck is only for players with at most ${DECK_OFFER_LIMIT} ${name} cards`, 409);
+      this.#charge(user, DECK_PRICE, `deck ${name}`);
+      this.addCards(user, offer.missing);
+      this.#saveStarter(user, name);
     });
   }
 

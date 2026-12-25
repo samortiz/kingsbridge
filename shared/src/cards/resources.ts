@@ -9,7 +9,6 @@ export const RESOURCES: readonly ResourceCard[] = [
   resource("water", "Water", ["water"], { basic: true }),
   resource("food", "Food", ["food"], { basic: true }),
   resource("electric", "Electric", ["electric"], { basic: true }),
-  resource("no-type", "No Type", ["none"], { basic: true }),
   resource("fire-x2", "Fire x2", ["fire", "fire"]),
   resource("water-x2", "Water x2", ["water", "water"]),
   resource("food-x2", "Food x2", ["food", "food"]),

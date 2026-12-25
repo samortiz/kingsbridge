@@ -20,9 +20,9 @@ const endRound = (state: GameState) => {
 
 describe("summoning", () => {
   test("goes to free spaces near the creature, nearest to the enemy king first", () => {
-    const state = position({ A: { resources: RICH, creatures: { M3: "necromancer", T2: "grunt" } }, B: {} });
-    const after = use(state, "M3", "Raise Skeletons");
-    expect(names(after, "A")).toEqual(["grunt T2", "necromancer M3", "skeleton M2", "skeleton T3"].toSorted());
+    const state = position({ A: { resources: RICH, creatures: { M3: "rabbit", T2: "grunt" } }, B: {} });
+    const after = use(state, "M3", "Have Babies");
+    expect(names(after, "A")).toEqual(["bunny T3", "grunt T2", "rabbit M3"]);
     expect(creatureAt(after, "T3")).toMatchObject({ hp: 3, tapped: true });
   });
 
@@ -183,23 +183,31 @@ describe("arriving, dying and every round", () => {
   });
 });
 
-test("kings are healed up to where they started, and resources can be made", () => {
-  const state = position({ A: { hand: ["picnic", "harvest"], kingHp: PACE.kingHp - 2, resources: RICH } });
-  expect(play(state, "A", "picnic").players.A.kingHp).toBe(PACE.kingHp);
+test("Picnic heals creatures but never a king, and resources can be made", () => {
+  const state = position({ A: { hand: ["picnic", "harvest"], kingHp: PACE.kingHp - 5, resources: RICH, creatures: { M3: "soldier" } } });
+  const picnic = handCard(state, "A", "picnic");
+  // A hurt king alone is no reason to play it.
+  expect(legalActions(state, "A").some((a) => "card" in a && a.card === picnic)).toBe(false);
+  creatureAt(state, "M3").hp = 1;
+  const after = play(state, "A", "picnic");
+  expect(hp(after, "M3")).toBe(5);
+  expect(after.players.A.kingHp).toBe(PACE.kingHp - 5);
   const made = play(state, "A", "harvest").players.A.resources.at(-1)!;
   expect([made.card.cardId, made.tapped]).toEqual(["food-x2", true]);
-  state.players.A.kingHp = PACE.kingHp;
-  expect(legalActions(state, "A").some((a) => "card" in a && a.card === handCard(state, "A", "picnic"))).toBe(false);
 });
 
 test("an instant can do more than protect", () => {
   let state = position({
-    A: { resources: RICH, creatures: { T3: "soldier" } }, B: { hand: ["overgrowth"], kingHp: 10, resources: RICH },
+    A: { resources: RICH, creatures: { T3: "soldier" } },
+    B: { hand: ["overgrowth"], kingHp: 10, resources: RICH, creatures: { T1: "soldier" } },
   });
+  creatureAt(state, "T1").hp = 1;
   state = use(state, "T3", "Berzerk", "KB");
   const overgrowth = handCard(state, "B", "overgrowth");
   const action = legalActions(state, "B").find((a) => a.type === "respond" && a.card === overgrowth)!;
-  // Healed by 2 first, then hit for 6 - 4.
-  expect(act(state, "B", action).players.B.kingHp).toBe(10);
+  const after = act(state, "B", action);
+  // Hit for 6 - 4, and not healed.
+  expect(after.players.B.kingHp).toBe(8);
+  expect(hp(after, "T1")).toBe(3);
   expect(getCard("overgrowth").kind).toBe("instant");
 });

@@ -17,7 +17,6 @@ export const TOKENS: readonly CreatureCard[] = [
   token("little-bee", "Little Bee", "G", 1, attack("Sting", "G", "2G"), { haste: true }),
   token("sparkling", "Sparkling", "E", 2, attack("Zap", "E", "2E"), { haste: true }),
   token("chick", "Chick", "G", 3, attack("Peck", "*", "2U")),
-  token("skeleton", "Skeleton", "*", 3, attack("Rattle", "*", "2U")),
 ];
 
 const IDS: ReadonlySet<string> = new Set(TOKENS.map(({ id }) => id));

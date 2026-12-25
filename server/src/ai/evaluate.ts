@@ -46,8 +46,6 @@ function autoWorth(effect: AutoEffect): number {
     case "healAll":
     case "charge":
       return effect.amount * 1.5;
-    case "healKing":
-      return effect.amount * 1.8;
     case "draw":
     case "discard":
       return effect.count * WORTH.card;

@@ -4,10 +4,12 @@ import {
 } from "@kingsbridge/shared";
 import { ActionButton } from "../components/ActionButton.tsx";
 import { CardBrowser } from "../components/CardBrowser.tsx";
+import { Dialog } from "../components/Dialog.tsx";
 import { BuildDialog, DeckChecker, typeName } from "../components/DeckTools.tsx";
 import { PipIcon } from "../components/Symbols.tsx";
 import { isPlayable } from "../chosenDeck.ts";
 import { change } from "../net.ts";
+import { useLeaveGuard } from "../router.tsx";
 
 interface Draft {
   /** Null for a deck that isn't saved yet. */
@@ -93,7 +95,13 @@ function DeckEditor({ me, start, onClose }: { me: Me; start: Draft; onClose: () 
   const counts = new Map<string, number>();
   for (const id of cards) counts.set(id, (counts.get(id) ?? 0) + 1);
   const problems = findDeckProblemsFor(cards, me.collection);
-  const isChanged = name !== start.name || String(cards) !== String(start.cards) || start.id === null;
+  // Taking a card out and putting it back changes nothing. A copied or built deck isn't saved yet.
+  const isChanged = name !== start.name || String(cards.toSorted()) !== String(start.cards.toSorted()) || (start.id === null && cards.length > 0);
+  const cannotSave = findDraftProblems(cards).length > 0 || !name.trim();
+  /** What the player wanted to do when asked about unsaved changes. */
+  const [leaving, setLeaving] = useState<{ go: () => unknown } | null>(null);
+  useLeaveGuard(isChanged, (go) => setLeaving({ go }));
+  const save = () => change(start.id === null ? "POST" : "PUT", start.id === null ? "/decks" : `/decks/${start.id}`, { name, cards });
 
   const limitOf = (card: Card) => (isBasic(card) ? DECK_SIZE : Math.min(MAX_COPIES, me.collection[card.id] ?? 0));
   const isFull = (card: Card) => cards.length >= DECK_SIZE || (counts.get(card.id) ?? 0) >= limitOf(card);
@@ -110,15 +118,15 @@ function DeckEditor({ me, start, onClose }: { me: Me; start: Draft; onClose: () 
           <p class={cards.length === DECK_SIZE ? "count full" : "count"} data-count><strong>{cards.length}</strong> / {DECK_SIZE} cards</p>
           <ActionButton
             class="primary"
-            disabled={findDraftProblems(cards).length > 0 || !name.trim()}
+            disabled={cannotSave}
             onClick={async () => {
-              await change(start.id === null ? "POST" : "PUT", start.id === null ? "/decks" : `/decks/${start.id}`, { name, cards });
+              await save();
               onClose();
             }}
           >
             {problems.length > 0 ? "Save unfinished" : "Save"}
           </ActionButton>
-          <button onClick={() => { if (!isChanged || confirm("Close without saving?")) onClose(); }}>Close</button>
+          <button onClick={() => (isChanged ? setLeaving({ go: () => {} }) : onClose())}>Close</button>
         </div>
         <label>Name<input value={name} maxLength={DECK_NAME_LENGTH} onInput={(e) => setName(e.currentTarget.value)} /></label>
         <Balance cards={cards} />
@@ -151,6 +159,39 @@ function DeckEditor({ me, start, onClose }: { me: Me; start: Draft; onClose: () 
         isDisabled={isFull}
         caption={(card, owned) => `${counts.get(card.id) ?? 0} in deck${owned === Infinity ? "" : `, ${owned} owned`}`}
       />
+      {leaving && (
+        <Dialog
+          label="Save your changes?"
+          closeLabel="Keep editing"
+          onClose={() => setLeaving(null)}
+          actions={
+            <>
+              <ActionButton
+                class="primary"
+                disabled={cannotSave}
+                onClick={async () => {
+                  await save();
+                  onClose();
+                  await leaving.go();
+                }}
+              >
+                {problems.length > 0 ? "Save unfinished" : "Save"}
+              </ActionButton>
+              <ActionButton
+                onClick={async () => {
+                  onClose();
+                  await leaving.go();
+                }}
+              >
+                Don't save
+              </ActionButton>
+            </>
+          }
+        >
+          <h2>Save your changes?</h2>
+          <p>{name.trim() ? `${name.trim()} has changes that aren't saved.` : "The deck needs a name before it can be saved."}</p>
+        </Dialog>
+      )}
     </main>
   );
 }

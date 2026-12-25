@@ -245,7 +245,7 @@ const TWO_TYPES = [
   creature("steam-engine", "Steam Engine", "FW*", 8, [attack("Puff", "F", "2F"), attack("Whistle", "W", "2W"), attack("Full Steam", "FW*", "3F 3W")], {
     moves: 2,
   }),
-  creature("water-lily", "Water Lily", "WG", 7, [attack("Splash", "W", "2W"), attack("Slap", "WG", "4G"), doing("Bloom", "WG", healAll(3, 1), { op: "healKing", amount: 1 })]),
+  creature("water-lily", "Water Lily", "WG", 7, [attack("Splash", "W", "2W"), attack("Slap", "WG", "4G"), doing("Bloom", "WG", healAll(3, 1))]),
   creature("swamp-monster", "Swamp Monster", "WWG*", 10, [
     attack("Grab", "G", "2G", { effects: [{ op: "tapTarget" }] }),
     attack("Drag Under", "WG*", "6W"),
@@ -294,10 +294,6 @@ const NO_TYPE = [
   creature("rat", "Rat", "*", 4, [attack("Gnaw", "*", "2U")], { moves: 2, haste: true }),
   creature("drummer", "Drummer", "**", 6, [attack("Stick", "*", "2U"), attack("Cymbal Crash", "**", "3U"), doing("Drum Roll", "**", charge(2, 1))]),
   creature("knight", "Knight", "***", 8, [attack("Slash", "*", "2U"), attack("Charge", "***", "6U")], { defence: [less("any", 1)] }),
-  creature("necromancer", "Necromancer", "***", 9, [
-    attack("Drain Life", "**", "3U", { effects: [{ op: "healSelf", amount: 2 }] }),
-    doing("Raise Skeletons", "***", summon("skeleton", 2)),
-  ]),
 ];
 
 export const CREATURES: readonly CreatureCard[] = [

@@ -1,10 +1,6 @@
 import { getCard, type Cost, type ResourceCard } from "../cards/index.ts";
-import { RESOURCE_TYPES, type DamageType } from "../types.ts";
+import { RESOURCE_TYPES, type ResourceType } from "../types.ts";
 import type { ResourceInPlay } from "./types.ts";
-
-type Unit = ResourceCard["gives"][number];
-
-const UNITS: readonly Unit[] = ["none", ...RESOURCE_TYPES];
 
 export function resourceCard(resource: ResourceInPlay): ResourceCard {
   const card = getCard(resource.card.cardId);
@@ -28,24 +24,24 @@ function remember<K extends object, V>(work: (key: K) => V): (key: K) => V {
 }
 
 /** The accepted units for each pip, one list for every way the black pips can be paid. */
-const waysToPay = remember((cost: Cost): (readonly Unit[])[][] => {
+const waysToPay = remember((cost: Cost): (readonly ResourceType[])[][] => {
   const coloured = cost.pips.filter((pip) => pip !== "any").map((pip) => [pip]);
   const black = cost.pips.length - coloured.length;
   if (black === 0) return [coloured];
   // Without "mix", all black pips take the same type.
-  const blackTypes = cost.mix || black === 1 ? [UNITS] : UNITS.map((unit) => [unit]);
-  return blackTypes.map((accepted) => [...coloured, ...Array<readonly Unit[]>(black).fill(accepted)]);
+  const blackTypes = cost.mix || black === 1 ? [RESOURCE_TYPES] : RESOURCE_TYPES.map((type) => [type]);
+  return blackTypes.map((accepted) => [...coloured, ...Array<readonly ResourceType[]>(black).fill(accepted)]);
 });
 
 /** A card while working out a payment, with the units it has left. */
 interface Purse {
   id: number;
   card: ResourceCard;
-  left: Unit[];
+  left: ResourceType[];
   used: boolean;
 }
 
-function take(purse: Purse, accepted: readonly Unit[]): (() => void) | null {
+function take(purse: Purse, accepted: readonly ResourceType[]): (() => void) | null {
   const index = purse.left.findIndex((unit) => accepted.includes(unit));
   if (index < 0) return null;
   const before = purse.left;
@@ -69,7 +65,7 @@ export function canPayWith(cost: Cost, cards: readonly ResourceInPlay[]): boolea
   if (cards.length > cost.pips.length) return false;
   const purses = openPurses(cards);
 
-  const pay = (pips: (readonly Unit[])[], next: number): boolean => {
+  const pay = (pips: (readonly ResourceType[])[], next: number): boolean => {
     if (next === pips.length) return purses.every((purse) => purse.used);
     const tried = new Set<string>();
     for (const purse of purses) {
@@ -88,7 +84,7 @@ export function canPayWith(cost: Cost, cards: readonly ResourceInPlay[]): boolea
 
 /** Lower is better: tap few units, then keep the flexible cards. */
 const reluctance = remember((card: ResourceCard): number => {
-  const flexibility = card.gives.includes("none") ? 0 : card.choice ? 3 : new Set(card.gives).size;
+  const flexibility = card.choice ? 3 : new Set(card.gives).size;
   return unitsOf(card) * 100 + flexibility;
 });
 
@@ -100,7 +96,7 @@ export function createPayer(untapped: readonly ResourceInPlay[]): (cost: Cost) =
   const purses = openPurses(untapped).sort((a, b) => reluctance(a.card) - reluctance(b.card));
   const units = purses.reduce((sum, { card }) => sum + unitsOf(card), 0);
   // The most that could be paid of each type; "or" cards count for both of theirs.
-  const most = new Map<Unit, number>();
+  const most = new Map<ResourceType, number>();
   for (const unit of purses.flatMap(({ card }) => card.gives)) most.set(unit, (most.get(unit) ?? 0) + 1);
   const known = new Map<Cost, number[] | null>();
 
@@ -109,7 +105,7 @@ export function createPayer(untapped: readonly ResourceInPlay[]): (cost: Cost) =
     let best: number[] | null = null;
     let bestScore = Infinity;
 
-    const pay = (pips: (readonly Unit[])[], next: number, score: number): void => {
+    const pay = (pips: (readonly ResourceType[])[], next: number, score: number): void => {
       if (score >= bestScore) return;
       if (next === pips.length) {
         best = purses.filter((purse) => purse.used).map((purse) => purse.id);
@@ -153,14 +149,13 @@ export const suggestPayment = (cost: Cost, untapped: readonly ResourceInPlay[]):
   createPayer(untapped)(cost);
 
 /** The damage a king deals by tapping this card for one type. 0 if it doesn't give that type. */
-export function kingDamageFrom(card: ResourceCard, type: DamageType): number {
-  const unit = type === "untyped" ? "none" : type;
-  const matching = card.gives.filter((given) => given === unit).length;
+export function kingDamageFrom(card: ResourceCard, type: ResourceType): number {
+  const matching = card.gives.filter((given) => given === type).length;
   return card.choice ? Math.min(matching, 1) : matching;
 }
 
 /** For each damage amount a king can deal exactly, the least wasteful cards to tap. */
-export function kingPayments(type: DamageType, untapped: readonly ResourceInPlay[]): number[][] {
+export function kingPayments(type: ResourceType, untapped: readonly ResourceInPlay[]): number[][] {
   const sources = untapped
     .map((resource) => ({ id: resource.card.id, card: resourceCard(resource) }))
     .filter(({ card }) => kingDamageFrom(card, type) > 0)

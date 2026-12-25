@@ -18,7 +18,7 @@ Needs Node 22.13 or newer.
 | `npm run balance` | Looks for cards that are too strong or weak, and writes [docs/balance_report.md](docs/balance_report.md) |
 | `npm run check` | Type check, lint, tests and build |
 
-To play with a friend at one computer, no account is needed: choose "Play on this screen". The browser tests use your installed Google Chrome.
+The browser tests use your installed Google Chrome.
 
 The game also works on phones and tablets: run `npm run lan` and open the address of this computer there (see [docs/hosting.md](docs/hosting.md)).
 

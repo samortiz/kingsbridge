@@ -8,7 +8,7 @@ import { nextRandom, randomInt, shuffle } from "./rng.ts";
 import {
   abilitiesOf, attackBonusOf, canDraw, costToUse, creatureCard, creatureRef, creaturesIn, defencesAt, drawCount, enchantable,
   findCreature, isAttack, jumpOf, jumpSpaces, MADE, kingSpace, kingTargets, maxHpOf, needsTarget, opponentOf,
-  PACE, playerToAct, regrowOf, resourcesIn, routes, sameTarget, spawnSpaces, summonSpaces, targetsFor, thornsOf, traitsOf, wouldHelp,
+  playerToAct, regrowOf, resourcesIn, routes, sameTarget, spawnSpaces, summonSpaces, targetsFor, thornsOf, traitsOf, wouldHelp,
 } from "./rules.ts";
 import type {
   AbilityUse, Action, ActionResult, Attack, CardInstance, Creature, GameEvent, GameState, PlayerId, PlayerState,
@@ -302,14 +302,6 @@ class Turn {
       case "healAll":
         for (const creature of creaturesIn(state, player, source, effect.range)) this.heal(creature, effect.amount);
         return;
-      case "healKing": {
-        const king = state.players[player];
-        const amount = Math.min(effect.amount, PACE.kingHp - king.kingHp);
-        if (amount <= 0) return;
-        king.kingHp += amount;
-        this.events.push({ type: "kingHealed", player, amount, hp: king.kingHp });
-        return;
-      }
       case "charge":
         for (const creature of creaturesIn(state, player, source, effect.range)) {
           creature.charge = (creature.charge ?? 0) + effect.amount;

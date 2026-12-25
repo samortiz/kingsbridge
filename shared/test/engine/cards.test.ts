@@ -99,12 +99,11 @@ const DAMAGE: Record<string, Record<string, number>> = {
   "rat": { Gnaw: 2 },
   "drummer": { Stick: 2, "Cymbal Crash": 3, "Drum Roll": 0 },
   "knight": { Slash: 2, Charge: 6 },
-  "necromancer": { "Drain Life": 3, "Raise Skeletons": 0 },
 };
 
 describe("creature attacks", () => {
   test("every creature is in the table", () => {
-    expect(Object.keys(DAMAGE)).toHaveLength(82);
+    expect(Object.keys(DAMAGE)).toHaveLength(81);
   });
   test.each(Object.entries(DAMAGE))("%s", (id, abilities) => {
     for (const [name, amount] of Object.entries(abilities)) {
@@ -569,11 +568,11 @@ describe("effects", () => {
   });
 
   test("Swap trades resources in play, and both end up tapped", () => {
-    const state = position({ A: { hand: ["swap"], resources: ["fire", "water", "food", "no-type"] }, B: { resources: ["water-x2"] } });
+    const state = position({ A: { hand: ["swap"], resources: ["fire", "water", "food", "electric"] }, B: { resources: ["water-x2"] } });
     const give = state.players.A.resources[3]!.card.id;
     const after = play(state, "A", "swap", (a) => a.type === "playEffect" && a.choose[0] === give);
     expect(after.players.A.resources[3]).toMatchObject({ card: { cardId: "water-x2", owner: "B" }, tapped: true });
-    expect(after.players.B.resources).toMatchObject([{ card: { cardId: "no-type", owner: "A" }, tapped: true }]);
+    expect(after.players.B.resources).toMatchObject([{ card: { cardId: "electric", owner: "A" }, tapped: true }]);
   });
 
   test("Fire Bomb destroys an opposing resource for good", () => {

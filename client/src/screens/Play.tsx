@@ -108,11 +108,6 @@ export function Play({ me, lobby, joinCode = "" }: { me: Me; lobby: LobbyMessage
           <p class="muted">The coins are for a win. A loss pays {REWARDS.computer.loss}.</p>
           <p class="muted">There is no clock, and you can come back to the match later.</p>
         </section>
-
-        <section class="panel">
-          <h2>One computer, two players</h2>
-          <p><Link to="/local">Play on this screen</Link></p>
-        </section>
       </div>
     </main>
   );

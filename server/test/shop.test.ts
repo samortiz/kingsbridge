@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { STARTER_DECKS, type OpenedCard } from "@kingsbridge/shared";
+import { countOwnable, DECK_PRICE, findDeckProblemsFor, getCard, rarityOf, sellPrice, STARTER_DECKS, type OpenedCard, type StarterName } from "@kingsbridge/shared";
 import type { MatchSetup } from "../src/store.ts";
 import { request, startServer, TestPlayer, type TestServer } from "./helpers.ts";
 
@@ -101,7 +101,7 @@ test("cards can be sold, as long as a complete deck is left", async () => {
   // The starter deck is the only one, and needs every card.
   expect((await sell("fire-ball")).body.error).toContain("without a complete deck");
   for (const bad of ["fire", "unicorn", 7]) expect((await sell(bad)).status).toBe(400);
-  expect((await sell("candle")).body.error).toBe("You don't have that card");
+  expect((await sell("matchstick")).body.error).toBe("You don't have that card");
 
   const other = STARTER_DECKS.fire.map((id) => (id === "fire-ball" || id === "boost" ? "fire" : id));
   await request(server.url, "POST", "/api/decks", { name: "No fire balls", cards: other }, gil.cookie);
@@ -115,4 +115,36 @@ test("cards can be sold, as long as a complete deck is left", async () => {
   expect(replies.filter(({ status }) => status === 200)).toHaveLength(2);
   expect(coinsOf(gil)).toBe(40);
   expect(ledgerOf(gil)).toBe(40);
+});
+
+test("a starter deck of another type is cheaper, for players with few cards of it", async () => {
+  const hal = await TestPlayer.join(server.url, "Hal", "fire");
+  const buy = (name: unknown) => request(server.url, "POST", "/api/shop/deck", { name }, hal.cookie);
+  expect((await buy("water")).body.error).toBe("That costs 600 coins, and you have 0");
+  for (const bad of ["unicorn", "toString", 7, null]) expect((await buy(bad)).status).toBe(400);
+  earn(hal, 41); // 1230 coins
+  expect((await buy("fire")).status).toBe(409);
+  server.store.addCards(hal.me.id, { dace: 3, trout: 2 });
+  // Many at once: only one is sold, because then there are too many water cards.
+  const replies = await Promise.all(Array.from({ length: 4 }, () => buy("water")));
+  expect(replies.filter(({ status }) => status === 200)).toHaveLength(1);
+  const { collection, decks, coins } = server.store.me(hal.me.id);
+  // Only what was missing: 3 Dace and 3 Grunts were there already.
+  expect(collection).toMatchObject({ dace: 3, trout: 3, grunt: 3, soldier: 3, "water-x2": 2, "fire-ball": 3 });
+  expect(decks.map(({ name }) => name)).toEqual(["Fire starter", "Water starter"]);
+  expect(findDeckProblemsFor(decks[1]!.cards, collection)).toEqual([]);
+  expect(coins).toBe(630);
+  expect(ledgerOf(hal)).toBe(630);
+
+  // Six cards of a type are too many.
+  server.store.addCards(hal.me.id, { fox: 3, furry: 3 });
+  expect((await buy("food")).body.error).toContain("at most 5 food cards");
+  expect(coinsOf(hal)).toBe(630);
+});
+
+test("a starter deck costs more than its cards sell for", () => {
+  for (const name of Object.keys(STARTER_DECKS) as StarterName[]) {
+    const worth = Object.entries(countOwnable(STARTER_DECKS[name])).reduce((sum, [id, count]) => sum + count * sellPrice(rarityOf(getCard(id))!), 0);
+    expect(worth, name).toBeLessThan(DECK_PRICE);
+  }
 });

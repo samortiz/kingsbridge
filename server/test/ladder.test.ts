@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { LADDER, REWARDS, STARTER_DECKS } from "@kingsbridge/shared";
 import { openDatabase } from "../src/db.ts";
 import type { MatchSetup } from "../src/store.ts";
@@ -79,6 +79,40 @@ test("a database from before the ladder is upgraded and keeps its players", () =
   finish({ store }, user, "brook", "A");
   expect(store.ladderWins(user.id)).toEqual(["brook"]);
   db.close();
-  expect(new DatabaseSync(path).prepare("PRAGMA user_version").get()).toEqual({ user_version: 2 });
+  expect(new DatabaseSync(path).prepare("PRAGMA user_version").get()).toEqual({ user_version: 3 });
+  rmSync(dir, { recursive: true });
+});
+
+test("removed cards leave decks and collections, and are paid back", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "kingsbridge-"));
+  const path = join(dir, "game.sqlite");
+  const first = openDatabase(path);
+  const [ann, ben] = ["Ann", "Ben"].map((name) => new Store(first).createUser(name, "hash")!);
+  const old = [...Array<string>(20).fill("water"), "fire", "no-type", "no-type", "skeleton-army", "grunt"];
+  const add = first.prepare("INSERT INTO decks (user_id, name, cards, updated_at) VALUES (?, ?, ?, 0)");
+  add.run(ann!.id, "Old", JSON.stringify(old));
+  add.run(ben!.id, "Fine", JSON.stringify(["food", "grunt"]));
+  first.exec(`INSERT INTO collection VALUES (${ann!.id}, 'necromancer', 2), (${ann!.id}, 'skeleton-army', 1), (${ann!.id}, 'grunt', 3), (${ben!.id}, 'grunt', 1)`);
+  first.exec("PRAGMA user_version = 2");
+  // A match that was being played with these cards.
+  const setup = {
+    id: "old", seed: "old", bot: null,
+    seats: { A: { user: ann!.id, name: "Ann", deck: old }, B: { user: ben!.id, name: "Ben", deck: old } },
+  };
+  first.prepare("INSERT INTO matches (id, player_a, player_b, setup, started_at) VALUES ('old', ?, ?, ?, 0)").run(ann!.id, ben!.id, JSON.stringify(setup));
+  first.close();
+
+  const db = openDatabase(path);
+  const store = new Store(db);
+  expect(store.me(ann!.id)).toMatchObject({ coins: 750, collection: { grunt: 3 }, decks: [{ cards: [...Array<string>(20).fill("water"), "fire", "water", "water", "water", "grunt"] }] });
+  expect(store.me(ben!.id)).toMatchObject({ coins: 0, collection: { grunt: 1 }, decks: [{ cards: ["food", "grunt"] }] });
+  expect(store.me(ann!.id)!.collection).toEqual({ grunt: 3 });
+  // The server still starts, and gives up on that match.
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  db.close();
+  server = await startServer({ path });
+  expect(log).toHaveBeenCalledWith(expect.stringContaining("Could not continue match old"));
+  log.mockRestore();
+  expect(server.store.openMatches()).toEqual([]);
   rmSync(dir, { recursive: true });
 });

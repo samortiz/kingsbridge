@@ -25,8 +25,6 @@ function autoText(effect: AutoEffect): string {
       return `Taps all enemy creatures ${near(effect.range)}`;
     case "healAll":
       return `Heals all your creatures ${near(effect.range)} by ${effect.amount} HP`;
-    case "healKing":
-      return `Heals your king ${effect.amount} HP`;
     case "charge":
       return `+${effect.amount} damage on the next attack of all your creatures ${near(effect.range)}`;
     case "untapAll":
@@ -126,7 +124,6 @@ export function describeCard(card: Card): string[] {
   const lines: string[] = [];
   switch (card.kind) {
     case "resource":
-      if (card.gives.includes("none")) lines.push("Only pays black costs");
       break;
     case "instant":
       if (card.timing === "ownTurn") lines.push("Only on your turn");

@@ -1,6 +1,6 @@
 import type { CreatureSpace } from "../board.ts";
 import type { AbilityEffect, Damage, Defence } from "../cards/index.ts";
-import type { DamageType } from "../types.ts";
+import type { ResourceType } from "../types.ts";
 import type { RngState } from "./rng.ts";
 
 export type PlayerId = "A" | "B";
@@ -122,7 +122,7 @@ export type Action =
   | { type: "playEnchantment"; card: number; creature: number; pay: number[] }
   /** `choose` depends on the card: a creature, resources, or for Swap yours and then theirs. */
   | { type: "playEffect"; card: number; choose: number[]; pay: number[] }
-  | { type: "kingAttack"; damageType: DamageType; target: number; pay: number[] }
+  | { type: "kingAttack"; damageType: ResourceType; target: number; pay: number[] }
   | { type: "draw" }
   // Answers to something pending:
   /** Plays an instant. A shield names the target it protects. */
@@ -152,7 +152,6 @@ export type GameEvent =
   | { type: "instantPlayed"; player: PlayerId; card: CardInstance; protect?: TargetRef }
   | { type: "damaged"; target: TargetRef; amount: number; blocked: number; hp: number; cause: "attack" | "cost" | "thorns" | "blast" | Status["type"] }
   | { type: "healed"; creature: number; amount: number; hp: number }
-  | { type: "kingHealed"; player: PlayerId; amount: number; hp: number }
   /** `amount` is what its next attack gets in total. */
   | { type: "charged"; creature: number; amount: number }
   | { type: "creatureSummoned"; player: PlayerId; card: CardInstance; space: CreatureSpace }

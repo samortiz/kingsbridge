@@ -1,6 +1,6 @@
 import type { DamageType, ResourceType } from "../types.ts";
 
-/** One circle in a cost. A black pip ("any") accepts every type, including No Type. */
+/** One circle in a cost. A black pip ("any") accepts every type. */
 export type Pip = ResourceType | "any";
 
 export interface Cost {
@@ -52,9 +52,8 @@ export type AutoEffect =
   /** Damages an enemy creature picked at random, several times. */
   | { op: "strike"; damage: Damage; times: number }
   | { op: "tapEnemies"; range: Range }
-  /** Heals all your creatures in range. */
+  /** Heals all your creatures in range. Nothing heals a king. */
   | { op: "healAll"; amount: number; range: Range }
-  | { op: "healKing"; amount: number }
   /** All your creatures in range do more damage with their next attack. */
   | { op: "charge"; amount: number; range: Range }
   | { op: "untapAll"; range: Range }
@@ -65,7 +64,7 @@ export type AutoEffect =
   | { op: "makeResource"; card: string };
 
 const AUTO: ReadonlySet<string> = new Set<AutoEffect["op"]>([
-  "summon", "blast", "strike", "tapEnemies", "healAll", "healKing", "charge", "untapAll", "draw", "discard", "makeResource",
+  "summon", "blast", "strike", "tapEnemies", "healAll", "charge", "untapAll", "draw", "discard", "makeResource",
 ]);
 export const isAuto = (effect: { op: string }): effect is AutoEffect => AUTO.has(effect.op);
 
@@ -124,8 +123,8 @@ interface CardBase {
 
 export interface ResourceCard extends CardBase {
   kind: "resource";
-  /** What tapping the card gives. "none" (No Type) only pays black pips. */
-  gives: readonly (ResourceType | "none")[];
+  /** What tapping the card gives. */
+  gives: readonly ResourceType[];
   /** Printed "OR": gives one of the types instead of all of them. */
   choice: boolean;
   /** Basic resources are free and unlimited in decks. */

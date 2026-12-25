@@ -18,7 +18,7 @@
     "lan": "npm run build && npm run lan -w server",
     "tunnel": "cloudflared tunnel --url http://127.0.0.1:2580",
     "reset-password": "npm run --silent reset-password -w server --",
-    "typecheck": "tsc -p shared && tsc -p server && tsc -p client && tsc -p .",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p client && tsc -p tests/board && tsc -p .",
     "lint": "eslint .",
     "test": "vitest run",
     "balance": "node --import tsx tools/balance.ts",

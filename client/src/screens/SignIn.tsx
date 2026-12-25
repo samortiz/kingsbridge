@@ -41,7 +41,7 @@ export function SignIn() {
           {isNew ? "I already have an account" : "I'm new here: create an account"}
         </button>
       </form>
-      <p><a href="/local">Play on this screen</a> without an account, or <a href="/cards">see all cards</a>.</p>
+      <p><a href="/cards">See all cards</a> without an account.</p>
     </main>
   );
 }

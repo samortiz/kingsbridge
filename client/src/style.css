@@ -128,20 +128,11 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 .use .damage svg:not(:last-child) { display: none; }
 
 /* Safari keeps its own light menus unless they are drawn here. */
-.page select, .setup select { -webkit-appearance: none; appearance: none; }
-.page label:has(> select), .setup label:has(> select) { position: relative; }
-.page label:has(> select)::after, .setup label:has(> select)::after {
+.page select { -webkit-appearance: none; appearance: none; }
+.page label:has(> select) { position: relative; }
+.page label:has(> select)::after {
   content: ""; position: absolute; right: 0.8rem; bottom: 1rem; width: 0.4rem; height: 0.4rem; pointer-events: none;
   border: solid #cbbfae; border-width: 0 2px 2px 0; transform: rotate(45deg);
-}
-
-/* Setting up a match */
-.setup { max-width: 30rem; margin: 0 auto; padding: 1.5rem; }
-.setup form { display: grid; gap: 1rem; }
-.setup fieldset { display: grid; gap: 0.6rem; border: 2px solid var(--player); border-radius: 10px; }
-.setup label:not(:has([type="checkbox"])) { display: grid; gap: 0.2rem; }
-.setup input:not([type="checkbox"]), .setup select {
-  padding: 0.4rem; border: 1px solid #7a675a; border-radius: 6px; color: inherit; background: #1d1613;
 }
 
 /* The match */
@@ -248,8 +239,16 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 [data-fit]:not([data-fit="all"]) .art,
 [data-fit]:is([data-fit="no-costs"], [data-fit="only-damage"], [data-fit="one-row"]) .uses .cost,
 [data-fit]:is([data-fit="only-damage"], [data-fit="one-row"]) .uses .mark,
-[data-fit]:is([data-fit="no-abilities"], [data-fit="no-marks"]) .uses,
-[data-fit="no-marks"] .marks { display: none; }
+[data-fit]:is([data-fit="no-abilities"], [data-fit="name"]) .uses,
+[data-fit]:is([data-fit="one-line"], [data-fit="name"]) .marks,
+[data-fit="one-line"] .uses :is(.cost, .damage ~ .mark, .mark ~ .mark),
+[data-fit="dots"] .uses > *, [data-fit="dots"] .marks > *, [data-fit="dots"] .uses ~ .marks { display: none; }
+/* One low line with the damage of each attack, and what the other abilities do. */
+[data-fit="one-line"] .uses { flex-flow: row; justify-content: center; gap: 0 3px; padding: 0; font-size: 8.5px; line-height: 1; }
+[data-fit="one-line"] .use { flex-wrap: nowrap; }
+/* There is more to read on the large card. */
+[data-fit="dots"] :is(.uses, .marks)::before { content: "•••"; font-size: 9px; line-height: 7px; letter-spacing: 2px; }
+[data-fit="dots"] :is(.uses, .marks) { justify-content: center; align-items: center; padding: 0; }
 /* The first ones are burning, infected and blinded. */
 [data-fit]:is([data-fit="one-row"], [data-fit="no-abilities"]) .marks { height: 1.2em; overflow: hidden; }
 .board .creature[data-fit]:not([data-fit="all"]) { grid-template-areas: "head head" "uses uses" "marks marks"; }
@@ -345,12 +344,29 @@ button.on { border-color: #ffd28a; box-shadow: inset 0 0 0 1px #ffd28a; }
 /* As wide as the panel, so that it fits there when a card is in the way. */
 .answer-popup {
   position: fixed; z-index: 5; left: 0; top: 0; box-sizing: border-box; display: grid; gap: 6px;
-  width: clamp(250px, 25vw, 330px); max-height: 60dvh; padding: 8px; overflow: auto;
+  width: clamp(250px, 25vw, 330px); max-height: 72dvh; padding: 8px; overflow: auto;
   border: 3px solid #ff2e55; border-radius: 12px; background: #2a211c; box-shadow: 0 6px 30px #000c; animation: popup 0.2s ease-out;
 }
 .match:has(.answer-popup) aside .controls:empty { display: none; }
 .answer-popup p { margin: 0; }
 .answer-popup .pass { position: sticky; bottom: 0; }
+.answer-popup .now { display: grid; gap: 4px; padding: 6px 8px; border-radius: 8px; background: #40322a; }
+.answer-popup small { color: #cbbfae; font-size: 0.78rem; }
+.answer-popup .answer { display: grid; gap: 4px; padding: 6px 8px; border: 2px solid #b9a893; color: #222; background: #fffdf8; text-align: left; }
+.answer-popup .answer.decisive { border-color: #35a04a; box-shadow: 0 0 0 2px #35a04a; }
+.answer-popup .card-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.answer-popup .card-line .cost { margin-left: auto; }
+.answer-popup .card-line .cost .cost { margin: 0; }
+/* What happens to one target: its name and HP, and in words whether it lives. */
+.fate { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 0.88rem; }
+.fate .art { width: 34px; height: 34px; object-fit: contain; border-radius: 6px; background: var(--tint); mix-blend-mode: normal; }
+.fate > .icon { width: 28px; height: 28px; color: var(--player); }
+.fate .who { flex: 1 1 5rem; min-width: 0; padding-left: 6px; border-left: 4px solid var(--player); }
+.fate .hp { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fate .hp strong { font-size: 1.15em; }
+.verdict { padding: 1px 6px; border-radius: 6px; color: #2a211c; background: #d8cfc0; font-size: 0.9em; font-weight: 700; white-space: nowrap; }
+.verdict.good { color: #fff; background: #23743a; }
+.verdict.bad { color: #fff; background: #b3123a; }
 @keyframes popup { from { opacity: 0; scale: 0.85; } }
 
 /* The result, in the middle of the screen. The board only gets darker, and appears first for a moment with the last blow. */
@@ -425,7 +441,6 @@ aside .offer :is(.art, small) { display: none; }
 }
 .hand-card:not(.usable) { background: #c9c1b3; }
 .hand-card.selected { box-shadow: 0 0 0 4px #fff; transform: translateY(-5px); }
-.hand-card.back { border-radius: 8px; background: repeating-linear-gradient(45deg, #6b4a86, #6b4a86 8px, #573a70 8px, #573a70 16px); }
 .hand-card .art { flex: 1; min-height: 0; max-width: 92%; margin: 2px 0; object-fit: contain; }
 .hand-card .name { font-weight: 600; line-height: 1.1; }
 .hand-card .price-hp { display: flex; justify-content: space-between; align-items: center; gap: 2px; width: 100%; }
@@ -485,8 +500,17 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
 .card-button { display: grid; gap: 0.2rem; padding: 0.3rem; background: none; border-color: transparent; text-align: left; }
 .card-button:hover:not(:disabled) { border-color: #ffd28a; }
 .card-button:disabled { opacity: 0.75; }
-.card-button.missing .card { filter: grayscale(1); opacity: 0.6; }
+.card-button.grey .card { filter: grayscale(1); opacity: 0.6; }
 .caption { font-size: 0.8rem; text-align: center; }
+/* As wide as the card, never wider. */
+.stock { width: 0; min-width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.25rem; }
+.stock .price { flex-basis: 100%; }
+.rarity, .owned { padding: 0.1rem 0.35rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+.rarity { color: #2a211c; background: #d8cfc0; text-transform: capitalize; }
+.rarity.uncommon { background: #9fc6e8; }
+.rarity.rare { background: #ffd28a; }
+.owned { box-shadow: inset 0 0 0 1px #8a7768; color: #cbbfae; }
+.owned.some { box-shadow: none; color: #fff; background: #3f7a45; }
 .dialog { box-sizing: border-box; padding: 1rem; border: 0; border-radius: 14px; color: inherit; background: #352a24; }
 .dialog::backdrop { background: #000a; }
 .dialog .content { display: grid; gap: 0.5rem; }
@@ -627,6 +651,17 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
   .hand-card .hp { font-size: 0.9rem; }
 }
 
+/* On phones the box is at the bottom, over the hand: the instants in it are all that can be played. */
+@media (max-width: 900px), (max-height: 560px) {
+  .answer-popup { inset: auto 4px 4px; width: auto; max-width: 480px; max-height: 62dvh; margin-inline: auto; padding: 6px; gap: 5px; }
+  .fate .art { width: 28px; height: 28px; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .answer-popup { inset: auto 4px 4px auto; width: clamp(270px, 46vw, 380px); max-height: calc(100dvh - 8px); }
+  .answer-popup .turn .title { font-size: 0.9rem; }
+  .answer-popup .now small:first-child { display: none; }
+}
+
 /* The log is in the menu too, and a card needs the room. */
 @media (max-height: 860px) {
   aside .detail:has(.card) + .log, aside .detail .card .art { display: none; }
@@ -736,8 +771,8 @@ button.link { border: 0; background: none; color: #ffd28a; text-decoration: unde
 
 /* Fingers need more room than a mouse pointer. */
 @media (pointer: coarse) {
-  .page button:not(.card-button), .setup button, .dialog button, .notice button, .top button, .controls button:not(.hand-card) { min-height: 42px; }
-  .page select, .page input:not([type="checkbox"]), .setup select, .setup input:not([type="checkbox"]) { min-height: 42px; }
+  .page button:not(.card-button), .dialog button, .notice button, .top button, .controls button:not(.hand-card) { min-height: 42px; }
+  .page select, .page input:not([type="checkbox"]) { min-height: 42px; }
   .deck-list li button { min-width: 42px; }
   input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
   .deck-list summary { padding: 0.6rem 0; }

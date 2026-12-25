@@ -40,7 +40,6 @@ const SOUNDS: Partial<Record<VisibleEvent["type"], Note[]>> = {
   damaged: [{ from: 190, to: 60, length: 0.18, shape: "sawtooth", volume: 0.8 }],
   missed: [{ from: 500, to: 200, length: 0.25 }],
   healed: heal,
-  kingHealed: heal,
   charged: [{ from: 300, to: 900, length: 0.2, shape: "square", volume: 0.3 }],
   creatureSummoned: [{ from: 300, to: 600, length: 0.1 }, { from: 450, to: 900, at: 0.09, length: 0.12 }],
   resourceMade: card,

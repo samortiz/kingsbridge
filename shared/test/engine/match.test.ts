@@ -10,7 +10,7 @@ import { decksFor, playRandomly } from "./random.ts";
 test("a scripted match, from the first card to a dead king", () => {
   let state: GameState = position({
     A: { hand: ["candle"], deck: Array(20).fill("grunt"), resources: ["fire"], resourceDeck: Array(20).fill("fire") },
-    B: { hand: ["dace"], deck: Array(20).fill("grunt"), resources: ["water"], resourceDeck: Array(20).fill("water") },
+    B: { kingHp: 12, hand: ["dace"], deck: Array(20).fill("grunt"), resources: ["water"], resourceDeck: Array(20).fill("water") },
   });
   const king = { kind: "king", player: "B" } as const;
 

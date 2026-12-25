@@ -29,7 +29,7 @@ The numbers for other cards follow from the first two. The limit on expensive ca
 
 ## The checker (`checkDeck`)
 
-Compares a deck with these numbers, and warns about more than two types, a type that nothing pays for, resources that no card needs, resources that don't match the costs, and many No Type resources. It also offers up to three swaps for stronger cards of the same kind that the player owns. `improveDeck` fixes the numbers and keeps as many of the deck's cards as it can.
+Compares a deck with these numbers, and warns about more than two types, a type that nothing pays for, resources that no card needs, and resources that don't match the costs. It also offers up to three swaps for stronger cards of the same kind that the player owns. `improveDeck` fixes the numbers and keeps as many of the deck's cards as it can.
 
 ## The builder (`buildDeck`)
 

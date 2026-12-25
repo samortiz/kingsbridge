@@ -348,15 +348,18 @@ export class Lobby {
   /** Continues the matches that were being played when the server stopped. */
   restore(): void {
     for (const { setup, actions } of this.#store.openMatches()) {
-      const match = new Match(setup, this.#hooks, this.#settings);
+      let match: Match | undefined;
       try {
+        match = new Match(setup, this.#hooks, this.#settings);
         match.replay(actions);
         this.#place(match);
       } catch (error) {
-        // The rules changed since, or someone is already in another match.
+        // The rules or cards changed since, or someone is already in another match.
         console.error(`Could not continue match ${setup.id}: ${String(error)}`);
-        this.#matches.delete(match);
-        match.stop();
+        if (match) {
+          this.#matches.delete(match);
+          match.stop();
+        }
         this.#store.endMatch(setup, null, "abandoned", 0);
       }
     }

@@ -2,6 +2,7 @@ export * from "./types.ts";
 export { applyAction } from "./apply.ts";
 export { previewDamage } from "./attacks.ts";
 export { damageAfter, damageTo } from "./damage.ts";
+export { forecast, type Fate } from "./forecast.ts";
 export { legalActions } from "./legal.ts";
 export { canPayWith, kingDamageFrom, resourceCard, suggestPayment } from "./payment.ts";
 export {

@@ -13,7 +13,7 @@ export const isMade = ({ id }: CardInstance): boolean => id > MADE;
 
 /** How fast a match goes. The lists are by round, and their last number is for every round after. */
 export const PACE = {
-  kingHp: 12,
+  kingHp: 14,
   openingHand: 5,
   /** Resources that enter play at the start of a round. */
   resources: [2, 1],
@@ -154,8 +154,6 @@ export function wouldHelp(state: Pick<GameState, "creatures" | "players">, playe
       return creaturesIn(state, enemy, source, effect.range).some(({ tapped }) => !tapped);
     case "healAll":
       return mine(effect.range).some((creature) => creature.hp < maxHpOf(creature));
-    case "healKing":
-      return state.players[player].kingHp < PACE.kingHp;
     case "charge":
       return mine(effect.range).length > 0;
     case "untapAll":

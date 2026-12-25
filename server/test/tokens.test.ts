@@ -6,7 +6,7 @@ import { guessState } from "../src/ai/guess.ts";
 // Decks full of summoners, which starter decks don't have.
 const DECK = [
   ...Array<string>(20).fill("food"), "beehive", "beehive", "beehive", "rabbit", "rabbit", "rabbit", "garden", "garden", "garden",
-  "mushroom", "mushroom", "mushroom", "harvest", "harvest", "harvest", "skeleton-army", "skeleton-army", "necromancer", "necromancer", "necromancer",
+  "mushroom", "mushroom", "mushroom", "harvest", "harvest", "harvest", "picnic", "picnic", "chompy", "chompy", "chompy",
 ];
 
 test("the computer plays on with summoned creatures, without mixing them up", () => {

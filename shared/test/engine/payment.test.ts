@@ -15,11 +15,9 @@ describe("which cards can pay", () => {
     ["F", ["fire", "fire"], false], // one card pays for nothing
     ["F", [], false],
     ["", [], true],
-    ["F", ["no-type"], false],
-    ["*", ["no-type"], true],
+    ["*", ["water"], true],
     ["**", ["water", "fire"], false], // black pips take one type
     ["**", ["water", "water"], true],
-    ["**", ["no-type", "fire"], false],
     ["**", ["water-and-food"], false],
     ["**", ["water-and-food", "water"], true],
     ["F**", ["fire", "water-x2"], true], // black needn't match the coloured pips
@@ -32,7 +30,7 @@ describe("which cards can pay", () => {
   });
 
   test("mix allows different types for black pips", () => {
-    expect(canPayWith(cost("***", "mix"), inPlay("fire", "no-type", "food"))).toBe(true);
+    expect(canPayWith(cost("***", "mix"), inPlay("fire", "water", "food"))).toBe(true);
     expect(canPayWith(cost("**", "mix"), inPlay("water-and-food"))).toBe(true);
   });
 });
@@ -48,7 +46,7 @@ describe("suggested payments", () => {
   });
 
   test("keep flexible cards for later", () => {
-    expect(suggest("*", "electric-or-fire", "fire", "no-type")).toEqual(["no-type"]);
+    expect(suggest("*", "electric-or-fire", "water")).toEqual(["water"]);
     expect(suggest("F", "electric-or-fire", "fire")).toEqual(["fire"]);
   });
 
@@ -58,7 +56,7 @@ describe("suggested payments", () => {
   });
 
   test("always pass the payment check, for every mix of cards and cost", () => {
-    const pool = inPlay("fire", "fire-x2", "water", "electric-and-fire", "electric-or-fire", "water-or-food", "no-type", "food-x2");
+    const pool = inPlay("fire", "fire-x2", "water", "electric-and-fire", "electric-or-fire", "water-or-food", "electric", "food-x2");
     const costs = ["F", "FF", "FF*", "F**", "FE*", "GW", "**", "***", "WW*", "FF**", "GG**"].map((pips) => cost(pips));
     for (let bits = 0; bits < 2 ** pool.length; bits++) {
       const cards = pool.filter((_, i) => bits & (1 << i));
@@ -72,11 +70,10 @@ describe("suggested payments", () => {
 });
 
 test("king payments list each reachable amount once", () => {
-  const cards = ["fire-x2", "fire", "electric-and-fire", "water", "no-type"];
+  const cards = ["fire-x2", "fire", "electric-and-fire", "water"];
   const lists = (type: Parameters<typeof kingPayments>[0]) =>
     kingPayments(type, inPlay(...cards)).map((ids) => ids.map((id) => cards[id]).sort());
   expect(lists("fire")).toEqual([["fire"], ["fire-x2"], ["fire", "fire-x2"], ["electric-and-fire", "fire", "fire-x2"]]);
-  expect(lists("untyped")).toEqual([["no-type"]]);
   expect(lists("food")).toEqual([]);
   expect(kingPayments("water", inPlay("water-x2"))).toEqual([[0]]); // 1 damage isn't possible
 });

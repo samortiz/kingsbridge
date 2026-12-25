@@ -7,7 +7,7 @@ import { creatureAt, handCard, position, ref, untapped } from "../../shared/test
 import { decksFor } from "../../shared/test/engine/random.ts";
 import {
   abilityOptions, actionFor, aim, chooseAbility, chooseBonus, chooseSpace, chooseTarget, draftFor, isPaid, isPickable, isUsable,
-  kingAmounts, kingTypes, needsConfirming, onlyAction, pickResource, quickAbility, select, selectKing, spacesFor, targetsFor, toggleKingResource, type Selection,
+  kingAmounts, kingTypes, needsConfirming, onlyAction, pickResource, select, selectKing, spacesFor, targetsFor, toggleKingResource, type Selection,
 } from "../src/match/selection.ts";
 
 const seen = (state: GameState): [PlayerView, Action[]] => [viewFor(state, "A"), legalActions(state, "A")];
@@ -97,7 +97,7 @@ test("only a real choice waits for another click", () => {
   expect(waits(position({ A: { resources: ["electric", "electric"], creatures: { B1: "twinkle" } }, B: { creatures: { T4: "soldier" } } }), "B1", 0, "T4")).toBe(false);
 
   // Which of two enchantments to steal.
-  const steal = position({ A: { resources: Array(6).fill("no-type"), creatures: { M3: "wizard-thief" } }, ...enemy });
+  const steal = position({ A: { resources: Array(6).fill("food"), creatures: { M3: "wizard-thief" } }, ...enemy });
   const { enchantments } = creatureAt(steal, "T2");
   const [thief] = abilityOptions(...seen(steal), select({ kind: "creature", id: creatureAt(steal, "M3").card.id })).filter(({ ability }) => ability.target.who === "enchanted");
   enchantments.push({ id: 9000, cardId: "dry", owner: "B" });
@@ -126,28 +126,30 @@ test("a card with one possible use needs no choice, except for a space", () => {
   expect(onlyAction([{ type: "useCreature", creature: id, moveTo: "B4", pay: [] }], { kind: "creature", id })).toBeUndefined();
 });
 
-test("choosing an ability also picks its only target, unless there is more to choose", () => {
-  const quick = (state: GameState, index: number) => {
+test("the target of an ability is always left to the player, even if there is only one", () => {
+  const choose = (state: GameState, index: number) => {
     const [view, legal] = seen(state);
     const start = select({ kind: "creature", id: creatureAt(state, "B2").card.id });
-    const next = quickAbility(view, legal, start, index);
+    const next = chooseAbility(start, index);
     const { moveFirst } = abilityOptions(view, legal, start)[index]!;
     return { action: actionFor(view, legal, next), waits: needsConfirming(view, legal, next), moveFirst };
   };
   // Far from the enemy king, which would be another target.
   const one = position({ A: { resources: ["fire", "fire"], creatures: { B2: "campfire" } }, B: { creatures: { M3: "soldier" } } });
-  expect(quick(one, 0)).toMatchObject({ action: { ability: { target: ref(one, "M3") } }, moveFirst: true });
-  expect(quick(one, 0).action).not.toHaveProperty("moveTo", expect.anything());
+  expect(choose(one, 0)).toMatchObject({ action: null, moveFirst: true });
+  // Not even if that attack is all the creature can do.
+  const id = creatureAt(one, "B2").card.id;
+  const attack = legalActions(one, "A").find((action) => action.type === "useCreature" && action.ability && !action.moveTo)!;
+  expect(onlyAction([attack], { kind: "creature", id })).toBeUndefined();
   const two = position({ A: { resources: ["fire", "fire"], creatures: { B2: "campfire" } }, B: { creatures: { M3: "soldier", B1: "grunt" } } });
-  expect(quick(two, 0)).toMatchObject({ action: null, moveFirst: true });
-  // The only target is out of reach: the player clicks it, because that also moves.
+  expect(choose(two, 0)).toMatchObject({ action: null, moveFirst: true });
   const far = position({ A: { resources: ["fire", "fire"], creatures: { B2: "campfire" } }, B: { creatures: { M1: "soldier" } } });
-  expect(quick(far, 0)).toMatchObject({ action: null, moveFirst: false });
-  // Shock could be added to an attack on everything around.
+  expect(choose(far, 0)).toMatchObject({ action: null, moveFirst: false });
+  // An attack on everything around has no target, so it starts at once, unless Shock could be added.
   const bomb = position({ A: { resources: ["electric", "electric", "fire", "fire", "fire"], creatures: { B2: "flash-bomb" } }, B: { creatures: { M3: "soldier" } } });
-  expect(quick(bomb, 1)).toMatchObject({ waits: false, moveFirst: true });
+  expect(choose(bomb, 1)).toMatchObject({ waits: false, moveFirst: true });
   creatureAt(bomb, "B2").enchantments.push({ id: 9000, cardId: "shock", owner: "A" });
-  expect(quick(bomb, 1)).toMatchObject({ waits: true, moveFirst: true });
+  expect(choose(bomb, 1)).toMatchObject({ waits: true, moveFirst: true });
 });
 
 test("Shock is added before picking the target", () => {
@@ -205,7 +207,7 @@ test("the king starts with all resources of its best type, and a click on a crea
 test("an effect card takes any of several identical resources", () => {
   const swap = effect("swapResource");
   const state = position({
-    A: { hand: [swap], resources: ["fire", "fire", "no-type", "no-type", "no-type", "no-type"] }, B: { resources: ["water", "water"] },
+    A: { hand: [swap], resources: ["fire", "fire", "food", "food", "food", "food"] }, B: { resources: ["water", "water"] },
   });
   const [view, legal] = seen(state);
   const mine = untapped(state, "A", "fire", 2)[1]!;

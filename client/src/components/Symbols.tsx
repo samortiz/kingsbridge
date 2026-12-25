@@ -1,7 +1,7 @@
 import type { Cost, Damage, DamageType, Pip } from "@kingsbridge/shared";
 import type { Icon, Mark } from "./marks.ts";
 
-type SymbolType = Pip | "none" | DamageType;
+type SymbolType = Pip | DamageType;
 
 const BOLT = "M13.5 3 7 13h4.5L9.5 21 17 10.5h-4.8z";
 
@@ -12,16 +12,15 @@ const SHAPES: Record<SymbolType, string> = {
   food: "M19 5C10 4 5 8 6 16l-1.500 3 1.500.8L7.500 17C15 18 19 13 19 5zM8.500 15.500 15 9z",
   electric: "M9 3v5H7v4a5 5 0 0 0 4 4.900V21h2v-4.100A5 5 0 0 0 17 12V8h-2V3h-2v5h-2V3z",
   any: BOLT,
-  none: BOLT,
   untyped: BOLT,
 };
 
 const NAMES: Record<SymbolType, string> = {
-  fire: "fire", water: "water", food: "food", electric: "electric", any: "any", none: "no type", untyped: "untyped",
+  fire: "fire", water: "water", food: "food", electric: "electric", any: "any", untyped: "untyped",
 };
 
 /** A resource: a type's shape inside a circle. */
-export function PipIcon({ type }: { type: Pip | "none" }) {
+export function PipIcon({ type }: { type: Pip }) {
   return (
     <svg class={`pip type-${type}`} viewBox="0 0 24 24" role="img" aria-label={NAMES[type]}>
       <title>{NAMES[type]}</title>

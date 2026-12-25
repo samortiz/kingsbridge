@@ -6,7 +6,7 @@ import { CardView } from "./CardView.tsx";
 const KINDS: CardKind[] = ["resource", "creature", "instant", "enchantment", "effect"];
 
 function hasType(card: Card, type: string): boolean {
-  const types: readonly string[] = card.kind === "resource" ? card.gives.map((one) => (one === "none" ? "any" : one)) : card.cost.pips;
+  const types: readonly string[] = card.kind === "resource" ? card.gives : card.cost.pips;
   if (type === "any") return types.every((one) => one === "any");
   // A free card such as Wet belongs to no type, so it is found under "No type".
   return types.includes(type);
@@ -16,16 +16,22 @@ const costOf = (card: Card) => (card.kind === "resource" ? 0 : card.cost.pips.le
 
 interface Props {
   collection: Collection;
-  /** Only cards that can go in a deck. */
+  /** Starts with only the cards the player has. The filter can show the others. */
   ownedOnly?: boolean;
+  /** Never shows cards the player doesn't have, and leaves out the filter for them. */
+  hideMissing?: boolean;
+  /** Leaves out the basic resources, which are free. */
+  hideBasics?: boolean;
   onPick: (card: Card) => void;
   isDisabled?: (card: Card) => boolean;
+  /** Which cards to show in grey. Without it, those the player doesn't have. */
+  isGrey?: (card: Card, owned: number) => boolean;
   /** What to show under a card. */
   caption: (card: Card, owned: number) => ComponentChildren;
 }
 
 /** All cards, with filters. */
-export function CardBrowser({ collection, ownedOnly = false, onPick, isDisabled, caption }: Props) {
+export function CardBrowser({ collection, ownedOnly = false, hideMissing = false, hideBasics = false, onPick, isDisabled, isGrey = (_, count) => count === 0, caption }: Props) {
   const [type, setType] = useState("");
   const [kind, setKind] = useState("");
   const [cost, setCost] = useState("");
@@ -38,9 +44,11 @@ export function CardBrowser({ collection, ownedOnly = false, onPick, isDisabled,
       (!type || hasType(card, type)) &&
       (!kind || card.kind === kind) &&
       (!cost || (cost === "3" ? costOf(card) >= 3 : costOf(card) === Number(cost))) &&
+      (!hideMissing || countOf(card) > 0) &&
+      (!hideBasics || !isBasic(card)) &&
       (!owned || (owned === "yes") === countOf(card) > 0) &&
       card.name.toLowerCase().includes(text.trim().toLowerCase())),
-    [type, kind, cost, owned, text, collection],
+    [type, kind, cost, owned, text, collection, hideMissing, hideBasics],
   );
 
   return (
@@ -66,18 +74,20 @@ export function CardBrowser({ collection, ownedOnly = false, onPick, isDisabled,
             <option value="0">Free</option><option value="1">1</option><option value="2">2</option><option value="3">3 or more</option>
           </select>
         </label>
-        <label>Owned
-          <select value={owned} onChange={(e) => setOwned(e.currentTarget.value)}>
-            <option value="">All</option><option value="yes">Owned</option><option value="no">Missing</option>
-          </select>
-        </label>
+        {!hideMissing && (
+          <label>Owned
+            <select value={owned} onChange={(e) => setOwned(e.currentTarget.value)}>
+              <option value="">All</option><option value="yes">Owned</option><option value="no">Missing</option>
+            </select>
+          </label>
+        )}
       </div>
       <div class="cards small">
         {cards.map((card) => (
           <button
             key={card.id}
             type="button"
-            class={`card-button ${countOf(card) === 0 ? "missing" : ""}`}
+            class={`card-button ${isGrey(card, countOf(card)) ? "grey" : ""}`}
             data-card-id={card.id}
             disabled={isDisabled?.(card)}
             onClick={() => onPick(card)}

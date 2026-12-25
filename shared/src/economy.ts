@@ -81,6 +81,20 @@ export function countOwnable(cardIds: readonly string[]): Record<string, number>
   return counts;
 }
 
+/** For moving to another type: a whole starter deck, for about a third of what its cards cost. More than all of them sell for, so nobody can earn by it. */
+export const DECK_PRICE = 600;
+/** Only for players who have at most this many cards of the deck's type. */
+export const DECK_OFFER_LIMIT = 5;
+
+/** What buying a starter deck gives a player, or null when they have too many cards of its type. */
+export function deckOffer(name: StarterName, collection: Collection): { missing: Record<string, number> } | null {
+  const isOfType = (card: Card) => (card.kind === "resource" ? card.gives : card.cost.pips).some((one) => one === name);
+  const owned = CARDS.filter(isOfType).reduce((sum, { id }) => sum + (collection[id] ?? 0), 0);
+  if (owned > DECK_OFFER_LIMIT) return null;
+  const missing = Object.entries(countOwnable(STARTER_DECKS[name])).map(([id, count]) => [id, count - (collection[id] ?? 0)] as const);
+  return { missing: Object.fromEntries(missing.filter(([, count]) => count > 0)) };
+}
+
 /** Why a player can't use this deck: broken rules first, then missing cards. */
 export function findDeckProblemsFor(deck: readonly string[], collection: Collection): string[] {
   const problems = findDeckProblems(deck);

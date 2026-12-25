@@ -1,7 +1,7 @@
 import { SPACES, isKingSpace, type CreatureSpace } from "./board.ts";
 import { BOT_DECKS, BOT_LEVELS, type BotDeck, type BotLevel, type Collection, type OpenedCard } from "./economy.ts";
 import type { AbilityUse, Action, PlayerId, PlayerView, TargetRef, VisibleEvent } from "./engine/index.ts";
-import { RESOURCE_TYPES, type DamageType } from "./types.ts";
+import { RESOURCE_TYPES, type ResourceType } from "./types.ts";
 
 // What the browser and the server say to each other.
 
@@ -127,8 +127,8 @@ const isId = (value: unknown): value is number => Number.isSafeInteger(value) &&
 const isIds = (value: unknown): value is number[] => Array.isArray(value) && value.length <= 100 && value.every(isId);
 const isSpace = (value: unknown): value is CreatureSpace =>
   typeof value === "string" && (SPACES as readonly string[]).includes(value) && !isKingSpace(value as CreatureSpace);
-const isDamageType = (value: unknown): value is DamageType =>
-  value === "untyped" || (RESOURCE_TYPES as readonly unknown[]).includes(value);
+const isResourceType = (value: unknown): value is ResourceType =>
+  (RESOURCE_TYPES as readonly unknown[]).includes(value);
 
 /** Thrown by the readers below, and never seen outside this file. */
 class Malformed extends Error {}
@@ -189,7 +189,7 @@ function readAction(value: unknown): Action {
       return { type: "playEffect", card: need(fields.card, isId), choose: need(fields.choose, isIds), pay: need(fields.pay, isIds) };
     case "kingAttack":
       return {
-        type: "kingAttack", damageType: need(fields.damageType, isDamageType), target: need(fields.target, isId), pay: need(fields.pay, isIds),
+        type: "kingAttack", damageType: need(fields.damageType, isResourceType), target: need(fields.target, isId), pay: need(fields.pay, isIds),
       };
     case "respond":
       return { type: "respond", card: need(fields.card, isId), protect: readTarget(fields.protect), pay: need(fields.pay, isIds) };

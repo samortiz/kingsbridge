@@ -42,8 +42,6 @@ export function logLines(events: readonly VisibleEvent[], before: PlayerView, na
       }
       case "healed":
         return [`${creature(event.creature)} heals ${event.amount} HP`];
-      case "kingHealed":
-        return [`${names[event.player]}'s king heals ${event.amount} HP`];
       case "charged":
         return [`${creature(event.creature)} is charged: +${event.amount} damage`];
       case "creatureSummoned":

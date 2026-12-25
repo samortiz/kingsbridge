@@ -23,7 +23,7 @@ type OtherCard = Exclude<Card, ResourceCard>;
 
 const ratingOf = (card: OtherCard): number => CARD_RATINGS[card.id] ?? 50;
 const costOf = (card: OtherCard): number => card.cost.pips.length;
-const isType = (pip: string): pip is ResourceType => pip !== "any" && pip !== "none";
+const isType = (pip: string): pip is ResourceType => pip !== "any";
 const count = <T>(list: readonly T[], test: (one: T) => boolean): number => list.filter(test).length;
 const split = (cards: readonly string[]) => {
   const all = cards.map(getCard);
@@ -240,8 +240,6 @@ export function checkDeck(deck: readonly string[], collection: Collection): Deck
     const [share, wanted] = [gives[type] / total(gives), needs[type] / total(needs)];
     if (wanted - share > 0.15) warnings.push(`${nameOf(type)} is ${percent(wanted)} of what your cards cost, but only ${percent(share)} of what your resources give.`);
   }
-  const noType = count(resources, ({ gives: given }) => given.includes("none"));
-  if (noType > 3) warnings.push(`${noType} No Type resources are a lot: they only pay for black symbols.`);
 
   // The weakest cards first, each with the best owned card of its kind that the deck's resources can pay for.
   const used = new Map<string, number>();

@@ -1,14 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clickThroughMatch, overlaps, spill, startLocal, watchErrors } from "./helpers.ts";
+import { clickThroughMatch, handOf, overlaps, spill, startBoard, watchErrors } from "./helpers.ts";
 
 for (const [i, decks] of ([["fire", "water"], ["random", "random"]] as [string, string][]).entries()) {
   test(`a whole match by mouse, ${decks.join(" against ")} (${i + 1})`, async ({ page }) => {
     test.setTimeout(60_000);
     const errors = watchErrors(page);
-    await startLocal(page, decks);
+    await startBoard(page, decks);
     // Weak kings, for a short match.
     await page.evaluate(() => {
-      const key = "kingsbridge.local-match.2";
+      const key = "kingsbridge.test-match";
       const saved = JSON.parse(localStorage.getItem(key)!);
       for (const player of ["A", "B"]) saved.state.players[player].kingHp = 5;
       localStorage.setItem(key, JSON.stringify(saved));
@@ -24,20 +24,18 @@ for (const [i, decks] of ([["fire", "water"], ["random", "random"]] as [string, 
     const { x, y, width, height } = (await over.boundingBox())!;
     expect(Math.abs(x + width / 2 - 640)).toBeLessThan(10);
     expect(Math.abs(y + height / 2 - 400)).toBeLessThan(10);
-    await page.getByRole("button", { name: "Finish" }).click();
-    await expect(page.getByRole("heading", { name: "Play on this screen" })).toBeVisible();
   });
 }
 
 test("the first turn, and a reload that keeps the match", async ({ page }) => {
-  await startLocal(page, ["fire", "fire"]);
+  await startBoard(page, ["fire", "fire"]);
   const hand = page.locator(".hand-card");
   await expect(hand).toHaveCount(5);
   await expect(page.locator(".resource-chip")).toHaveCount(4);
-  const first = await page.locator(".controls strong").first().textContent();
+  const first = (await page.locator(".hand").getAttribute("aria-label"))!.replace("'s hand", "");
   await page.getByRole("button", { name: /^Draw 1/ }).click();
   await expect(page.locator(".log")).toContainText(`${first} draws 1 card`);
-  await expect(page.locator(".controls strong").first()).not.toHaveText(first!);
+  await expect(handOf(page, first === "Ann" ? "Ben" : "Ann")).toBeVisible();
   await page.reload();
   await expect(page.locator(".log")).toContainText(`${first} draws 1 card`);
   await page.getByRole("button", { name: /^Draw 1/ }).click();
@@ -45,19 +43,10 @@ test("the first turn, and a reload that keeps the match", async ({ page }) => {
   await expect(page.locator(".resource-chip")).toHaveCount(6);
 });
 
-test("hands stay covered until the player shows them", async ({ page }) => {
-  await startLocal(page, ["fire", "water"], true);
-  await expect(page.locator(".hand-card.back")).toHaveCount(5);
-  await page.getByRole("button", { name: "Show my hand" }).click();
-  await expect(page.locator(".hand-card.back")).toHaveCount(0);
-  await page.getByRole("button", { name: /^Draw 1/ }).click();
-  await expect(page.locator(".hand-card.back")).toHaveCount(5);
-});
-
 for (const [width, height] of [[1280, 720], [1024, 768]] as const) {
   test(`everything fits at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await startLocal(page, ["fire", "water"]);
+    await startBoard(page, ["fire", "water"]);
     await clickThroughMatch(page, 5, 30);
     // Real clicks fail if something covers the button. Hovering a creature opens its card.
     const usable = page.locator(".hand-card.usable").first();
@@ -74,19 +63,21 @@ for (const [width, height] of [[1280, 720], [1024, 768]] as const) {
   });
 }
 
-/** Puts these creatures on the board of a match that has started, with Ann to choose and plenty of fire. */
-async function arrange(page: Page, creatures: [cardId: string, owner: string, space: string, enchantments?: string[]][]) {
-  await startLocal(page, ["fire", "water"]);
-  await page.evaluate((creatures) => {
-    const key = "kingsbridge.local-match.2";
+/** Puts these creatures on the board of a match that has started, with Ann to choose and plenty of one resource. */
+async function arrange(page: Page, creatures: [cardId: string, owner: string, space: string, enchantments?: string[]][], resource = "fire") {
+  await startBoard(page, ["fire", "water"]);
+  await page.evaluate(({ creatures, resource }) => {
+    const key = "kingsbridge.test-match";
     const saved = JSON.parse(localStorage.getItem(key)!);
     const { state } = saved;
     state.active = "A";
     state.creatures = creatures.map(([cardId, owner, space, enchantments = []], i) =>
       ({ card: { id: 901 + i, cardId, owner }, space, hp: 7, tapped: false, enchantments: enchantments.map((one, j) => ({ id: 1000 + 10 * i + j, cardId: one, owner })), statuses: [], missChance: 0 }));
-    state.players.A.resources = [1, 2, 3].map((i) => ({ card: { id: 950 + i, cardId: "fire", owner: "A" }, tapped: false }));
+    // No instant that could answer Ann, but something to play, or his round would end by itself.
+    state.players.B.hand = [{ id: 980, cardId: "dace", owner: "B" }];
+    state.players.A.resources = [1, 2, 3].map((i) => ({ card: { id: 950 + i, cardId: resource, owner: "A" }, tapped: false }));
     localStorage.setItem(key, JSON.stringify(saved));
-  }, creatures);
+  }, { creatures, resource });
   await page.reload();
 }
 
@@ -100,6 +91,18 @@ test("an ability is chosen from the menu, and the creature moves closer to its t
   await page.locator("[data-creature='902']").click();
   await expect(page.locator(".log")).toContainText(/Candle.*Flare.*Soldier/);
   await expect(page.locator(".space:has([data-space='T1']) [data-creature='901']")).toBeVisible();
+});
+
+test("the only target of an attack still has to be clicked", async ({ page }) => {
+  await arrange(page, [["candle", "A", "B2"], ["soldier", "B", "M3"]]);
+  await page.locator("[data-creature='901']").click();
+  await page.locator("[data-ability='0']").click();
+  await expect(page.locator(".target")).toHaveCount(1);
+  await expect(page.locator("[data-creature='902']")).toHaveClass(/target/);
+  await expect(page.locator("[data-creature='902'] .preview")).toHaveText("-2");
+  await expect(page.locator(".log")).not.toContainText("Candle");
+  await page.locator("[data-creature='902']").click();
+  await expect(page.locator(".log")).toContainText(/Candle.*Soldier/);
 });
 
 test("a click on an empty space after choosing an ability cancels it", async ({ page }) => {
@@ -174,18 +177,18 @@ test("a click anywhere outside the menu cancels", async ({ page }) => {
 });
 
 test("an ability without a target is used at once, and what it summons appears on the board", async ({ page }) => {
-  await arrange(page, [["necromancer", "A", "M3"], ["soldier", "B", "T2"]]);
+  await arrange(page, [["rabbit", "A", "M3"], ["soldier", "B", "T2"]], "food");
   await page.locator("[data-creature='901']").click();
-  await page.getByRole("group", { name: "Abilities of Necromancer" }).getByRole("button", { name: /^Raise Skeletons/ }).click();
-  await expect(page.locator(".creature.own")).toHaveCount(3);
-  await expect(page.locator(".log")).toContainText("Skeleton appears on T3 for Ann");
-  await page.locator(".creature.own", { hasText: "Skeleton" }).first().hover();
+  await page.getByRole("group", { name: "Abilities of Rabbit" }).getByRole("button", { name: /^Have Babies/ }).click();
+  await expect(page.locator(".creature.own")).toHaveCount(2);
+  await expect(page.locator(".log")).toContainText("Bunny appears on T3 for Ann");
+  await page.locator(".creature.own", { hasText: "Bunny" }).first().hover();
   await expect(page.locator("aside .card").first()).toContainText("Summoned");
 });
 
 /** Changes Ann's side of the match that was arranged. */
 const change = (page: Page, side: { hand: string[]; resources: string[] }) => page.evaluate(({ hand, resources }) => {
-  const key = "kingsbridge.local-match.2";
+  const key = "kingsbridge.test-match";
   const saved = JSON.parse(localStorage.getItem(key)!);
   const { players } = saved.state;
   players.A.hand = hand.map((cardId, i) => ({ id: 970 + i, cardId, owner: "A" }));
@@ -198,7 +201,7 @@ test("a card without choices is played by one click", async ({ page }) => {
   await change(page, { hand: ["boost", "whale"], resources: [] });
   await page.locator(".hand-card", { hasText: "Boost" }).click();
   await expect(page.locator(".log")).toContainText("Ann plays Boost");
-  await expect(page.locator(".turn")).toHaveText("Ben's turn");
+  await expect(handOf(page, "Ben")).toBeVisible();
 });
 
 test("a round without moves ends by itself", async ({ page }) => {
@@ -206,7 +209,7 @@ test("a round without moves ends by itself", async ({ page }) => {
   await change(page, { hand: ["whale"], resources: ["fire"] });
   await expect(page.locator(".controls")).toContainText("No moves left");
   await expect(page.locator(".log")).toContainText("Ann draws 1 card");
-  await expect(page.locator(".turn")).toContainText("Ben's turn");
+  await expect(handOf(page, "Ben")).toBeVisible();
 });
 
 test("the king attacks the creature that is clicked, with the marked resources", async ({ page }) => {
@@ -232,16 +235,19 @@ test("the king attacks the only creature next to it after a click on it", async 
 });
 
 test("an attack that can be answered is announced, and creatures show whose they are", async ({ page }) => {
-  await arrange(page, [["grunt", "A", "M3"], ["soldier", "B", "T3"]]);
-  await expect(page.locator(".turn")).toHaveText("Ann's turn");
+  await arrange(page, [["grunt", "A", "M3"], ["soldier", "B", "T2"]]);
+  await expect(page.locator(".turn")).toHaveText("Your turn");
+  await expect(handOf(page, "Ann")).toBeVisible();
   await expect(page.locator(".creature.own")).toContainText("Grunt");
   await expect(page.locator(".creature.enemy")).toContainText("Soldier");
   await page.evaluate(() => {
-    const key = "kingsbridge.local-match.2";
+    const key = "kingsbridge.test-match";
     const saved = JSON.parse(localStorage.getItem(key)!);
     const { state } = saved;
     state.active = "B";
     state.players.A.hand.push({ id: 990, cardId: "shield", owner: "A" });
+    // Nothing for Ben to add after Ann.
+    state.players.B.hand = [];
     state.pending = {
       type: "attack", player: "A", passes: 0,
       attack: {
@@ -252,8 +258,8 @@ test("an attack that can be answered is announced, and creatures show whose they
     localStorage.setItem(key, JSON.stringify(saved));
   });
   await page.reload();
-  await expect(page.locator(".turn.instant")).toContainText("Ann: play an instant?");
-  await expect(page.locator(".turn.instant")).toContainText("Soldier uses Slash on Grunt (-2)");
+  await expect(page.locator(".turn.instant")).toContainText("You are attacked! Play an instant?");
+  await expect(page.locator(".turn.instant")).toContainText("Soldier uses Slash");
   await expect(page.locator(".creature.attacker")).toContainText("Soldier");
   await expect(page.locator(".creature.attacked")).toContainText("Grunt");
   await expect(page.locator(".attack-lines line")).toHaveCount(1);
@@ -265,7 +271,7 @@ test("an attack that can be answered is announced, and creatures show whose they
   expect(free.popup.x + free.popup.width).toBeLessThanOrEqual(free.board.x + free.board.width);
   expect(free.popup.y + free.popup.height).toBeLessThanOrEqual(free.bar.y);
   await page.evaluate(() => {
-    const key = "kingsbridge.local-match.2";
+    const key = "kingsbridge.test-match";
     const saved = JSON.parse(localStorage.getItem(key)!);
     saved.state.creatures[0].space = "B4";
     localStorage.setItem(key, JSON.stringify(saved));
@@ -281,9 +287,67 @@ test("an attack that can be answered is announced, and creatures show whose they
   expect(detail.y + detail.height).toBeLessThanOrEqual(busy.popup.y);
   await popup.getByRole("button", { name: "Pass" }).click();
   await expect(popup).toHaveCount(0);
-  await expect(page.locator(".turn")).toHaveText("Ann's turn");
+  await expect(page.locator(".turn")).toHaveText("Your turn");
+  await expect(handOf(page, "Ann")).toBeVisible();
   await expect(page.locator(".attack-lines")).toHaveCount(0);
 });
+
+/** Sets up an attack that waits for an instant of Ann's. */
+async function underAttack(page: Page, attacker: "A" | "B", hand: string[], hp: number[], amount: number) {
+  await arrange(page, [["grunt", "A", "M3"], ["soldier", "B", "T2"]]);
+  await page.evaluate(({ attacker, hand, hp, amount }) => {
+    const key = "kingsbridge.test-match";
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    const { state } = saved;
+    state.active = attacker;
+    state.players.A.hand = hand.map((cardId, i) => ({ id: 990 + i, cardId, owner: "A" }));
+    state.players.A.resources = ["fire", "fire", "fire", "food", "food", "food"].map((cardId, i) => ({ card: { id: 950 + i, cardId, owner: "A" }, tapped: false }));
+    state.creatures[0].hp = hp[0];
+    state.creatures[1].hp = hp[1];
+    const [source, target] = attacker === "A" ? [901, 902] : [902, 901];
+    state.pending = {
+      type: "attack", player: "A", passes: 0,
+      attack: { attacker, source: { kind: "creature", id: source }, ability: "Slash", targets: [{ kind: "creature", id: target }], damage: [{ type: "untyped", amount }], effects: [], shields: [] },
+    };
+    localStorage.setItem(key, JSON.stringify(saved));
+  }, { attacker, hand, hp, amount });
+  await page.reload();
+}
+
+for (const [width, height] of [[1280, 800], [1000, 600], [390, 664], [360, 560], [640, 290]] as const) {
+  test(`one box says what each instant changes, at ${width}x${height}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    const box = page.getByRole("group", { name: "Your answer" });
+    const shot = (name: string) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-instant-${name}-${width}.png` });
+    // Defending: 4 damage kills a Grunt with 2 HP, also after Fire Shield or Dodge take 2 away.
+    await underAttack(page, "B", ["fire-shield", "dodge", "overgrowth"], [2, 7], 4);
+    await expect(box.getByRole("group", { name: "Without an instant" })).toHaveText(/Your Grunt2 → 0 HPWill die/);
+    await expect(box.locator(".answer")).toHaveCount(3);
+    // The one that saves it comes first.
+    await expect(box.locator(".answer").first()).toHaveText(/Overgrowth.*Your Grunt2 → 4 HPSaves it/);
+    await expect(box.locator(".answer").nth(1)).toHaveText(/Your Grunt2 → 0 HPStill dies/);
+    await page.waitForTimeout(300);
+    await shot("defend");
+    const fits = async () => {
+      const { x, y, width: w, height: h } = (await box.boundingBox())!;
+      expect([x >= 0, y >= 0, x + w <= width, y + h <= height]).toEqual([true, true, true, true]);
+      await expect(box.getByRole("button", { name: "Pass" })).toBeInViewport({ ratio: 1 });
+      expect(await box.evaluate((one) => one.scrollWidth - one.clientWidth)).toBeLessThanOrEqual(0);
+    };
+    await fits();
+    await box.locator(".answer").first().click();
+    await expect(box).toHaveCount(0);
+
+    // Attacking: Flaming Sword adds 3 and kills, Kindle adds 2 and doesn't.
+    await underAttack(page, "A", ["kindle", "flaming-sword"], [5, 5], 2);
+    await expect(box.getByRole("group", { name: "Without an instant" })).toHaveText(/Soldier5 → 3 HPSurvives/);
+    await expect(box.locator(".answer").first()).toHaveText(/Flaming Sword.*Soldier5 → 0 HPKills it/);
+    await expect(box.locator(".answer").last()).toHaveText(/Kindle.*Soldier5 → 1 HPStill survives/);
+    await page.waitForTimeout(300);
+    await shot("attack");
+    await fits();
+  });
+}
 
 test("the panel keeps a card with all its enchantments", async ({ page }) => {
   await arrange(page, [["fire-worm", "A", "M1", ["dry", "shock", "drip"]], ["soldier", "B", "T2"]]);

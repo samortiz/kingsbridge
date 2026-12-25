@@ -16,12 +16,11 @@ export const EFFECTS: readonly EffectCard[] = [
   auto("rain", "Rain", "W", healAll(2, "anywhere")),
   auto("flood", "Flood", "WWW", blast("1W", "anywhere"), { op: "tapEnemies", range: "anywhere" }),
   auto("fishing", "Fishing", "WW", drawCards(2)),
-  auto("picnic", "Picnic", "GG", { op: "healKing", amount: 5 }),
+  auto("picnic", "Picnic", "GG", healAll(4, "anywhere")),
   auto("garden", "Garden", "GG", summon("sprout", 2)),
   auto("harvest", "Harvest", "GG", { op: "makeResource", card: "food-x2" }),
   auto("overcharge", "Overcharge", "E", charge(1, "anywhere")),
   auto("lightning-strike", "Lightning Strike", "EE", strike("5E", 1)),
   auto("power-surge", "Power Surge", "EE", { op: "untapAll", range: "anywhere" }),
   auto("pickpocket", "Pickpocket", "**", { op: "discard", count: 1 }, drawCards(1)),
-  auto("skeleton-army", "Skeleton Army", "****", summon("skeleton", 3)),
 ];

@@ -1,5 +1,5 @@
 import type { Damage } from "../cards/index.ts";
-import type { DamageType } from "../types.ts";
+import type { ResourceType } from "../types.ts";
 import { damageTo } from "./damage.ts";
 import { kingDamageFrom, resourceCard } from "./payment.ts";
 import { abilitiesOf, attackBonusOf, auraDamageFor, creatureRef, findCreature, isAttack, targetsFor } from "./rules.ts";
@@ -22,7 +22,7 @@ export function creatureAttack(board: Board, creature: Creature, use: AbilityUse
   };
 }
 
-export function kingAttack(player: PlayerId, type: DamageType, cards: readonly ResourceInPlay[], target: Creature): Attack {
+export function kingAttack(player: PlayerId, type: ResourceType, cards: readonly ResourceInPlay[], target: Creature): Attack {
   const amount = cards.reduce((sum, resource) => sum + kingDamageFrom(resourceCard(resource), type), 0);
   return {
     attacker: player,

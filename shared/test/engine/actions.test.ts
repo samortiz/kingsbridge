@@ -147,7 +147,7 @@ describe("drawing and rounds", () => {
     const { players } = createGame({ seed: "start", decks: { A: STARTER_DECKS.fire, B: STARTER_DECKS.water } });
     const isResource = ({ cardId }: { cardId: string }) => getCard(cardId).kind === "resource";
     for (const player of Object.values(players)) {
-      expect(player).toMatchObject({ hand: { length: 5 }, deck: { length: 17 }, resources: [{ tapped: false }, { tapped: false }], resourceDeck: { length: 16 } });
+      expect(player).toMatchObject({ hand: { length: 5 }, deck: { length: 21 }, resources: [{ tapped: false }, { tapped: false }], resourceDeck: { length: 12 } });
       expect([...player.hand, ...player.deck].some(isResource)).toBe(false);
       expect(player.resourceDeck.every(isResource)).toBe(true);
     }

@@ -9,10 +9,10 @@ const creature = (id: string) => getCard(id) as CreatureCard;
 const ability = (id: string, name: string) => creature(id).abilities.find((a) => a.name === name)!;
 
 describe("catalogue", () => {
-  test("has 162 cards", () => {
+  test("has 159 cards", () => {
     const counts: Record<string, number> = {};
     for (const { kind } of CARDS) counts[kind] = (counts[kind] ?? 0) + 1;
-    expect(counts).toEqual({ resource: 21, creature: 82, instant: 19, enchantment: 21, effect: 19 });
+    expect(counts).toEqual({ resource: 20, creature: 81, instant: 19, enchantment: 21, effect: 18 });
   });
 
   test("has no mistakes", () => {

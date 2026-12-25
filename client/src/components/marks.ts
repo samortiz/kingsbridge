@@ -19,7 +19,7 @@ export interface Mark {
 }
 
 const icon = (name: Icon): Piece => ({ icon: name });
-const pip = (type: Damage["type"] | Pip | "none"): Piece => ({ pip: type === "untyped" || type === "none" ? "any" : type });
+const pip = (type: Damage["type"] | Pip): Piece => ({ pip: type === "untyped" ? "any" : type });
 const damage = ({ amount, type }: Damage, sign = ""): Piece[] => [`${sign}${amount}`, pip(type)];
 const less = ({ amount, type }: Defence): Piece[] => [`-${amount}`, pip(type)];
 
@@ -60,8 +60,6 @@ function autoPieces(effect: AutoEffect): Piece[] {
       return [icon("burst"), icon("tap")];
     case "healAll":
       return [icon("all"), `+${effect.amount}`, icon("heart")];
-    case "healKing":
-      return [icon("king"), `+${effect.amount}`, icon("heart")];
     case "charge":
       return [icon("all"), `+${effect.amount}`, icon("bolt")];
     case "untapAll":
@@ -135,7 +133,6 @@ export function cardMarks(card: Card): Mark[] {
   const pieces: Piece[][] = [];
   switch (card.kind) {
     case "resource":
-      if (card.gives.includes("none")) pieces.push([pip("any")]);
       break;
     case "instant":
       if (card.timing === "ownTurn") pieces.push([icon("king")]);

@@ -24,7 +24,7 @@ function visibleCards(view: PlayerView, owner: PlayerView["you"]): CardInstance[
 function typesSeen(cards: readonly CardInstance[]): ResourceType[] {
   const types = cards.flatMap(({ cardId }) => {
     const card = getCard(cardId);
-    return card.kind === "resource" ? card.gives.filter((type) => type !== "none") : typesOf(card.cost);
+    return card.kind === "resource" ? card.gives : typesOf(card.cost);
   });
   return [...new Set(types)];
 }

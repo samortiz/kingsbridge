@@ -81,6 +81,25 @@ const MIGRATIONS = [
     PRIMARY KEY (user_id, opponent)
   ) STRICT, WITHOUT ROWID;
   `,
+  // No Type resources and the skeleton cards left the game. In decks, the most used basic resource takes their place,
+  // so that complete decks stay complete. Owned cards are paid back at their full price.
+  `
+  UPDATE decks SET cards = (
+    SELECT json_group_array(CASE WHEN value IN ('no-type', 'necromancer', 'skeleton-army') THEN coalesce((
+      SELECT value FROM json_each(decks.cards) WHERE value IN ('fire', 'water', 'food', 'electric')
+      GROUP BY value ORDER BY count(*) DESC, value LIMIT 1
+    ), 'fire') ELSE value END)
+    FROM json_each(decks.cards)
+  )
+  WHERE EXISTS (SELECT 1 FROM json_each(decks.cards) WHERE value IN ('no-type', 'necromancer', 'skeleton-army'));
+
+  INSERT INTO ledger (user_id, change, reason, created_at)
+    SELECT user_id, 250 * count, 'removed ' || card_id, unixepoch() * 1000 FROM collection WHERE card_id IN ('necromancer', 'skeleton-army');
+  UPDATE users SET coins = coins + (
+    SELECT coalesce(sum(250 * count), 0) FROM collection WHERE user_id = users.id AND card_id IN ('necromancer', 'skeleton-army')
+  );
+  DELETE FROM collection WHERE card_id IN ('necromancer', 'skeleton-army');
+  `,
 ];
 
 /** Opens the database, creating or upgrading it as needed. */

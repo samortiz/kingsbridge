@@ -59,7 +59,7 @@ export function playRandomly(game: number, before?: (state: GameState, action: A
 }
 
 /** Enough for every card and ability to be used. */
-const PER_PART = 120;
+const PER_PART = 150;
 
 /** Plays random matches. Two test files each take a part, so that they run side by side. */
 export function testRandomMatches(part: number): void {

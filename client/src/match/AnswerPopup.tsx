@@ -4,11 +4,15 @@ import type { PlayerView } from "@kingsbridge/shared";
 
 const MARGIN = 8;
 
-/** A decision during someone's round, such as an instant: in the corner of the board above the player's own bar, or beside the board if that would cover a card. */
-export function AnswerPopup({ view, children }: { view: PlayerView; children: ComponentChildren }) {
+/** A decision during someone's round, such as an instant. On phones it covers the hand and the controls, which aren't needed then (style.css). Elsewhere it is in the corner of the board above the player's own bar, or beside the board if that would cover a card. */
+export function AnswerPopup({ view, isDocked, children }: { view: PlayerView; isDocked: boolean; children: ComponentChildren }) {
   const popup = useRef<HTMLElement>(null);
   // Not on every render: it would jump while the player points at cards.
   useLayoutEffect(() => {
+    if (isDocked) {
+      popup.current!.style.left = popup.current!.style.top = "";
+      return;
+    }
     const move = () => place(popup.current!);
     move();
     const observer = new ResizeObserver(move);
@@ -19,7 +23,7 @@ export function AnswerPopup({ view, children }: { view: PlayerView; children: Co
       const detail = document.querySelector<HTMLElement>("aside .detail");
       if (detail) detail.style.maxHeight = "";
     };
-  }, [view]);
+  }, [view, isDocked]);
   return <section class={`answer-popup player-${view.you}`} role="group" aria-label="Your answer" aria-live="polite" ref={popup}>{children}</section>;
 }
 

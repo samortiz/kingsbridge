@@ -37,24 +37,24 @@ export function deck(counts: Record<string, number>): string[] {
 /** The decks a new player chooses from. Made to be even against each other: check with `npm run balance` after a change. */
 export const STARTER_DECKS = {
   fire: deck({
-    "fire": 14, "fire-x2": 2, "no-type": 2,
-    "fire-ball": 3, "campfire": 3, "lava-lump": 2, "phoenix": 1, "grunt": 3, "soldier": 1,
-    "flaming-sword": 2, "fire-shield": 2, "obsidian-skin": 2, "salvage": 1, "untap": 1, "boost": 1,
+    "fire": 12, "fire-x2": 2,
+    "fire-ball": 3, "campfire": 3, "lava-lump": 2, "phoenix": 1, "candle": 2, "grunt": 3, "soldier": 1,
+    "flaming-sword": 2, "fire-shield": 2, "obsidian-skin": 2, "salvage": 1, "untap": 1, "boost": 1, "kindle": 2,
   }),
   water: deck({
-    "water": 14, "water-x2": 2, "no-type": 2,
-    "dace": 3, "trout": 3, "mackerel": 2, "barracuda": 2, "grunt": 2, "soldier": 2,
-    "splash": 3, "water-shield": 2, "block": 1, "untap": 1, "boost": 1,
+    "water": 12, "water-x2": 2,
+    "dace": 3, "trout": 3, "mackerel": 3, "barracuda": 2, "shrimp": 1, "grunt": 2, "soldier": 3,
+    "splash": 3, "water-shield": 2, "block": 1, "untap": 1, "boost": 1, "bubble": 1,
   }),
   food: deck({
-    "food": 14, "food-x2": 2, "no-type": 2,
-    "furry": 3, "leech": 2, "fox": 3, "chompy": 2, "blob": 1, "grunt": 2, "soldier": 2,
-    "rot": 2, "shield": 2, "wet": 1, "untap": 1, "boost": 1,
+    "food": 12, "food-x2": 2,
+    "furry": 3, "leech": 2, "fox": 3, "chompy": 2, "blob": 1, "bee": 1, "mushroom": 1, "grunt": 2, "soldier": 2,
+    "rot": 2, "shield": 2, "wet": 1, "untap": 1, "boost": 1, "moss": 2,
   }),
   electric: deck({
-    "electric": 14, "electric-x2": 2, "no-type": 2,
-    "electric-eel": 3, "live-wire": 3, "spark": 1, "twinkle": 1, "tentacular": 1, "grunt": 3, "soldier": 2,
-    "zap": 3, "energy-shield": 1, "fizz-blizz": 1, "wet": 1, "untap": 1, "boost": 1,
+    "electric": 12, "electric-x2": 2,
+    "electric-eel": 3, "live-wire": 3, "spark": 1, "twinkle": 1, "tentacular": 1, "firefly": 1, "battery": 1, "grunt": 3, "soldier": 2,
+    "zap": 3, "static": 1, "energy-shield": 1, "fizz-blizz": 1, "wet": 1, "overcharge": 1, "untap": 1, "boost": 1,
   }),
 } as const satisfies Record<string, readonly string[]>;
 
@@ -114,7 +114,7 @@ export function randomDeck(random: () => number): string[] {
   const types = shuffled(RESOURCE_TYPES).slice(0, 2);
   const fits = (card: Card) =>
     card.kind === "resource"
-      ? !card.basic && card.gives.every((type) => type !== "none" && types.includes(type))
+      ? !card.basic && card.gives.every((type) => types.includes(type))
       : card.cost.pips.every((pip) => pip === "any" || types.includes(pip));
   const pick = (kind: (card: Card) => boolean, count: number) =>
     shuffled(CARDS.filter((card) => fits(card) && kind(card)).flatMap((card) => Array<string>(MAX_COPIES).fill(card.id))).slice(0, count);

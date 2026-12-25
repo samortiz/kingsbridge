@@ -124,17 +124,15 @@ export async function newPlayer(browser: Browser, name: string, starter: string,
   return { page, name: unique, errors };
 }
 
-/** Starts a match for two players on one screen, with the same cards every time. */
-export async function startLocal(page: Page, decks: [string, string], cover = false) {
+/** Starts a match on the page for tests, with the same cards every time. Ann is at the bottom. */
+export async function startBoard(page: Page, decks: [string, string]) {
   await fixRandomness(page);
-  await page.goto("/local");
-  await page.getByLabel("Name").first().fill("Ann");
-  await page.getByLabel("Name").last().fill("Ben");
-  await page.getByLabel("Deck").first().selectOption(decks[0]);
-  await page.getByLabel("Deck").last().selectOption(decks[1]);
-  if (cover) await page.getByLabel(/Cover the hand/).check();
-  await page.getByRole("button", { name: "Start" }).click();
+  await page.goto(`/board/?a=${decks[0]}&b=${decks[1]}`);
+  await expect(page.locator(".board")).toBeVisible();
 }
+
+/** The hand on the screen, which is that of whoever has to choose. */
+export const handOf = (page: Page, name: string) => page.getByRole("region", { name: `${name}'s hand` });
 
 /** How far the page is larger than the screen. */
 export const spill = (page: Page) => page.evaluate(() => {

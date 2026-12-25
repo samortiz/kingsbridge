@@ -1,6 +1,6 @@
 import {
   abilitiesOf, canPayWith, costToUse, creatureCard, distance, getCard, kingDamageFrom, previewDamage, resourceCard, routes, sameTarget,
-  type Ability, type AbilityUse, type Action, type Cost, type CreatureSpace, type Creature, type DamageType, type PlayerView, type ResourceInPlay,
+  type Ability, type AbilityUse, type Action, type Cost, type CreatureSpace, type Creature, type ResourceType, type PlayerView, type ResourceInPlay,
   type TargetRef,
 } from "@kingsbridge/shared";
 
@@ -25,7 +25,7 @@ export interface Selection {
   withBonus?: boolean;
   /** Resources or a creature picked for an effect card. */
   choose: number[];
-  damageType?: DamageType;
+  damageType?: ResourceType;
   /** Resources to tap, once the player changes the suggested ones. */
   pay?: number[];
 }
@@ -190,6 +190,7 @@ function effectOf(view: PlayerView, id: number): string | undefined {
   return card?.kind === "effect" ? card.use.op : undefined;
 }
 
+/** Picks an ability. If it needs a target, the player always clicks it, even if there is only one. */
 export const chooseAbility = (selection: Selection, index: number): Selection => ({ ...select(selection.source), ability: index });
 
 /** Picks a space, or none. The target has to be picked again, unless the space was asked for because of it. */
@@ -249,11 +250,11 @@ export function pickResource(view: PlayerView, selection: Selection, id: number)
 
 // King's attack
 
-export function kingTypes(legal: readonly Action[], selection: Selection): DamageType[] {
+export function kingTypes(legal: readonly Action[], selection: Selection): ResourceType[] {
   return [...new Set(kingAttacks(legal, selection.target).map(({ damageType }) => damageType))];
 }
 
-const amountOf = (view: PlayerView, type: DamageType, pay: readonly number[]): number =>
+const amountOf = (view: PlayerView, type: ResourceType, pay: readonly number[]): number =>
   view.me.resources
     .filter(({ card }) => pay.includes(card.id))
     .reduce((sum, resource) => sum + kingDamageFrom(resourceCard(resource), type), 0);
@@ -267,7 +268,7 @@ export function kingAmounts(view: PlayerView, legal: readonly Action[], selectio
 }
 
 /** Starts the king's attack with every resource of one type: the one that does most damage, unless the player picks another. */
-export function selectKing(view: PlayerView, legal: readonly Action[], type?: DamageType): Selection {
+export function selectKing(view: PlayerView, legal: readonly Action[], type?: ResourceType): Selection {
   const start = select({ kind: "king" });
   const options = (type ? [type] : kingTypes(legal, start)).map((damageType) => ({ damageType, most: kingAmounts(view, legal, { ...start, damageType }).at(-1) }));
   const best = options.reduce((a, b) => ((b.most?.amount ?? 0) > (a.most?.amount ?? 0) ? b : a));
@@ -279,7 +280,7 @@ export function toggleKingResource(legal: readonly Action[], selection: Selectio
   const { id } = resource.card;
   const pay = selection.pay ?? [];
   if (pay.includes(id)) return { ...selection, pay: pay.filter((one) => one !== id) };
-  const gives = (type: DamageType) => kingDamageFrom(resourceCard(resource), type) > 0;
+  const gives = (type: ResourceType) => kingDamageFrom(resourceCard(resource), type) > 0;
   if (gives(selection.damageType!)) return { ...selection, pay: [...pay, id] };
   const other = kingTypes(legal, selection).find(gives);
   return other ? { ...selection, damageType: other, pay: [id] } : selection;
@@ -340,11 +341,11 @@ export function draftFor(view: PlayerView, legal: readonly Action[], selection: 
   return selection.pay && "pay" in draft ? { ...draft, pay: selection.pay } : draft;
 }
 
-/** The only thing to do with this card or creature, if there is no choice at all. A click on a card alone never moves anything, and the king always waits for a target. */
+/** The only thing to do with this card or creature, if there is no choice at all. A click on a card alone never moves anything, and the king and creatures always wait for a click on their target. */
 export function onlyAction(legal: readonly Action[], source: Source): Action | undefined {
   const actions = from(legal, source);
   const [only] = actions;
-  if (!only || actions.length > 1 || only.type === "kingAttack" || only.type === "playCreature" || (only.type === "useCreature" && only.moveTo)) return undefined;
+  if (!only || actions.length > 1 || only.type === "kingAttack" || only.type === "playCreature" || (only.type === "useCreature" && (only.moveTo || only.ability?.target))) return undefined;
   return only;
 }
 
@@ -357,16 +358,6 @@ export function needsConfirming(view: PlayerView, legal: readonly Action[], sele
   // Several enchantments to choose from.
   return enchantment !== undefined && selection.enchantment === undefined
     && view.creatures.find(({ card }) => target.kind === "creature" && card.id === target.id)!.enchantments.length > 1;
-}
-
-/** Picks an ability, and its target too if there is only one and it is in reach. Without a target, it is used where the creature stands. */
-export function quickAbility(view: PlayerView, legal: readonly Action[], selection: Selection, index: number): Selection {
-  const next = chooseAbility(selection, index);
-  if (canAddBonus(legal, next) || actionFor(view, legal, next)) return next;
-  const [target, ...others] = targetsFor(view, legal, next);
-  if (!target || others.length > 0) return next;
-  const aimed = chooseTarget(view, legal, next, target);
-  return aimed.space || aimed.asking ? next : aimed;
 }
 
 /** Whether an attack's extra damage (Shock) can be added to the chosen ability. */

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clickThroughMatch, newPlayer, overlaps, spill, startLocal, watchErrors } from "./helpers.ts";
+import { clickThroughMatch, handOf, newPlayer, overlaps, spill, startBoard, watchErrors } from "./helpers.ts";
 
 // Phones and tablets, with the room that is left below the browser's own bars.
 const SCREENS = {
@@ -40,15 +40,15 @@ for (const [name, [width, height]] of Object.entries(SCREENS)) {
     test.use({ viewport: { width, height }, ...touch });
     test("a match fits and can be played by touch", async ({ page }, info) => {
       const errors = watchErrors(page);
-      await startLocal(page, ["food", "water"]);
+      await startBoard(page, ["food", "water"]);
       await expect(page.locator(".hand-card")).toHaveCount(5);
 
       // A card from the hand to the board, only by tapping.
-      const first = await page.locator(".controls strong").first().textContent();
+      const first = (await page.locator(".hand").getAttribute("aria-label"))!;
       await page.locator(".hand-card.usable").first().tap();
       await page.locator(".slot:not(:disabled)").first().tap();
       await expect(page.locator(".board .creature")).toHaveCount(1);
-      await expect(page.locator(".controls strong").first()).not.toHaveText(first!);
+      await expect(page.locator(".hand")).not.toHaveAttribute("aria-label", first);
 
       for (let round = 0; round < 3; round++) {
         await clickThroughMatch(page, 5 + round, 14);
@@ -85,7 +85,7 @@ for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()
     test.use({ viewport: { width, height }, ...touch });
     test("nothing is cut off during a long match", async ({ page }) => {
       test.setTimeout(60_000);
-      await startLocal(page, ["random", "random"]);
+      await startBoard(page, ["random", "random"]);
       for (let part = 0; part < 10 && !(await page.locator("[data-finish]").count()); part++) {
         await clickThroughMatch(page, 100 * (i + 1) + part, 10);
         // Nothing appears by itself after a move and pushes the board away.
@@ -100,9 +100,9 @@ for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()
     });
 
     test("two creatures in one space, and choosing a card to keep", async ({ page }, info) => {
-      await startLocal(page, ["water", "fire"]);
+      await startBoard(page, ["water", "fire"]);
       const change = (what: "creatures" | "salvage") => page.evaluate((what) => {
-        const key = "kingsbridge.local-match.2";
+        const key = "kingsbridge.test-match";
         const saved = JSON.parse(localStorage.getItem(key)!);
         const { state } = saved;
         const creature = (id: number, cardId: string, owner: string, space: string) =>
@@ -156,6 +156,35 @@ for (const [i, [width, height]] of ([[375, 553], [667, 320]] as const).entries()
   });
 }
 
+test("a creature with more on it than fits never becomes an empty box", async ({ browser }, info) => {
+  for (const [width, height] of [[360, 560], [640, 290]] as const) {
+    const context = await browser.newContext({ viewport: { width, height }, ...touch });
+    const page = await context.newPage();
+    await startBoard(page, ["water", "fire"]);
+    await page.evaluate(() => {
+      const key = "kingsbridge.test-match";
+      const saved = JSON.parse(localStorage.getItem(key)!);
+      saved.state.active = "A";
+      saved.state.players.A.resources = [951, 952, 953].map((id) => ({ card: { id, cardId: "fire", owner: "A" }, tapped: false }));
+      saved.state.creatures = ([["phoenix", "T1"], ["princess", "T2"], ["generator", "M1"], ["fire-flower", "M2"], ["plasma-ball", "M3"], ["candle", "M4"], ["fire-ball", "B1"]] as const)
+        .map(([cardId, space], i) => ({ card: { id: 901 + i, cardId, owner: "A" }, space, hp: 5, tapped: false, enchantments: [], statuses: [], missChance: 0 }));
+      localStorage.setItem(key, JSON.stringify(saved));
+    });
+    await page.reload();
+    await expect(page.locator(".board .creature")).toHaveCount(7);
+    await expect.poll(() => cutOff(page), { timeout: 1000 }).toEqual([]);
+    const empty = await page.locator(".board .creature").evaluateAll((tiles) => tiles
+      .filter((tile) => [...tile.querySelectorAll<HTMLElement>(".uses, .marks")].every((one) => one.offsetHeight === 0)).map((tile) => tile.textContent));
+    expect(empty, `${width}x${height}`).toEqual([]);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${width}-full.png` });
+    // Its abilities can still be chosen.
+    await page.locator("[data-creature='901']").tap();
+    await expect(page.locator(".ability-menu [data-ability]")).toHaveCount(3);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-${width}-full-menu.png` });
+    await context.close();
+  }
+});
+
 test("the other pages fit on a phone, and a deck can be made there", async ({ browser }, info) => {
   const { page, errors } = await newPlayer(browser, "Gus", "food", "/", { viewport: { width: 360, height: 560 }, ...touch });
   const shot = (name: string) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-page-${name}.png` });
@@ -186,9 +215,9 @@ test("the other pages fit on a phone, and a deck can be made there", async ({ br
 
 test("holding a finger on a card opens it, and a tap plays it", async ({ browser }) => {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 664 }, ...touch })).newPage();
-  await startLocal(page, ["fire", "water"]);
+  await startBoard(page, ["fire", "water"]);
   await page.evaluate(() => {
-    const key = "kingsbridge.local-match.2";
+    const key = "kingsbridge.test-match";
     const saved = JSON.parse(localStorage.getItem(key)!);
     saved.state.active = "A";
     saved.state.players.A.hand = [{ id: 970, cardId: "boost", owner: "A" }];
@@ -204,7 +233,7 @@ test("holding a finger on a card opens it, and a tap plays it", async ({ browser
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).tap();
   await expect(card).toHaveCount(1);
   await card.tap();
-  await expect(page.locator(".turn")).toHaveText("Ben's turn");
+  await expect(handOf(page, "Ben")).toBeVisible();
 });
 
 test("a phone that was locked gets back into its match", async ({ browser }) => {
@@ -243,4 +272,31 @@ test("a challenge stays in sight on a page that was scrolled down", async ({ bro
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/challenge.png` });
   await challenge.getByRole("button", { name: "Accept" }).tap();
   await expect(page.locator(".board")).toBeVisible();
+});
+
+test("a starter deck of another type can be bought and is ready to play", async ({ browser }, info) => {
+  const { page, errors } = await newPlayer(browser, "Rich", "fire", "/", { viewport: { width: 360, height: 560 }, ...touch });
+  await page.getByRole("link", { name: "Shop" }).tap();
+  const buy = (name: string) => page.getByRole("button", { name: `Buy the ${name} deck for 600 coins` });
+  // Not for a type the player already has.
+  await expect(buy("water")).toBeEnabled();
+  await expect(buy("fire")).toHaveCount(0);
+  await buy("water").scrollIntoViewIfNeeded();
+  expect((await spill(page))[0]).toBe(0);
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-buy-deck.png` });
+  // The first answer is no.
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await buy("water").tap();
+  await expect(page.locator(".top .coins")).toHaveText("700 coins");
+  page.once("dialog", (dialog) => void dialog.accept());
+  await buy("water").tap();
+  await expect(page.locator(".top .coins")).toHaveText("100 coins");
+  await expect(page.getByRole("status")).toContainText("Your Water starter deck is ready to play");
+  await expect(page.getByRole("status")).toBeInViewport();
+  await expect(buy("water")).toHaveCount(0);
+  await expect(buy("food")).toBeDisabled();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-bought-deck.png` });
+  await page.getByRole("link", { name: "Play", exact: true }).tap();
+  await expect(page.getByRole("option", { name: "Water starter" }).first()).toBeEnabled();
+  expect(errors).toEqual([]);
 });

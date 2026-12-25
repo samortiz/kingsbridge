@@ -15,7 +15,7 @@ export function attackText(view: PlayerView, names: Names, attack: Attack): stri
 }
 
 /** Says in large letters who has to do something, and whether it is about an instant. */
-export function TurnBanner({ view, names, oneScreen, clock }: { view: PlayerView; names: Names; oneScreen: boolean; clock?: ComponentChildren }) {
+export function TurnBanner({ view, names, clock }: { view: PlayerView; names: Names; clock?: ComponentChildren }) {
   const { toAct, pending, you } = view;
   const isMine = toAct === you;
   const isInstant = pending?.type === "attack";
@@ -26,12 +26,13 @@ export function TurnBanner({ view, names, oneScreen, clock }: { view: PlayerView
   let more: string | null = null;
   if (isInstant) {
     title = !isMine ? <>{name} can play an instant</>
-      : oneScreen ? <>{name}: play an instant?</>
       : <strong>{attacked ? "You are attacked! Play an instant?" : "Add an instant to your attack?"}</strong>;
-    more = attackText(view, names, pending.attack);
+    // The box below it shows what the attack does to each target.
+    const { attack } = pending;
+    more = isMine ? `${targetName(view, names, attack.source)} ${attack.source.kind === "king" ? "attacks" : `uses ${attack.ability}`}` : attackText(view, names, attack);
   } else if (isMine) {
-    title = oneScreen ? <>{name}'s turn</> : <strong>{pending ? "Your choice" : "Your turn"}</strong>;
-    if (pending?.type === "salvage") title = oneScreen ? <>{name}: keep one card</> : <strong>Keep one card</strong>;
+    title = <strong>{pending ? "Your choice" : "Your turn"}</strong>;
+    if (pending?.type === "salvage") title = <strong>Keep one card</strong>;
     if (!pending && view.opponent.hasDrawn) more = `${names[opponentOf(you)]} has drawn, so you play on until you draw too.`;
   } else {
     title = pending ? <>{name} is choosing a card</> : <>{name}'s turn</>;

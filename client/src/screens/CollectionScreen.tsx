@@ -35,8 +35,8 @@ export function CollectionScreen({ me }: { me: Me }) {
   return (
     <main class="page">
       <h1>Your cards</h1>
-      <p>You have {found} of {kinds.length} different cards. Basic resources are free, as many as you like.</p>
-      <CardBrowser collection={me.collection} onPick={setOpen} caption={(_, owned) => (owned === Infinity ? "Unlimited" : `${owned} owned`)} />
+      <p>You have {found} of {kinds.length} different cards. Basic resources are free and unlimited, so they aren't listed here.</p>
+      <CardBrowser collection={me.collection} hideMissing hideBasics onPick={setOpen} caption={(_, owned) => `${owned} owned`} />
       {open && <CardDialog card={open} onClose={() => setOpen(null)}><Sell me={me} card={open} /></CardDialog>}
     </main>
   );

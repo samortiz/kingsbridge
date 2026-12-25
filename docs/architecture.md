@@ -138,7 +138,7 @@ Coin changes and the cards they buy are written in one transaction. `ledger` is 
 | `GET /api/invite` | Whether signing up needs an invite code |
 | `POST /api/decks`, `PUT/DELETE /api/decks/:id` | Decks, which may be unfinished. Legality and ownership are checked when a match starts |
 | `POST /api/starter` | Choose a starter deck, once |
-| `POST /api/shop/pack`, `/api/shop/card`, `/api/shop/sell` | Buying packs and cards, and selling cards |
+| `POST /api/shop/pack`, `/api/shop/card`, `/api/shop/deck`, `/api/shop/sell` | Buying packs, cards and starter decks, and selling cards |
 
 ### WebSocket messages
 

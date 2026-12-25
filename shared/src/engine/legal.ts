@@ -1,6 +1,6 @@
 import type { CreatureSpace } from "../board.ts";
 import { getCard, type Ability, type EffectCard } from "../cards/index.ts";
-import { RESOURCE_TYPES, type DamageType } from "../types.ts";
+import { RESOURCE_TYPES } from "../types.ts";
 import { damageTo } from "./damage.ts";
 import { createPayer, kingPayments } from "./payment.ts";
 import {
@@ -9,7 +9,6 @@ import {
 } from "./rules.ts";
 import type { AbilityUse, Action, Attack, Creature, GameState, PlayerId, ResourceInPlay, TargetRef } from "./types.ts";
 
-const DAMAGE_TYPES: readonly DamageType[] = [...RESOURCE_TYPES, "untyped"];
 
 const payer = (state: GameState, player: PlayerId) =>
   createPayer(state.players[player].resources.filter((resource) => !resource.tapped));
@@ -165,7 +164,7 @@ export function legalActions(state: GameState, player: PlayerId): Action[] {
   const targets = kingTargets(state, player);
   if (targets.length > 0) {
     const untapped = me.resources.filter((resource) => !resource.tapped);
-    for (const damageType of DAMAGE_TYPES) {
+    for (const damageType of RESOURCE_TYPES) {
       for (const pay of kingPayments(damageType, untapped)) {
         for (const target of targets) actions.push({ type: "kingAttack", damageType, target: target.card.id, pay });
       }
