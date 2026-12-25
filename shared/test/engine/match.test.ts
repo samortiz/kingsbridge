@@ -56,9 +56,9 @@ test("starter decks are legal, and bad decks aren't", () => {
   for (const deck of [...Object.values(STARTER_DECKS), ...Object.values(STRONG_DECKS)]) expect(findDeckProblems(deck)).toEqual([]);
   const rng = seedRng("decks");
   for (let i = 0; i < 50; i++) expect(findDeckProblems(randomDeck(() => nextRandom(rng)))).toEqual([]);
-  const deck = [...Array<string>(34).fill("fire"), ...Array<string>(4).fill("candle"), "dragon"];
+  const deck = [...Array<string>(34).fill("fire"), ...Array<string>(4).fill("candle"), "unicorn"];
   expect(findDeckProblems(deck)).toEqual([
-    "A deck needs 40 cards; this one has 39", "Candle: 4 copies, but the limit is 3", 'Unknown card "dragon"',
+    "A deck needs 40 cards; this one has 39", "Candle: 4 copies, but the limit is 3", 'Unknown card "unicorn"',
   ]);
 });
 

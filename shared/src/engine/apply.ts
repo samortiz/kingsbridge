@@ -1,19 +1,20 @@
-import { getCard, type AbilityEffect, type Card, type CardKind, type Cost, type EffectCard } from "../cards/index.ts";
+import { getCard, isAuto, isToken, type AbilityEffect, type AutoEffect, type Card, type CardKind, type Cost, type Damage, type EffectCard } from "../cards/index.ts";
 import { creatureAttack, kingAttack } from "./attacks.ts";
 import { copyState } from "./copy.ts";
 import { damageAfter, damageBefore, damageTo, total } from "./damage.ts";
 import { responsesTo } from "./legal.ts";
 import { canPayWith, kingDamageFrom, resourceCard, suggestPayment } from "./payment.ts";
-import { nextRandom, shuffle } from "./rng.ts";
+import { nextRandom, randomInt, shuffle } from "./rng.ts";
 import {
-  abilitiesOf, attackBonusOf, canDraw, costToUse, creatureCard, creatureRef, defencesOf, drawCount, enchantable,
-  findCreature, isAttack, jumpOf, jumpSpaces, kingTargets, maxHpOf, mayRedeal, needsTarget, OPENING_HAND, opponentOf,
-  playerToAct, routes, sameTarget, spawnSpaces, targetsFor,
+  abilitiesOf, attackBonusOf, canDraw, costToUse, creatureCard, creatureRef, creaturesIn, defencesAt, drawCount, enchantable,
+  findCreature, isAttack, jumpOf, jumpSpaces, KING_HP, MADE, kingSpace, kingTargets, maxHpOf, mayRedeal, needsTarget, OPENING_HAND, opponentOf,
+  playerToAct, regrowOf, routes, sameTarget, spawnSpaces, summonSpaces, targetsFor, thornsOf, traitsOf, wouldHelp,
 } from "./rules.ts";
 import type {
   AbilityUse, Action, ActionResult, Attack, CardInstance, Creature, GameEvent, GameState, PlayerId, PlayerState,
   ResourceInPlay, Status, TargetRef,
 } from "./types.ts";
+import { distance } from "../board.ts";
 
 /** Thrown for an action the rules don't allow; applyAction turns it into an error result. */
 class IllegalAction extends Error {}
@@ -100,10 +101,16 @@ class Turn {
     if (!spawnSpaces(this.state, this.player, card).includes(space)) refuse("Creatures enter on a free space next to your king");
     this.pay(card.cost, pay);
     this.removeFromHand(instance);
-    this.state.creatures.push({
-      card: instance, space, hp: card.hp, tapped: !card.traits.haste, enchantments: [], statuses: [], missChance: 0,
-    });
+    const creature = this.enter(instance, space);
     this.events.push({ type: "creaturePlayed", player: this.player, card: instance, space });
+    this.trigger(creature, "arrival", card.traits.arrival);
+  }
+
+  private enter(card: CardInstance, space: Creature["space"]): Creature {
+    const { hp, traits } = getCard(card.cardId) as Card & { kind: "creature" };
+    const creature: Creature = { card, space, hp, tapped: !traits.haste, enchantments: [], statuses: [], missChance: 0 };
+    this.state.creatures.push(creature);
+    return creature;
   }
 
   private playEnchantment({ card: id, creature: creatureId, pay }: Use<"playEnchantment">): void {
@@ -136,6 +143,11 @@ class Turn {
       owner.resources.find(({ card }) => card.id === id) ?? refuse("That resource isn't there");
 
     switch (use.op) {
+      case "auto":
+        expect(0);
+        if (!use.effects.some((effect) => wouldHelp(this.state, this.player, null, effect))) refuse("That would have no effect");
+        for (const effect of use.effects) this.auto(effect, this.player, null);
+        break;
       case "untapCreature": {
         expect(1);
         const creature = findCreature(this.state, choose[0]!);
@@ -244,10 +256,15 @@ class Turn {
     const ability = abilitiesOf(creature)[use.index]!;
     if (!isAttack(ability)) {
       this.events.push({ type: "abilityUsed", player: this.player, creature: creature.card.id, ability: ability.name });
-      for (const effect of ability.effects) this.helpfulEffect(effect, targets[0]!, use);
+      for (const effect of ability.effects) {
+        if (isAuto(effect)) this.auto(effect, this.player, creature);
+        else this.helpfulEffect(effect, targets[0]!, use);
+      }
       return;
     }
-    this.declareAttack(creatureAttack(creature, use, targets));
+    const attack = creatureAttack(this.state, creature, use, targets);
+    if (attack.damage.length > 0) creature.charge = 0;
+    this.declareAttack(attack);
   }
 
   private helpfulEffect(effect: AbilityEffect, target: TargetRef, use: AbilityUse): void {
@@ -262,6 +279,96 @@ class Turn {
       this.me.hand.push(card);
       this.events.push({ type: "enchantmentStolen", player: this.player, card, creature: creature.card.id });
     }
+  }
+
+  // Effects that happen by themselves
+
+  private trigger(creature: Creature, when: (GameEvent & { type: "triggered" })["when"], effects: readonly AutoEffect[] | undefined): void {
+    const { owner } = creature.card;
+    if (!effects?.some((effect) => wouldHelp(this.state, owner, creature, effect))) return;
+    this.events.push({ type: "triggered", card: creature.card, when });
+    for (const effect of effects) this.auto(effect, owner, creature);
+  }
+
+  private make(cardId: string, owner: PlayerId): CardInstance {
+    this.state.made = (this.state.made ?? 0) + 1;
+    return { id: MADE + this.state.made, cardId, owner };
+  }
+
+  private auto(effect: AutoEffect, player: PlayerId, source: Creature | null): void {
+    const { state } = this;
+    const enemy = opponentOf(player);
+    switch (effect.op) {
+      case "summon":
+        for (let i = 0; i < effect.count; i++) {
+          const [space] = summonSpaces(state, player, source, effect.token);
+          if (!space) return;
+          const card = this.make(effect.token, player);
+          this.enter(card, space);
+          this.events.push({ type: "creatureSummoned", player, card, space });
+        }
+        return;
+      case "blast":
+        for (const creature of creaturesIn(state, enemy, source, effect.range)) this.blast(creature, effect.damage);
+        return;
+      case "strike":
+        for (let i = 0; i < effect.times; i++) {
+          const possible = creaturesIn(state, enemy, null, "anywhere");
+          if (possible.length === 0) return;
+          this.blast(possible[randomInt(state.rng, possible.length)]!, effect.damage);
+        }
+        return;
+      case "tapEnemies":
+        for (const creature of creaturesIn(state, enemy, source, effect.range)) this.tapCreature(creature);
+        return;
+      case "healAll":
+        for (const creature of creaturesIn(state, player, source, effect.range)) this.heal(creature, effect.amount);
+        return;
+      case "healKing": {
+        const king = state.players[player];
+        const amount = Math.min(effect.amount, KING_HP - king.kingHp);
+        if (amount <= 0) return;
+        king.kingHp += amount;
+        this.events.push({ type: "kingHealed", player, amount, hp: king.kingHp });
+        return;
+      }
+      case "charge":
+        for (const creature of creaturesIn(state, player, source, effect.range)) {
+          creature.charge = (creature.charge ?? 0) + effect.amount;
+          this.events.push({ type: "charged", creature: creature.card.id, amount: creature.charge });
+        }
+        return;
+      case "untapAll":
+        for (const creature of creaturesIn(state, player, source, effect.range)) {
+          if (!creature.tapped) continue;
+          creature.tapped = false;
+          this.events.push({ type: "creatureUntapped", creature: creature.card.id });
+        }
+        return;
+      case "draw":
+        if (canDraw(state.players[player])) this.drawCards(effect.count, player);
+        return;
+      case "discard": {
+        const { hand } = state.players[enemy];
+        const cards: CardInstance[] = [];
+        while (cards.length < effect.count && hand.length > 0) cards.push(...hand.splice(randomInt(state.rng, hand.length), 1));
+        if (cards.length === 0) return;
+        for (const card of cards) this.discard(card);
+        this.events.push({ type: "cardsDiscarded", player: enemy, cards });
+        return;
+      }
+      case "makeResource": {
+        const card = this.make(effect.card, player);
+        state.players[player].resources.push({ card, tapped: true });
+        this.events.push({ type: "resourceMade", player, card });
+        return;
+      }
+    }
+  }
+
+  /** Damage that isn't an attack: reductions count, but nobody can respond. */
+  private blast(creature: Creature, damage: Damage): void {
+    this.lose(creatureRef(creature), damageAfter([damage], defencesAt(this.state, creature)), damage.amount, "blast");
   }
 
   private kingAttack(action: Use<"kingAttack">): void {
@@ -327,6 +434,7 @@ class Turn {
     this.removeFromHand(instance);
     this.discard(instance);
     this.events.push({ type: "instantPlayed", player: this.player, card: instance, ...(protect ? { protect } : {}) });
+    for (const effect of card.then ?? []) this.auto(effect, this.player, null);
     this.askForResponse(other, attack, 0);
   }
 
@@ -337,12 +445,39 @@ class Turn {
         amount = damageTo(this.state, attack, target);
         this.lose(target, amount, total(damageBefore(this.state, attack, target)), "attack");
       }
-      for (const effect of attack.effects) this.harmfulEffect(effect, target, amount);
+      for (const effect of attack.effects) this.harmfulEffect(effect, target, amount, attack);
     }
+    this.thorns(attack);
     this.selfEffects(attack, false);
   }
 
-  private harmfulEffect(effect: AbilityEffect, target: TargetRef, damageDone: number): void {
+  /** Creatures with thorns hurt an enemy creature that attacked them from close by. */
+  private thorns({ source, targets, attacker }: Attack): void {
+    if (source.kind === "king") return;
+    const user = findCreature(this.state, source.id)!;
+    for (const target of targets) {
+      const hit = target.kind === "creature" ? findCreature(this.state, target.id)! : null;
+      if (!hit || hit.card.owner === attacker || user.hp === 0 || distance(hit.space, user.space) > 1) continue;
+      const amount = thornsOf(hit);
+      if (amount > 0) this.lose(source, amount, amount, "thorns");
+    }
+  }
+
+  private tapCreature(creature: Creature): void {
+    if (creature.tapped) return;
+    creature.tapped = true;
+    this.events.push({ type: "creatureTapped", creature: creature.card.id });
+  }
+
+  private harmfulEffect(effect: AbilityEffect, target: TargetRef, damageDone: number, { attacker, targets }: Attack): void {
+    if (effect.op === "chain") {
+      const space = target.kind === "king" ? kingSpace(target.player) : findCreature(this.state, target.id)!.space;
+      for (const creature of creaturesIn(this.state, opponentOf(attacker), null, "anywhere")) {
+        const isTarget = targets.some((one) => sameTarget(one, creatureRef(creature)));
+        if (!isTarget && distance(space, creature.space) <= 1) this.blast(creature, effect.damage);
+      }
+      return;
+    }
     if (effect.op === "burn") return this.addStatus(target, { type: "burn", damage: effect.damage });
     // Kings only burn; nothing else affects them.
     if (target.kind === "king") return;
@@ -358,10 +493,7 @@ class Turn {
         this.events.push({ type: "blinded", creature: target.id });
         return;
       case "tapTarget":
-        if (creature.tapped) return;
-        creature.tapped = true;
-        this.events.push({ type: "creatureTapped", creature: target.id });
-        return;
+        return this.tapCreature(creature);
     }
   }
 
@@ -376,9 +508,10 @@ class Turn {
     if (attack.source.kind !== "creature") return;
     const user = findCreature(this.state, attack.source.id)!;
     for (const effect of attack.effects) {
-      if (effect.op === "healSelf" && !missed) this.heal(user, effect.amount);
+      if (effect.op === "healSelf" && !missed && user.hp > 0) this.heal(user, effect.amount);
+      if (isAuto(effect) && !missed) this.auto(effect, attack.attacker, user);
       if (effect.op === "damageSelf") this.lose(attack.source, effect.amount, effect.amount, "cost");
-      if (effect.op === "killSelf") this.lose(attack.source, user.hp, user.hp, "cost");
+      if (effect.op === "killSelf" && user.hp > 0) this.lose(attack.source, user.hp, user.hp, "cost");
     }
   }
 
@@ -430,22 +563,23 @@ class Turn {
     this.state.firstToDraw ??= this.player;
   }
 
-  private drawCards(count: number): void {
-    const cards = this.takeFromDeck(count);
-    this.me.hand.push(...cards);
-    this.events.push({ type: "cardsDrawn", player: this.player, cards });
+  private drawCards(count: number, player = this.player): void {
+    const cards = this.takeFromDeck(count, player);
+    this.state.players[player].hand.push(...cards);
+    this.events.push({ type: "cardsDrawn", player, cards });
   }
 
   /** Takes cards off the deck, reshuffling the discards when it runs out. */
-  private takeFromDeck(count: number): CardInstance[] {
+  private takeFromDeck(count: number, player = this.player): CardInstance[] {
+    const owner = this.state.players[player];
     const taken: CardInstance[] = [];
-    while (taken.length < count && canDraw(this.me)) {
-      if (this.me.deck.length === 0) {
-        this.me.deck = this.me.discard.splice(0);
-        shuffle(this.state.rng, this.me.deck);
-        this.events.push({ type: "deckReshuffled", player: this.player });
+    while (taken.length < count && canDraw(owner)) {
+      if (owner.deck.length === 0) {
+        owner.deck = owner.discard.splice(0);
+        shuffle(this.state.rng, owner.deck);
+        this.events.push({ type: "deckReshuffled", player });
       }
-      taken.push(this.me.deck.pop()!);
+      taken.push(owner.deck.pop()!);
     }
     return taken;
   }
@@ -478,7 +612,8 @@ class Turn {
     const { state } = this;
     const { A, B } = state.players;
     const isOver = A.kingHp === 0 || B.kingHp === 0;
-    for (const creature of state.creatures.filter(({ hp }) => hp === 0)) {
+    // One at a time, because a last wish can kill others or summon.
+    for (let creature; (creature = state.creatures.find(({ hp }) => hp === 0)); ) {
       const { raise } = creatureCard(creature).traits;
       const player = creature.card.owner;
       const open = state.players[player].resources.filter(({ tapped }) => !tapped);
@@ -486,17 +621,19 @@ class Turn {
         state.pending = { type: "raise", player, creature: creature.card.id, during };
         return false;
       }
-      this.bury(creature);
+      this.bury(creature, !isOver);
     }
     if (isOver) this.endGame(A.kingHp > 0 ? "A" : B.kingHp > 0 ? "B" : "draw");
     return !isOver;
   }
 
-  private bury(creature: Creature): void {
+  private bury(creature: Creature, hasWish = true): void {
     const { card, space, enchantments } = creature;
     this.state.creatures.splice(this.state.creatures.indexOf(creature), 1);
-    for (const lost of [card, ...enchantments]) this.discard(lost);
+    // Summoned creatures aren't cards, so they are simply gone.
+    for (const lost of [card, ...enchantments]) if (!isToken(lost.cardId)) this.discard(lost);
     this.events.push({ type: "creatureDied", card, space, enchantments });
+    if (hasWish) this.trigger(creature, "lastWish", traitsOf(creature).flatMap(({ lastWish }) => lastWish ?? []));
   }
 
   private answerRaise(action: Action, id: number, during: "turn" | "roundEnd"): void {
@@ -504,7 +641,7 @@ class Turn {
     if (action.type === "raise") {
       const raise = creatureCard(creature).traits.raise!;
       this.pay(raise.cost, action.pay);
-      Object.assign(creature, { hp: raise.hp, statuses: [], missChance: 0 });
+      Object.assign(creature, { hp: raise.hp, statuses: [], missChance: 0, charge: 0 });
       this.events.push({ type: "creatureRaised", creature: id, hp: raise.hp });
     } else if (action.type === "pass") this.bury(creature);
     else refuse("Pay to bring the creature back, or pass");
@@ -533,7 +670,7 @@ class Turn {
       for (const creature of this.state.creatures) {
         for (const status of creature.statuses.filter((one) => one.type === type)) {
           if (creature.hp === 0) break;
-          this.lose(creatureRef(creature), damageAfter([status.damage], defencesOf(creature)), status.damage.amount, type);
+          this.lose(creatureRef(creature), damageAfter([status.damage], defencesAt(this.state, creature)), status.damage.amount, type);
         }
       }
     }
@@ -548,6 +685,7 @@ class Turn {
   private finishRound(): void {
     if (!this.settleDeaths("roundEnd")) return;
     const { state } = this;
+    for (const creature of state.creatures) this.heal(creature, regrowOf(creature));
     for (const player of Object.values(state.players)) {
       for (const resource of player.resources) resource.tapped = false;
       player.discard.push(...player.discardedThisRound.splice(0));
@@ -558,6 +696,9 @@ class Turn {
     state.firstToDraw = null;
     state.round++;
     this.events.push({ type: "roundStarted", round: state.round, first: state.active });
+    for (const creature of [...state.creatures]) {
+      this.trigger(creature, "everyRound", traitsOf(creature).flatMap(({ everyRound }) => everyRound ?? []));
+    }
   }
 
   private endGame(winner: PlayerId | "draw"): void {

@@ -18,4 +18,12 @@ export const RESOURCES: readonly ResourceCard[] = [
   resource("water-and-food", "Water + Food", ["water", "food"]),
   resource("electric-or-fire", "Electric or Fire", ["electric", "fire"], { choice: true }),
   resource("water-or-food", "Water or Food", ["water", "food"], { choice: true }),
+  resource("fire-and-water", "Fire + Water", ["fire", "water"]),
+  resource("fire-and-food", "Fire + Food", ["fire", "food"]),
+  resource("water-and-electric", "Water + Electric", ["water", "electric"]),
+  resource("food-and-electric", "Food + Electric", ["food", "electric"]),
+  resource("fire-or-water", "Fire or Water", ["fire", "water"], { choice: true }),
+  resource("fire-or-food", "Fire or Food", ["fire", "food"], { choice: true }),
+  resource("water-or-electric", "Water or Electric", ["water", "electric"], { choice: true }),
+  resource("food-or-electric", "Food or Electric", ["food", "electric"], { choice: true }),
 ];

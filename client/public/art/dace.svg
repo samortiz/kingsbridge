@@ -1,8 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 1 124 69" width="360" height="200" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M6 34 C18 12 50 10 76 16 C92 20 102 28 108 38 C96 54 66 60 42 56 C22 52 8 46 6 34Z" stroke="#0d50a6" stroke-width="5.5" fill="none"/>
-  <path d="M108 38 C110 26 114 16 122 12 C120 26 120 32 118 38 C122 48 122 56 120 66 C114 58 110 50 108 38Z" stroke="#0d50a6" stroke-width="5.5" fill="none"/>
-  <path d="M54 13 L58 5 L66 12 L72 7 L76 15 L84 13" stroke="#0d50a6" stroke-width="4.5" fill="none"/>
-  <path d="M42 20 C52 30 48 38 44 44 M44 44 L42 64 M34 50 L50 48" stroke="#0d50a6" stroke-width="4.5" fill="none"/>
-  <ellipse cx="25" cy="26" rx="3.6" ry="3.6" fill="#0d50a6" stroke="none"/>
-  <path d="M10 37 L20 38 M56 34 C74 36 88 40 100 41" stroke="#8a4522" stroke-width="3" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 43 196 102" width="360" height="187" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8472c"/><stop offset="0.5" stop-color="#94201a"/><stop offset="1" stop-color="#3f0c0d"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3a4e"/><stop offset="0.42" stop-color="#5f8ba6"/><stop offset="0.62" stop-color="#e6ebe6"/><stop offset="1" stop-color="#8d9a9c"/></linearGradient></defs>
+<path d="M78 74 C86 52 104 44 118 46 C114 58 116 66 122 74Z" fill="url(#g0)" stroke="#15110f" stroke-width="2.8"/>
+<path d="M168 93 C182 84 190 66 198 58 C194 86 194 114 198 142 C190 134 182 116 168 107Z" fill="url(#g0)" stroke="#15110f" stroke-width="3"/>
+<path d="M178 96 L191 74 M178 104 L191 126 M180 100 L190 100" stroke="#fff" stroke-width="1.6" opacity="0.35"/>
+<path d="M8 100 C34.4 56 99.75999999999999 56 172 93 L172 107 C99.75999999999999 140 34.4 140 8 100Z" fill="url(#g1)" stroke="#15110f" stroke-width="3.2"/>
+<clipPath id="c0"><path d="M8 100 C34.4 56 99.75999999999999 56 172 93 L172 107 C99.75999999999999 140 34.4 140 8 100Z"/></clipPath><g clip-path="url(#c0)"><path d="M52 74 q6 8.1 12 0M64 74 q6 8.1 12 0M76 74 q6 8.1 12 0M88 74 q6 8.1 12 0M100 74 q6 8.1 12 0M112 74 q6 8.1 12 0M124 74 q6 8.1 12 0M136 74 q6 8.1 12 0M148 74 q6 8.1 12 0M160 74 q6 8.1 12 0M58 83 q6 8.1 12 0M70 83 q6 8.1 12 0M82 83 q6 8.1 12 0M94 83 q6 8.1 12 0M106 83 q6 8.1 12 0M118 83 q6 8.1 12 0M130 83 q6 8.1 12 0M142 83 q6 8.1 12 0M154 83 q6 8.1 12 0M166 83 q6 8.1 12 0M52 92 q6 8.1 12 0M64 92 q6 8.1 12 0M76 92 q6 8.1 12 0M88 92 q6 8.1 12 0M100 92 q6 8.1 12 0M112 92 q6 8.1 12 0M124 92 q6 8.1 12 0M136 92 q6 8.1 12 0M148 92 q6 8.1 12 0M160 92 q6 8.1 12 0M58 101 q6 8.1 12 0M70 101 q6 8.1 12 0M82 101 q6 8.1 12 0M94 101 q6 8.1 12 0M106 101 q6 8.1 12 0M118 101 q6 8.1 12 0M130 101 q6 8.1 12 0M142 101 q6 8.1 12 0M154 101 q6 8.1 12 0M166 101 q6 8.1 12 0M52 110 q6 8.1 12 0M64 110 q6 8.1 12 0M76 110 q6 8.1 12 0M88 110 q6 8.1 12 0M100 110 q6 8.1 12 0M112 110 q6 8.1 12 0M124 110 q6 8.1 12 0M136 110 q6 8.1 12 0M148 110 q6 8.1 12 0M160 110 q6 8.1 12 0M58 119 q6 8.1 12 0M70 119 q6 8.1 12 0M82 119 q6 8.1 12 0M94 119 q6 8.1 12 0M106 119 q6 8.1 12 0M118 119 q6 8.1 12 0M130 119 q6 8.1 12 0M142 119 q6 8.1 12 0M154 119 q6 8.1 12 0M166 119 q6 8.1 12 0" stroke="#12283a" stroke-width="1.5" opacity="0.55"/></g>
+<path d="M46.440000000000005 77.12 C37.84 94 39.56 110 49.879999999999995 118" stroke="#15110f" stroke-width="2.6"/>
+<path d="M10 104 C20 106 30 106 38 102" stroke="#15110f" stroke-width="2.6"/>
+<circle cx="24.080000000000002" cy="92.96" r="6.4" fill="#12100e"/>
+<circle cx="24.080000000000002" cy="92.96" r="4.8" fill="#e8d9a0"/>
+<circle cx="24.080000000000002" cy="92.96" r="2.6" fill="#0b0a09"/>
+<circle cx="25.680000000000003" cy="91.16" r="1" fill="#fff"/>
+<path d="M41.28 72.72 C72.24 65.68 103.2 72.72 154.8 88" stroke="#fff" stroke-width="2.2" opacity="0.45"/>
+<path d="M56.760000000000005 108 C68.8 110 79.12 120 79.12 130 C65.36 130 56.760000000000005 120 56.760000000000005 108Z" fill="url(#g0)" stroke="#15110f" stroke-width="2.4"/>
 </svg>

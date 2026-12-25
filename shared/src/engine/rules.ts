@@ -1,11 +1,15 @@
 import { CREATURE_SPACES, distance, isKingSpace, neighbours, type CreatureSpace, type KingSpace, type Space } from "../board.ts";
 import {
-  getCard, typesOf, type Ability, type Cost, type CreatureCard, type Defence, type EnchantmentCard,
+  getCard, isAuto, typesOf, type Ability, type AutoEffect, type Cost, type CreatureCard, type Defence, type EnchantmentCard, type Range, type Traits,
 } from "../cards/index.ts";
 import { resourceCard, unitsOf } from "./payment.ts";
-import type { AbilityUse, Board, Creature, GameState, PlayerId, PlayerState, TargetRef } from "./types.ts";
+import type { AbilityUse, Board, CardInstance, Creature, GameState, PlayerId, PlayerState, TargetRef } from "./types.ts";
 
 // Questions about a state. Nothing here changes it.
+
+/** Cards that are made during a match, such as summoned creatures, get ids above this one. */
+export const MADE = 1_000_000;
+export const isMade = ({ id }: CardInstance): boolean => id > MADE;
 
 export const KING_HP = 20;
 export const OPENING_HAND = 10;
@@ -30,6 +34,28 @@ export const enchantmentsOn = (creature: Creature): EnchantmentCard[] =>
 
 export const findCreature = (state: Board, id: number): Creature | undefined =>
   state.creatures.find((creature) => creature.card.id === id);
+
+/** Its own always-on properties, followed by those from its enchantments. */
+export const traitsOf = (creature: Creature): Traits[] =>
+  [creatureCard(creature), ...enchantmentsOn(creature)].map(({ traits }) => traits);
+
+const sumOf = (creature: Creature, trait: "thorns" | "regrow"): number =>
+  traitsOf(creature).reduce((sum, traits) => sum + (traits[trait] ?? 0), 0);
+export const thornsOf = (creature: Creature): number => sumOf(creature, "thorns");
+export const regrowOf = (creature: Creature): number => sumOf(creature, "regrow");
+
+/** What the creature gets from its owner's other creatures next to it. */
+const aurasFor = (state: Board, creature: Creature) =>
+  state.creatures
+    .filter((other) => other.card.id !== creature.card.id && other.card.owner === creature.card.owner && distance(other.space, creature.space) <= 1)
+    .flatMap((other) => traitsOf(other).flatMap(({ aura }) => aura ?? []));
+
+export const auraDamageFor = (state: Board, creature: Creature): number =>
+  aurasFor(state, creature).reduce((sum, { damage }) => sum + (damage ?? 0), 0);
+
+/** Its own reductions, and those from creatures next to it. */
+export const defencesAt = (state: Board, creature: Creature): Defence[] =>
+  [...defencesOf(creature), ...aurasFor(state, creature).flatMap(({ defence }) => defence ?? [])];
 
 /** Its own abilities, followed by those from its enchantments. */
 export const abilitiesOf = (creature: Creature): Ability[] => [
@@ -83,6 +109,53 @@ export function routes(state: Board, creature: Creature): Map<CreatureSpace, Cre
 export const jumpSpaces = (state: Board, creature: Creature): CreatureSpace[] =>
   CREATURE_SPACES.filter((space) => space !== creature.space && canEnter(state, creatureCard(creature), space));
 
+// Effects that happen by themselves. `source` is the creature they come from, if any.
+
+/** A player's creatures in range. */
+export const creaturesIn = (state: Board, owner: PlayerId, source: Creature | null, range: Range): Creature[] =>
+  state.creatures.filter((creature) =>
+    creature.card.owner === owner && creature.hp > 0 && (range === "anywhere" || !source || distance(source.space, creature.space) <= range));
+
+/** Where a summoned creature can enter, the space nearest to the enemy king first. */
+export function summonSpaces(state: Board, player: PlayerId, source: Creature | null, token: string): CreatureSpace[] {
+  const card = getCard(token) as CreatureCard;
+  if (!source) return spawnSpaces(state, player, card);
+  const enemy = kingSpace(opponentOf(player));
+  return [source.space, ...neighbours(source.space)]
+    .filter((space): space is CreatureSpace => !isKingSpace(space) && canEnter(state, card, space))
+    .sort((a, b) => distance(a, enemy) - distance(b, enemy));
+}
+
+/** Whether an effect would change anything now. */
+export function wouldHelp(state: Pick<GameState, "creatures" | "players">, player: PlayerId, source: Creature | null, effect: AutoEffect): boolean {
+  const enemy = opponentOf(player);
+  const mine = (range: Range) => creaturesIn(state, player, source, range);
+  switch (effect.op) {
+    case "summon":
+      return summonSpaces(state, player, source, effect.token).length > 0;
+    case "blast":
+      return creaturesIn(state, enemy, source, effect.range).length > 0;
+    case "strike":
+      return creaturesIn(state, enemy, null, "anywhere").length > 0;
+    case "tapEnemies":
+      return creaturesIn(state, enemy, source, effect.range).some(({ tapped }) => !tapped);
+    case "healAll":
+      return mine(effect.range).some((creature) => creature.hp < maxHpOf(creature));
+    case "healKing":
+      return state.players[player].kingHp < KING_HP;
+    case "charge":
+      return mine(effect.range).length > 0;
+    case "untapAll":
+      return mine(effect.range).some(({ tapped }) => tapped);
+    case "draw":
+      return canDraw(state.players[player]);
+    case "discard":
+      return state.players[enemy].hand.length > 0;
+    case "makeResource":
+      return true;
+  }
+}
+
 // Targets
 
 export const creatureRef = (creature: Creature): TargetRef => ({ kind: "creature", id: creature.card.id });
@@ -96,7 +169,7 @@ export function sameTarget(a: TargetRef, b: TargetRef): boolean {
 export const isAttack = (ability: Ability): boolean => ability.target.who === "enemy" || ability.target.who === "area";
 
 /** Whether the player picks one target for an ability. */
-export const needsTarget = (ability: Ability): boolean => !["self", "area", "space"].includes(ability.target.who);
+export const needsTarget = (ability: Ability): boolean => !["self", "area", "space", "none"].includes(ability.target.who);
 
 /** Whether an attack gets from one space to another within its range. Creatures in between block it, whoever owns them. */
 function reaches(others: readonly Creature[], from: Space, to: Space, range: number): boolean {
@@ -111,7 +184,7 @@ function reaches(others: readonly Creature[], from: Space, to: Space, range: num
 }
 
 /** What an ability can be used on from a space. For an area attack: everything it hits. */
-export function targetsFor(state: Board, user: Creature, from: CreatureSpace, ability: Ability): TargetRef[] {
+export function targetsFor(state: Board & { players?: GameState["players"] }, user: Creature, from: CreatureSpace, ability: Ability): TargetRef[] {
   const { target } = ability;
   const player = user.card.owner;
   const others = state.creatures.filter((creature) => creature !== user);
@@ -131,10 +204,13 @@ export function targetsFor(state: Board, user: Creature, from: CreatureSpace, ab
       return targets;
     }
     case "area": {
-      const targets = others.filter(within(target.range)).map(creatureRef);
+      const targets = others
+        .filter(within(target.range))
+        .filter((creature) => !target.enemies || creature.card.owner !== player)
+        .map(creatureRef);
       if (target.king) {
-        for (const owner of ["A", "B"] as const) {
-          if (distance(from, kingSpace(owner)) <= target.range) targets.push({ kind: "king", player: owner });
+        for (const owner of target.enemies ? [opponentOf(player)] : (["A", "B"] as const)) {
+          if (target.range === "anywhere" || distance(from, kingSpace(owner)) <= target.range) targets.push({ kind: "king", player: owner });
         }
       }
       return targets;
@@ -150,6 +226,13 @@ export function targetsFor(state: Board, user: Creature, from: CreatureSpace, ab
       return [...others.filter(within(target.range)), user]
         .filter((creature) => creature.enchantments.length > 0)
         .map(creatureRef);
+    case "none": {
+      // Without the players, as on a client that only previews, the engine has already allowed it.
+      const { players } = state;
+      const here = { ...user, space: from };
+      const board = { creatures: [...others, here] };
+      return !players || ability.effects.some((effect) => isAuto(effect) && wouldHelp({ ...board, players }, player, here, effect)) ? [creatureRef(user)] : [];
+    }
     case "space":
       return [];
   }

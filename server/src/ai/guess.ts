@@ -1,5 +1,5 @@
 import {
-  CARDS, DECK_SIZE, isBasic, MAX_COPIES, opponentOf, RESOURCE_TYPES, seedRng, shuffle, randomInt, typesOf, getCard,
+  CARDS, DECK_SIZE, isBasic, isMade, MADE, MAX_COPIES, opponentOf, RESOURCE_TYPES, seedRng, shuffle, randomInt, typesOf, getCard,
   type CardInstance, type GameState, type PlayerState, type PlayerView, type ResourceType, type RngState,
 } from "@kingsbridge/shared";
 
@@ -18,7 +18,7 @@ function visibleCards(view: PlayerView, owner: PlayerView["you"]): CardInstance[
     ...[view.me, view.opponent].flatMap((side) => [...side.resources.map(({ card }) => card), ...side.discard, ...side.destroyed]),
     ...view.hand,
     ...(view.pending?.type === "salvage" ? (view.pending.cards ?? []) : []),
-  ].filter((card) => card.owner === owner);
+  ].filter((card) => card.owner === owner && !isMade(card));
 }
 
 function typesSeen(cards: readonly CardInstance[]): ResourceType[] {
@@ -79,5 +79,7 @@ export function guessState(view: PlayerView, deck: readonly string[], canRedeal:
     creatures: view.creatures,
     pending,
     winner: view.winner,
+    // Far above what a match can reach, so that ids of summoned creatures on the board aren't used again.
+    made: MADE,
   };
 }

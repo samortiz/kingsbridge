@@ -75,7 +75,7 @@ test("decks are checked against the rules and the collection", async () => {
   expect((await save(legal)).body.decks).toHaveLength(2);
   expect((await save([...legal, "fire"])).body.error).toContain("this one has 41");
   expect((await save([...legal.slice(0, 36), ...Array<string>(4).fill("phoenix")])).body.error).toContain("the limit is 3");
-  expect((await save([...legal.slice(0, 39), "dragon"])).body.error).toContain("Unknown card");
+  expect((await save([...legal.slice(0, 39), "unicorn"])).body.error).toContain("Unknown card");
   expect((await save("fire")).status).toBe(400);
   expect((await save(legal, " ")).status).toBe(400);
 

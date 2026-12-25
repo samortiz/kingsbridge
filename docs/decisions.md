@@ -9,11 +9,21 @@ Why the game is the way it is, where the paper cards and the original idea left 
 | Drip | 3 damage; the paper card says 5, which is too much for its cost |
 | Mackerel's Bite | Water damage; untyped on the paper card |
 | Fox | Its attacks had no names, and got Nip and Pounce |
+| Boost (the effect card) | Draws 2 cards; the paper card says 1, which only replaced itself and cost a turn |
 | Boost instants | Can be added to a king's attack too; the paper cards say "creature's attack" |
 | Steal Enchantment | Reaches the whole board |
 | Electric x2 | Added; it isn't among the photographed cards |
 | Lightning | Spelled "Lighting" on the paper card |
 | Draw rule | The original idea gave both 2 cards and 1 card for 4 tapped resources. 4 gives 2, and 5 or more gives 1 |
+
+## Cards made for the digital game
+
+| Question | Decision |
+|---|---|
+| How many? | 82, about as many as there were, spread evenly over the types and from weak to strong |
+| What may they do? | Also things that only a computer keeps track of easily: summoning, groups, luck, and effects that happen by themselves |
+| The paper cards | Not changed |
+| Do groups and random strikes hit kings? | No. Only an attack can hit a king |
 
 ## Rules
 
@@ -62,7 +72,7 @@ Why the game is the way it is, where the paper cards and the original idea left 
 | Question | Decision |
 |---|---|
 | Resource cards | Keep their symbols instead of drawings |
-| Drawings of the other cards | Redrawn as SVG in the style of the paper cards, so no sharper scans are needed |
+| Drawings of the other cards | SVG in a serious style with dark outlines and shading, chosen on 2026-12-24. They were first redrawn like the paper cards, which looked too childish |
 | Tapping a card you can't use on a phone | Opens it, because a finger can't point at a card to read it |
 
 ## To watch

@@ -38,12 +38,25 @@ export function logLines(events: readonly VisibleEvent[], before: PlayerView, na
       case "missed":
         return [`${creature(event.creature)} is blinded and misses`];
       case "damaged": {
-        const cause = { attack: "", cost: " from its own ability", burn: " from burning", infect: " from infection" }[event.cause];
+        const cause = { attack: "", cost: " from its own ability", thorns: " from thorns", blast: "", burn: " from burning", infect: " from infection" }[event.cause];
         const blocked = event.blocked > 0 ? ` (${event.blocked} blocked)` : "";
         return [`${target(event.target)} takes ${event.amount} damage${cause}${blocked}`];
       }
       case "healed":
         return [`${creature(event.creature)} heals ${event.amount} HP`];
+      case "kingHealed":
+        return [`${names[event.player]}'s king heals ${event.amount} HP`];
+      case "charged":
+        return [`${creature(event.creature)} is charged: +${event.amount} damage`];
+      case "creatureSummoned":
+        creatures.set(event.card.id, event.card);
+        return [`${nameOf(event.card)} appears on ${event.space} for ${names[event.player]}`];
+      case "resourceMade":
+        return [`${names[event.player]} makes the resource ${nameOf(event.card)}`];
+      case "cardsDiscarded":
+        return [`${names[event.player]} loses ${event.cards.map(nameOf).join(" and ")}`];
+      case "triggered":
+        return [`${names[event.card.owner]}'s ${nameOf(event.card)} ${{ arrival: "arrives with a surprise", lastWish: "leaves a surprise", everyRound: "gets to work" }[event.when]}`];
       case "creatureTapped":
         return [`${creature(event.creature)} is tapped`];
       case "creatureUntapped":

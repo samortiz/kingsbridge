@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 9 180 187" width="347" height="360" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><radialGradient id="g0" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#a9764a"/><stop offset="0.5" stop-color="#5f3a1c"/><stop offset="1" stop-color="#22110a"/></radialGradient><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f5d3c"/><stop offset="0.5" stop-color="#5b361f"/><stop offset="1" stop-color="#28150b"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dc86"/><stop offset="0.5" stop-color="#c2913a"/><stop offset="1" stop-color="#5f3f0e"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4550"/><stop offset="0.5" stop-color="#2a2630"/><stop offset="1" stop-color="#0f0d13"/></linearGradient></defs>
+<path d="M60 84 C30 108 14 150 30 178 C50 198 122 198 142 178 C158 150 142 108 112 84Z" fill="url(#g0)" stroke="#15110f" stroke-width="3.2"/>
+<path d="M50 64 C62 74 110 74 122 64 L114 88 C98 96 74 96 58 88Z" fill="url(#g1)" stroke="#15110f" stroke-width="3"/>
+<path d="M56 86 C74 96 98 96 116 86" stroke="#c2913a" stroke-width="5"/>
+<ellipse cx="70" cy="56" rx="11" ry="8" fill="url(#g2)" stroke="#15110f" stroke-width="2.4"/>
+<ellipse cx="92" cy="50" rx="12" ry="9" fill="url(#g2)" stroke="#15110f" stroke-width="2.4"/>
+<path d="M52 170 C40 150 44 124 58 108" stroke="#e8c090" stroke-width="3" opacity="0.4"/>
+<path d="M198 12 L198 74 C176 82 156 80 140 76 L112 72 C100 72 98 60 108 58 L130 56 L104 46 C94 42 98 30 110 32 L138 38 C150 22 172 14 198 12Z" fill="url(#g3)" stroke="#15110f" stroke-width="3.2"/>
+<path d="M136 44 L112 40 M140 62 L112 64 M170 24 L172 76" stroke="#8a8494" stroke-width="2.4" opacity="0.7"/>
+<circle cx="98" cy="48" r="13" fill="url(#g2)" stroke="#15110f" stroke-width="2.8"/>
+<circle cx="98" cy="48" r="8" fill="none" stroke="#5f3f0e" stroke-width="1.8"/>
+<path d="M84 20 L86 26 L92 28 L86 30 L84 36 L82 30 L76 28 L82 26Z" fill="#fff"/>
+</svg>

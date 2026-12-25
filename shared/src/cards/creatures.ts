@@ -1,4 +1,4 @@
-import { ability, attack, cost, healSelf } from "./build.ts";
+import { ability, attack, blast, charge, cost, doing, drawCards, healAll, healSelf, strike, summon } from "./build.ts";
 import type { Ability, CreatureCard, Defence, HitsKing } from "./types.ts";
 
 function creature(
@@ -14,6 +14,8 @@ function creature(
 
 const less = (type: Defence["type"], amount: number): Defence => ({ type, amount });
 const anywhere = (king: HitsKing) => ({ target: { who: "enemy", range: "anywhere", king } }) as const;
+/** Every enemy near, but no friends. */
+const sweep = { target: { who: "area", range: 1, king: true, enemies: true } } as const;
 const area = { target: { who: "area", range: 1, king: true } } as const;
 
 const FIRE = [
@@ -48,6 +50,22 @@ const FIRE = [
     [attack("Flare", "F", "2F"), attack("Blast", "F**", "4F"), attack("Bomb", "FF**", "6F")],
     { raise: { cost: cost("FF"), hp: 5 } },
   ),
+  creature("matchstick", "Matchstick", "F", 3, [attack("Strike", "F", "2F"), attack("Burn Out", "F", "5F", { effects: [{ op: "killSelf" }] })], {
+    haste: true,
+  }),
+  creature("ember-cat", "Ember Cat", "F", 4, [attack("Scratch", "F", "2F"), attack("Leap", "FF", "4F")], { moves: 2, haste: true }),
+  creature("smoke-imp", "Smoke Imp", "F*", 6, [
+    attack("Choke", "F", "2F", { effects: [{ op: "blind", missChance: 0.5 }] }),
+    attack("Scorch", "FF", "4F"),
+  ]),
+  creature("fire-ants", "Fire Ants", "FF", 6, [attack("Bite", "F", "2F"), attack("March", "FF", "4F")], { arrival: [summon("ember")] }),
+  creature("salamander", "Salamander", "FF", 7, [
+    attack("Lash", "F", "2F"),
+    attack("Fire Spit", "FF", "4F", { target: { who: "enemy", range: 2, king: true } }),
+  ], { regrow: 1 }),
+  creature("torch-bearer", "Torch Bearer", "FF*", 7, [attack("Swing", "F", "2F"), attack("Blaze", "FF", "4F")], { aura: { damage: 1 } }),
+  creature("magma-golem", "Magma Golem", "FFF", 9, [attack("Stomp", "FF", "4F"), attack("Eruption", "FFF*", "4F", sweep)], { thorns: 1 }),
+  creature("dragon", "Dragon", "FFFF*", 12, [attack("Claw", "FF*", "4F"), attack("Fire Breath", "FFFF", "6F", sweep)], { moves: 2 }),
 ];
 
 const WATER = [
@@ -71,6 +89,23 @@ const WATER = [
     haste: true,
   }),
   creature("barracuda", "Barracuda", "WW*", 9, [attack("Snap", "W*", "3W"), attack("Splash", "WWW", "6W")]),
+  creature("shrimp", "Shrimp", "W", 2, [attack("Snip", "W", "2W")], { haste: true, arrival: [drawCards(1)] }),
+  creature("crab", "Crab", "W", 5, [attack("Pinch", "W", "2W"), attack("Clamp", "WW", "3W", { effects: [{ op: "tapTarget" }] })], {
+    defence: [less("any", 1)],
+  }),
+  creature("jellyfish", "Jellyfish", "W*", 6, [attack("Sting", "W", "2W"), attack("Wrap", "WW", "4W")], { thorns: 2 }),
+  creature("frog", "Frog", "W*", 6, [attack("Lick", "W", "2W"), attack("Bounce", "WW", "4W"), doing("Lay Eggs", "WW", summon("tadpole"))], { moves: 2 }),
+  creature("seahorse", "Seahorse", "WW", 7, [attack("Nudge", "W", "2W"), attack("Charge", "WW", "4W"), doing("Soothe", "W*", healAll(2, 1))]),
+  creature("turtle", "Turtle", "WW*", 10, [attack("Snap", "W", "2W"), attack("Bite", "WW*", "5W")], { aura: { defence: less("any", 1) } }),
+  creature("shark", "Shark", "WWW", 10, [attack("Bite", "WW", "4W"), attack("Frenzy", "WWW", "7W")]),
+  creature("octopus", "Octopus", "WW**", 10, [
+    attack("Squeeze", "W*", "3W"),
+    attack("Eight Arms", "WWW", "4W", { ...sweep, effects: [{ op: "tapTarget" }] }),
+  ]),
+  creature("whale", "Whale", "WWWW*", 13, [
+    attack("Slap", "WW*", "4W"),
+    attack("Tidal Wave", "WWWW", "4W", { target: { who: "area", range: 2, king: true, enemies: true } }),
+  ]),
 ];
 
 const FOOD = [
@@ -117,6 +152,14 @@ const FOOD = [
     attack("Tangle", "G", "2G", { effects: [{ op: "tapTarget" }] }),
     attack("Crash", "GG*", "5G"),
   ]),
+  creature("mushroom", "Mushroom", "G", 4, [attack("Spore", "G", "2G"), attack("Spore Cloud", "GG", "4G")], { lastWish: [summon("sprout")] }),
+  creature("bee", "Bee", "G", 4, [attack("Buzz", "G", "2G"), attack("Last Sting", "GG", "6G", { effects: [{ op: "killSelf" }] })], {
+    moves: 2, haste: true,
+  }),
+  creature("hedgehog", "Hedgehog", "GG", 8, [attack("Roll", "G", "2G"), attack("Dash", "GG", "4G")], { thorns: 2 }),
+  creature("rabbit", "Rabbit", "G*", 7, [attack("Kick", "G", "2G"), attack("Double Kick", "GG", "4G"), doing("Have Babies", "G*", summon("bunny"))]),
+  creature("beehive", "Beehive", "GG*", 8, [attack("Swarm", "G", "2G"), attack("Angry Swarm", "GG", "4G")], { everyRound: [summon("little-bee")] }),
+  creature("bear", "Bear", "GGG*", 12, [attack("Swipe", "GG", "4G"), attack("Maul", "GGG", "7G")], { regrow: 1 }),
 ];
 
 const ELECTRIC = [
@@ -151,6 +194,26 @@ const ELECTRIC = [
       effects: [{ op: "heal", amount: 6 }],
     }),
   ]),
+  creature("firefly", "Firefly", "E", 4, [
+    attack("Blink", "E", "2E"),
+    attack("Flash", "EE", "3E", { effects: [{ op: "blind", missChance: 0.5 }] }),
+  ], { moves: 2, haste: true }),
+  creature("battery", "Battery", "E", 5, [attack("Leak", "E", "2E"), attack("Short Circuit", "EE", "4E"), doing("Charge Up", "E*", charge(2, 1))]),
+  creature("magnet", "Magnet", "E*", 6, [
+    attack("Clank", "E", "2E"),
+    attack("Pulse", "EE", "4E", { target: { who: "enemy", range: 2, king: true } }),
+  ]),
+  creature("robot", "Robot", "EE", 7, [attack("Punch", "E", "2E"), attack("Rocket Fist", "EE*", "5E")], { lastWish: [blast("3E", 1)] }),
+  creature("toaster", "Toaster", "EE", 7, [attack("Pop", "E", "2E"), attack("Toast", "EE", "4E"), doing("Spare Sparks", "E*", summon("sparkling"))]),
+  creature("generator", "Generator", "EE*", 8, [attack("Jolt", "E", "2E"), attack("Surge", "EE", "4E")], { everyRound: [charge(1, 1)] }),
+  creature("tesla-coil", "Tesla Coil", "EEE", 10, [
+    attack("Arc", "E*", "3E"),
+    attack("Chain Lightning", "EEE", "5E", { effects: [{ op: "chain", damage: { type: "electric", amount: 3 } }] }),
+  ]),
+  creature("thunderbird", "Thunderbird", "EEE**", 13, [
+    attack("Peck", "EE", "4E"),
+    attack("Thunderstorm", "EEEE", "4E", { target: { who: "area", range: "anywhere", king: false, enemies: true } }),
+  ], { moves: 2 }),
 ];
 
 const TWO_TYPES = [
@@ -168,6 +231,35 @@ const TWO_TYPES = [
     attack("Drip", "W", "2W"),
     attack("Wet Zap", "WE", "4W"),
     attack("Zooch", "WEE", "6E"),
+  ]),
+  creature("chili-pepper", "Chili Pepper", "FG", 7, [
+    attack("Bite", "G", "2G"),
+    attack("Too Hot", "FG", "3F", { effects: [{ op: "burn", damage: { type: "fire", amount: 2 } }] }),
+  ]),
+  creature("plasma-ball", "Plasma Ball", "FE*", 9, [
+    attack("Glow", "F", "2F"),
+    attack("Crackle", "E", "2E"),
+    attack("Overload", "FE*", "3F 4E", { effects: [{ op: "damageSelf", amount: 2 }] }),
+  ]),
+  creature("tea-kettle", "Tea Kettle", "FW", 6, [attack("Drip", "W", "2W"), attack("Steam", "FW", "4W", { effects: [{ op: "blind", missChance: 0.5 }] })]),
+  creature("steam-engine", "Steam Engine", "FW*", 8, [attack("Puff", "F", "2F"), attack("Whistle", "W", "2W"), attack("Full Steam", "FW*", "3F 3W")], {
+    moves: 2,
+  }),
+  creature("water-lily", "Water Lily", "WG", 7, [attack("Splash", "W", "2W"), attack("Slap", "WG", "4G"), doing("Bloom", "WG", healAll(3, 1), { op: "healKing", amount: 1 })]),
+  creature("swamp-monster", "Swamp Monster", "WWG*", 10, [
+    attack("Grab", "G", "2G", { effects: [{ op: "tapTarget" }] }),
+    attack("Drag Under", "WG*", "6W"),
+  ], { lastWish: [summon("tadpole", 2)] }),
+  creature("potato-battery", "Potato Battery", "GE", 7, [attack("Bonk", "G", "2G"), attack("Buzz", "GE", "4E")], { arrival: [drawCards(1)] }),
+  creature("storm-cloud", "Storm Cloud", "WE*", 8, [
+    attack("Rain", "W", "2W"),
+    attack("Thunder", "WE", "4E"),
+    doing("Lightning Show", "WE*", strike("3E", 2)),
+  ]),
+  creature("robo-chicken", "Robo Chicken", "GE*", 9, [
+    attack("Peck", "G", "2G"),
+    attack("Laser Eyes", "GE", "5E", { target: { who: "enemy", range: 2, king: true } }),
+    doing("Lay Egg", "GE", summon("chick")),
   ]),
 ];
 
@@ -199,6 +291,13 @@ const NO_TYPE = [
     attack("Strike", "**", "4U"),
   ]),
   creature("catapult", "Catapult", "***", 7, [attack("Shoot", "**", "3U", anywhere(false))]),
+  creature("rat", "Rat", "*", 4, [attack("Gnaw", "*", "2U")], { moves: 2, haste: true }),
+  creature("drummer", "Drummer", "**", 6, [attack("Stick", "*", "2U"), attack("Cymbal Crash", "**", "3U"), doing("Drum Roll", "**", charge(2, 1))]),
+  creature("knight", "Knight", "***", 8, [attack("Slash", "*", "2U"), attack("Charge", "***", "6U")], { defence: [less("any", 1)] }),
+  creature("necromancer", "Necromancer", "***", 9, [
+    attack("Drain Life", "**", "3U", { effects: [{ op: "healSelf", amount: 2 }] }),
+    doing("Raise Skeletons", "***", summon("skeleton", 2)),
+  ]),
 ];
 
 export const CREATURES: readonly CreatureCard[] = [

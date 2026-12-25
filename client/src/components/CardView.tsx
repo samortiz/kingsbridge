@@ -1,5 +1,5 @@
 import { Fragment } from "preact";
-import { creatureCard, getCard, maxHpOf, type Ability, type Card, type Creature } from "@kingsbridge/shared";
+import { creatureCard, getCard, isToken, maxHpOf, type Ability, type Card, type Creature } from "@kingsbridge/shared";
 import { Art } from "./Art.tsx";
 import { abilityMarks, cardMarks, creatureMarks, type Mark } from "./marks.ts";
 import { CostView, DamageView, MarkView, PipIcon } from "./Symbols.tsx";
@@ -75,7 +75,7 @@ export function CreatureView({ creature }: { creature: Creature }) {
   return (
     <article class="card creature in-play">
       <header>
-        <CostView cost={card.cost} free="Free" />
+        {isToken(card.id) ? <span>Summoned</span> : <CostView cost={card.cost} free="Free" />}
         <strong>{creature.hp} / {maxHpOf(creature)} HP</strong>
       </header>
       <h3>{card.name}</h3>

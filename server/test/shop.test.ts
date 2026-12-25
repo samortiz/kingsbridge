@@ -80,7 +80,7 @@ test("single cards have a price and a limit, and coins never go below zero", asy
   expect(server.store.me(fay.me.id).collection.dace).toBe(3);
   expect(ledgerOf(fay)).toBe(0);
   expect((await buy("dace")).body.error).toContain("already have 3");
-  for (const bad of ["fire", "dragon", 7, null]) expect((await buy(bad)).status).toBe(400);
+  for (const bad of ["fire", "unicorn", 7, null]) expect((await buy(bad)).status).toBe(400);
   expect((await buy("phoenix")).body.error).toBe("That costs 250 coins, and you have 0");
 });
 
@@ -100,7 +100,7 @@ test("cards can be sold, as long as a complete deck is left", async () => {
   const sell = (card: unknown) => request(server.url, "POST", "/api/shop/sell", { card }, gil.cookie);
   // The starter deck is the only one, and needs every card.
   expect((await sell("fire-ball")).body.error).toContain("without a complete deck");
-  for (const bad of ["fire", "dragon", 7]) expect((await sell(bad)).status).toBe(400);
+  for (const bad of ["fire", "unicorn", 7]) expect((await sell(bad)).status).toBe(400);
   expect((await sell("candle")).body.error).toBe("You don't have that card");
 
   const other = STARTER_DECKS.fire.map((id) => (id === "fire-ball" || id === "boost" ? "fire" : id));

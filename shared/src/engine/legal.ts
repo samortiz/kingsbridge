@@ -5,7 +5,7 @@ import { damageTo } from "./damage.ts";
 import { createPayer, kingPayments } from "./payment.ts";
 import {
   abilitiesOf, attackBonusOf, canDraw, costToUse, creatureCard, enchantable, findCreature, isAttack, jumpOf, jumpSpaces,
-  kingTargets, mayRedeal, needsTarget, opponentOf, playerToAct, routes, spawnSpaces, targetsFor,
+  kingTargets, mayRedeal, needsTarget, opponentOf, playerToAct, routes, spawnSpaces, targetsFor, wouldHelp,
 } from "./rules.ts";
 import type { AbilityUse, Action, Attack, Creature, GameState, PlayerId, ResourceInPlay, TargetRef } from "./types.ts";
 
@@ -47,6 +47,8 @@ export function effectChoices(state: GameState, player: PlayerId, card: EffectCa
       choose(0, []);
       return [...sets.values()];
     }
+    case "auto":
+      return card.use.effects.some((effect) => wouldHelp(state, player, null, effect)) ? [[]] : [];
     case "draw":
     case "salvage":
       return canDraw(state.players[player]) ? [[]] : [];

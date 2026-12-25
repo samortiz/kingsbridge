@@ -115,6 +115,17 @@ test("an attack on everything around has to be confirmed", async ({ page }) => {
   await expect(page.locator(".log")).toContainText("Bomb");
 });
 
+test("an ability without a target is confirmed, and what it summons appears on the board", async ({ page }) => {
+  await arrange(page, [["necromancer", "A", "M3"], ["soldier", "B", "T2"]]);
+  await page.locator("[data-creature='901']").click();
+  await page.getByRole("group", { name: "Abilities of Necromancer" }).getByRole("button", { name: /Raise Skeletons/ }).click();
+  await page.getByRole("button", { name: "Use" }).click();
+  await expect(page.locator(".creature.own")).toHaveCount(3);
+  await expect(page.locator(".log")).toContainText("Skeleton appears on T3 for Ann");
+  await page.locator(".creature.own", { hasText: "Skeleton" }).first().hover();
+  await expect(page.locator("aside .card").first()).toContainText("Summoned");
+});
+
 test("an attack that can be answered is announced, and creatures show whose they are", async ({ page }) => {
   await arrange(page, [["grunt", "A", "M3"], ["soldier", "B", "T3"]]);
   await expect(page.locator(".turn")).toHaveText("Ann's turn");

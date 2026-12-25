@@ -32,6 +32,8 @@ export interface Creature {
   statuses: Status[];
   /** Chance that its next attack misses. */
   missChance: number;
+  /** Extra damage for its next attack. */
+  charge?: number;
 }
 
 export interface PlayerState {
@@ -86,6 +88,8 @@ export interface GameState {
   creatures: Creature[];
   pending: Pending | null;
   winner: PlayerId | "draw" | null;
+  /** How many cards were made during the match, such as summoned creatures. */
+  made?: number;
 }
 
 export interface AbilityUse {
@@ -148,8 +152,17 @@ export type GameEvent =
     }
   | { type: "missed"; creature: number }
   | { type: "instantPlayed"; player: PlayerId; card: CardInstance; protect?: TargetRef }
-  | { type: "damaged"; target: TargetRef; amount: number; blocked: number; hp: number; cause: "attack" | "cost" | Status["type"] }
+  | { type: "damaged"; target: TargetRef; amount: number; blocked: number; hp: number; cause: "attack" | "cost" | "thorns" | "blast" | Status["type"] }
   | { type: "healed"; creature: number; amount: number; hp: number }
+  | { type: "kingHealed"; player: PlayerId; amount: number; hp: number }
+  /** `amount` is what its next attack gets in total. */
+  | { type: "charged"; creature: number; amount: number }
+  | { type: "creatureSummoned"; player: PlayerId; card: CardInstance; space: CreatureSpace }
+  | { type: "resourceMade"; player: PlayerId; card: CardInstance }
+  /** Cards lost from the hand. Everyone sees the discards. */
+  | { type: "cardsDiscarded"; player: PlayerId; cards: CardInstance[] }
+  /** A creature does something by itself. */
+  | { type: "triggered"; card: CardInstance; when: "arrival" | "lastWish" | "everyRound" }
   | { type: "abilityUsed"; player: PlayerId; creature: number; ability: string }
   | { type: "creatureTapped"; creature: number }
   | { type: "creatureUntapped"; creature: number }

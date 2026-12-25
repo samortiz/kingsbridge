@@ -1,5 +1,5 @@
 import type { ResourceType } from "../types.ts";
-import { ability, attack, cost, FREE } from "./build.ts";
+import { ability, attack, blast, cost, FREE } from "./build.ts";
 import type { EnchantmentCard } from "./types.ts";
 
 function enchantment(id: string, name: string, more: Partial<EnchantmentCard>): EnchantmentCard {
@@ -39,4 +39,14 @@ export const ENCHANTMENTS: readonly EnchantmentCard[] = [
   enchantment("napalm", "Napalm", {
     ability: attack("Napalm", "FF", "2F", { effects: [{ op: "burn", damage: { type: "fire", amount: 3 } }] }),
   }),
+  enchantment("fire-cloak", "Fire Cloak", { cost: cost("F"), traits: { thorns: 2 } }),
+  enchantment("ice-armor", "Ice Armor", { cost: cost("WW"), traits: { defence: [{ type: "any", amount: 2 }] } }),
+  enchantment("moss", "Moss", { cost: cost("G"), traits: { regrow: 2 } }),
+  enchantment("vine-whip", "Vine Whip", {
+    cost: cost("G"),
+    ability: attack("Vine Whip", "G", "3G", { target: { who: "enemy", range: 2, king: true } }),
+  }),
+  enchantment("turbo", "Turbo", { cost: cost("E"), traits: { moves: 3 } }),
+  enchantment("banner", "Banner", { cost: cost("**"), traits: { aura: { damage: 1 } } }),
+  enchantment("booby-trap", "Booby Trap", { traits: { lastWish: [blast("2U", 1)] } }),
 ];

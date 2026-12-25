@@ -2,18 +2,21 @@ import type { Damage } from "../cards/index.ts";
 import type { DamageType } from "../types.ts";
 import { damageTo } from "./damage.ts";
 import { kingDamageFrom, resourceCard } from "./payment.ts";
-import { abilitiesOf, attackBonusOf, creatureRef, findCreature, isAttack, targetsFor } from "./rules.ts";
+import { abilitiesOf, attackBonusOf, auraDamageFor, creatureRef, findCreature, isAttack, targetsFor } from "./rules.ts";
 import type { AbilityUse, Action, Attack, Board, Creature, PlayerId, ResourceInPlay, TargetRef } from "./types.ts";
 
-export function creatureAttack(creature: Creature, use: AbilityUse, targets: TargetRef[]): Attack {
+export function creatureAttack(board: Board, creature: Creature, use: AbilityUse, targets: TargetRef[]): Attack {
   const ability = abilitiesOf(creature)[use.index]!;
   const bonus: Damage[] = use.withBonus ? [attackBonusOf(creature)!.damage] : [];
+  // Has the type of the attack itself.
+  const extra = (creature.charge ?? 0) + auraDamageFor(board, creature);
+  const own = ability.damage.map((part, i) => (i === 0 && extra > 0 ? { ...part, amount: part.amount + extra } : part));
   return {
     attacker: creature.card.owner,
     source: creatureRef(creature),
     ability: ability.name,
     targets,
-    damage: [...ability.damage, ...bonus],
+    damage: [...own, ...bonus],
     effects: ability.effects,
     shields: [],
   };
@@ -51,7 +54,7 @@ export function previewDamage(
     const ability = abilitiesOf(creature)[action.ability.index]!;
     if (!isAttack(ability)) return [];
     const targets = action.ability.target ? [action.ability.target] : targetsFor(board, creature, creature.space, ability);
-    attack = creatureAttack(creature, action.ability, targets);
+    attack = creatureAttack(board, creature, action.ability, targets);
     if (ability.effects.some(({ op }) => op === "killTarget")) {
       return targets.flatMap((target) => (target.kind === "creature" ? [{ target, amount: findCreature(board, target.id)!.hp }] : []));
     }

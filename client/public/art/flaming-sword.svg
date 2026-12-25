@@ -1,8 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 0 113 112" width="360" height="357" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M46 62 L50 32 M58 54 L64 18 M70 46 L78 10 M84 36 L94 6 M94 28 L108 8" stroke="#fbd914" stroke-width="9" fill="none"/>
-  <path d="M48 60 L54 36 L58 54 L66 24 L70 46 L80 14 L82 38 L94 8 L94 30 L106 10" stroke="#f07c18" stroke-width="4" fill="none"/>
-  <path d="M44 72 L104 8 C114 4 116 14 110 24 L54 80" stroke="#d4211c" stroke-width="4.5" fill="none"/>
-  <path d="M32 60 L62 92 M36 64 L44 58 M58 88 L66 82" stroke="#211c1a" stroke-width="5.5" fill="none"/>
-  <path d="M42 72 L22 90 M50 80 L30 98" stroke="#211c1a" stroke-width="5" fill="none"/>
-  <ellipse cx="18" cy="98" rx="10" ry="10" stroke="#211c1a" stroke-width="5.5" fill="#fffdf8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="300" height="360" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><linearGradient id="a" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="152"><stop offset="0" stop-color="#7d1408" stop-opacity="1"/><stop offset="0.4" stop-color="#c8340c" stop-opacity="1"/><stop offset="1" stop-color="#ef7a16" stop-opacity="1"/></linearGradient><linearGradient id="b2" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="152"><stop offset="0" stop-color="#f07a12" stop-opacity="1"/><stop offset="1" stop-color="#ffd75a" stop-opacity="1"/></linearGradient><linearGradient id="bl" gradientUnits="userSpaceOnUse" x1="88" y1="0" x2="112" y2="0"><stop offset="0" stop-color="#fdfdf8" stop-opacity="1"/><stop offset="0.5" stop-color="#cfd5d8" stop-opacity="1"/><stop offset="0.5" stop-color="#828d95" stop-opacity="1"/><stop offset="1" stop-color="#4d565d" stop-opacity="1"/></linearGradient><linearGradient id="go" gradientUnits="userSpaceOnUse" x1="56" y1="0" x2="144" y2="0"><stop offset="0" stop-color="#6e4c14" stop-opacity="1"/><stop offset="0.3" stop-color="#e9c668" stop-opacity="1"/><stop offset="0.6" stop-color="#b58a34" stop-opacity="1"/><stop offset="1" stop-color="#5c3f10" stop-opacity="1"/></linearGradient><linearGradient id="gr" gradientUnits="userSpaceOnUse" x1="92" y1="0" x2="108" y2="0"><stop offset="0" stop-color="#5b3a26" stop-opacity="1"/><stop offset="0.5" stop-color="#8a5c3e" stop-opacity="1"/><stop offset="1" stop-color="#2b1810" stop-opacity="1"/></linearGradient></defs>
+<g transform="rotate(24 100 120)">
+<path d="M100 8 C108 26 126 34 122 54 C134 48 136 36 134 28 C148 46 150 66 138 82 C150 80 154 72 156 64 C162 88 152 108 136 120 C142 122 148 120 152 116 C148 140 128 152 112 152 L88 152 C70 150 54 138 50 114 C56 120 62 122 66 120 C50 104 44 84 52 62 C54 72 58 78 64 80 C54 60 60 42 74 30 C72 42 76 50 82 52 C78 34 92 24 100 8Z" fill="url(#a)" stroke="#4a0c06" stroke-width="3" />
+<path d="M100 34 C108 50 118 58 114 74 C124 72 128 64 128 58 C136 74 132 90 124 98 C132 98 138 94 142 90 C142 116 126 140 108 148 L92 148 C74 144 62 130 60 116 C66 122 74 122 78 118 C64 102 60 90 62 80 C68 90 76 92 80 90 C70 72 76 60 84 52 C84 62 88 68 92 68 C90 56 96 46 100 34Z" fill="url(#b2)" />
+<path d="M100 16 L111 40 L110 168 L90 168 L89 40Z" fill="url(#bl)" stroke="#15110f" stroke-width="3" />
+<path d="M100 46 L100 150" stroke="#39424a" stroke-width="2.4" />
+<path d="M93.500 44 L94 160" stroke="#fff" stroke-width="1.6" />
+<path d="M84 96 C92 104 88 116 98 120 C110 112 108 100 118 92 C120 112 114 132 100 146 C88 134 80 114 84 96Z" fill="#ffb52e" opacity=".55"/>
+<path d="M54 158 C50 166 52 176 60 178 C76 172 124 172 140 178 C148 176 150 166 146 158 C132 164 68 164 54 158Z" fill="url(#go)" stroke="#15110f" stroke-width="3" />
+<path d="M100 160 L108 169 L100 178 L92 169Z" fill="#8e1519" stroke="#15110f" stroke-width="1.8" />
+<path d="M92 176 L108 176 L107 216 L93 216Z" fill="url(#gr)" stroke="#15110f" stroke-width="2.6" />
+<path d="M92 184 L108 190 M92 193 L108 199 M93 202 L107 208" stroke="#1d0f09" stroke-width="2.2" />
+<path d="M100 215 m-10 9 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0" fill="url(#go)" stroke="#15110f" stroke-width="2.8" />
+<circle cx="100" cy="224" r="3.4" fill="#8e1519"/>
+</g>
 </svg>

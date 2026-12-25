@@ -1,5 +1,5 @@
 import { typesOf, type Damage, type Defence } from "../cards/index.ts";
-import { creatureCard, defencesOf, findCreature, sameTarget } from "./rules.ts";
+import { creatureCard, defencesAt, findCreature, sameTarget } from "./rules.ts";
 import type { Attack, Board, TargetRef } from "./types.ts";
 
 export const total = (items: readonly { amount: number }[]): number => items.reduce((sum, { amount }) => sum + amount, 0);
@@ -40,7 +40,7 @@ export function damageBefore(state: Board, attack: Attack, target: TargetRef): D
 
 /** What one target of an attack would lose, optionally with one more shield. */
 export function damageTo(state: Board, attack: Attack, target: TargetRef, extra?: readonly Defence[]): number {
-  const defences = target.kind === "king" ? [] : defencesOf(findCreature(state, target.id)!);
+  const defences = target.kind === "king" ? [] : defencesAt(state, findCreature(state, target.id)!);
   const shields = attack.shields.filter((shield) => sameTarget(shield.target, target)).map(({ options }) => options);
   if (extra) shields.push(extra);
   return damageAfterShields(damageBefore(state, attack, target), defences, shields);

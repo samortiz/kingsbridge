@@ -1,6 +1,6 @@
 import {
-  creatureCard, defencesOf, describeAbility, describeCard, getCard, type Ability, type AbilityEffect, type Card, type Creature, type Damage, type Defence, type Pip,
-  type Status, type Target,
+  creatureCard, defencesOf, describeAbility, describeCard, getCard, isAuto, type Ability, type AbilityEffect, type AutoEffect, type Card, type Creature,
+  type Damage, type Defence, type Pip, type ResourceCard, type Status, type Target, type Traits,
 } from "@kingsbridge/shared";
 
 // Rules as symbols, for where there is no room for sentences. Each symbol belongs to one line of the rules text,
@@ -8,7 +8,8 @@ import {
 
 export type Icon =
   | "haste" | "shield" | "heart" | "steps" | "share" | "range" | "noRange" | "versus" | "king" | "noKing" | "burst" | "skull"
-  | "bolt" | "tap" | "untap" | "blind" | "roundEnd" | "star" | "take" | "jump" | "friend" | "card" | "look" | "swap" | "destroy" | "rise";
+  | "bolt" | "tap" | "untap" | "blind" | "roundEnd" | "star" | "take" | "jump" | "friend" | "card" | "look" | "swap" | "destroy" | "rise"
+  | "thorns" | "all" | "enter" | "summon" | "random";
 
 export type Piece = string | { icon: Icon } | { pip: Pip };
 
@@ -18,7 +19,7 @@ export interface Mark {
 }
 
 const icon = (name: Icon): Piece => ({ icon: name });
-const pip = (type: Damage["type"] | Pip): Piece => ({ pip: type === "untyped" ? "any" : type });
+const pip = (type: Damage["type"] | Pip | "none"): Piece => ({ pip: type === "untyped" || type === "none" ? "any" : type });
 const damage = ({ amount, type }: Damage, sign = ""): Piece[] => [`${sign}${amount}`, pip(type)];
 const less = ({ amount, type }: Defence): Piece[] => [`-${amount}`, pip(type)];
 
@@ -31,19 +32,66 @@ function targetPieces(target: Target): Piece[] | null {
       return target.king === true ? null : king;
     }
     case "area":
-      return target.king ? [icon("burst"), icon("king")] : [icon("burst")];
+      return [
+        icon("burst"), ...(target.enemies ? [icon("versus")] : []), ...(target.range === 1 ? [] : [target.range === "anywhere" ? "∞" : `${target.range}`]),
+        ...(target.king ? [icon("king")] : []),
+      ];
     case "friend":
       return [icon("friend"), ...(target.type ? [pip(target.type)] : []), ...(target.range === "anywhere" ? [icon("range"), "∞"] : [])];
     case "enchanted":
       return [icon("range"), target.range === "anywhere" ? "∞" : `${target.range}`];
     case "self":
     case "space":
+    case "none":
       return null;
   }
 }
 
-function effectPieces(effect: AbilityEffect): Piece[] {
+/** What happens by itself. The group symbol stands for all your creatures, and the burst for all enemies. */
+function autoPieces(effect: AutoEffect): Piece[] {
   switch (effect.op) {
+    case "summon":
+      return [`+${effect.count}`, icon("summon")];
+    case "blast":
+      return [icon("burst"), ...damage(effect.damage), ...(effect.range === "anywhere" ? ["∞"] : [])];
+    case "strike":
+      return [icon("random"), ...(effect.times > 1 ? [`${effect.times}×`] : []), ...damage(effect.damage)];
+    case "tapEnemies":
+      return [icon("burst"), icon("tap")];
+    case "healAll":
+      return [icon("all"), `+${effect.amount}`, icon("heart")];
+    case "healKing":
+      return [icon("king"), `+${effect.amount}`, icon("heart")];
+    case "charge":
+      return [icon("all"), `+${effect.amount}`, icon("bolt")];
+    case "untapAll":
+      return [icon("all"), icon("untap")];
+    case "draw":
+      return [`+${effect.count}`, icon("card")];
+    case "discard":
+      return [icon("random"), `-${effect.count}`, icon("card")];
+    case "makeResource":
+      return ["+", ...(getCard(effect.card) as ResourceCard).gives.map(pip)];
+  }
+}
+
+const when = (name: Icon, effects: readonly AutoEffect[] = []): Piece[][] => effects.map((effect) => [icon(name), ":", ...autoPieces(effect)]);
+
+/** Properties that work the same on a creature and in an enchantment, in the order of `describeCard`. */
+const traitPieces = ({ thorns, regrow, aura, lastWish, everyRound }: Traits): Piece[][] => [
+  ...(thorns ? [[icon("thorns"), `${thorns}`]] : []),
+  ...(regrow ? [[icon("roundEnd"), `+${regrow}`, icon("heart")]] : []),
+  ...(aura?.damage ? [[icon("all"), `+${aura.damage}`, icon("versus")]] : []),
+  ...(aura?.defence ? [[icon("all"), icon("shield"), ...less(aura.defence)]] : []),
+  ...when("skull", lastWish),
+  ...when("roundEnd", everyRound),
+];
+
+function effectPieces(effect: AbilityEffect): Piece[] {
+  if (isAuto(effect)) return autoPieces(effect);
+  switch (effect.op) {
+    case "chain":
+      return [icon("burst"), ...damage(effect.damage)];
     case "heal":
     case "healSelf":
       return [`+${effect.amount}`, icon("heart")];
@@ -94,9 +142,13 @@ export function cardMarks(card: Card): Mark[] {
       pieces.push(card.use.op === "boost"
         ? damage(card.use.damage, "+")
         : [icon("shield"), ...card.use.options.flatMap((option, i) => [...(i > 0 ? ["/"] : []), ...less(option)])]);
+      pieces.push(...(card.then ?? []).map(autoPieces));
       break;
     case "effect":
       switch (card.use.op) {
+        case "auto":
+          pieces.push(...card.use.effects.map(autoPieces));
+          break;
         case "untapCreature":
           pieces.push([icon("untap"), icon("friend")]);
           break;
@@ -121,16 +173,18 @@ export function cardMarks(card: Card): Mark[] {
     case "enchantment":
       if (card.traits.defence) pieces.push([icon("shield"), ...card.traits.defence.flatMap(less)]);
       if (card.traits.moves) pieces.push([icon("steps"), `${card.traits.moves}`]);
+      pieces.push(...traitPieces(card.traits));
       if (card.kind === "enchantment") {
         const { maxHp, attackBonus } = card.traits;
         if (maxHp) pieces.push([`+${maxHp}`, icon("heart")]);
         if (attackBonus) pieces.push([...attackBonus.cost.pips.map(pip), ":", ...damage(attackBonus.damage, "+")]);
       } else {
-        const { bonus, sharesSpace, rangedImmune, raise, haste } = card.traits;
+        const { bonus, sharesSpace, rangedImmune, raise, haste, arrival } = card.traits;
         if (bonus) pieces.push([...damage(bonus.damage, "+"), icon("versus"), pip(bonus.against)]);
         if (sharesSpace) pieces.push([icon("share")]);
         if (rangedImmune) pieces.push([icon("noRange")]);
         if (raise) pieces.push([...raise.cost.pips.map(pip), ":", icon("rise"), `${raise.hp}`, icon("heart")]);
+        pieces.push(...when("enter", arrival));
         if (haste) pieces.push([icon("haste")]);
       }
       break;
@@ -155,6 +209,8 @@ export function creatureMarks(creature: Creature): Mark[] {
     marks.push({ label: `Blinded: ${creature.missChance * 100}% chance to miss its next attack`, pieces: [icon("blind"), `${creature.missChance * 100}%`] });
   }
 
+  if (creature.charge) marks.push({ label: `Charged: +${creature.charge} damage on its next attack`, pieces: [`+${creature.charge}`, icon("bolt")] });
+
   const totals = new Map<Defence["type"], number>();
   for (const { type, amount } of defencesOf(creature)) totals.set(type, (totals.get(type) ?? 0) + amount);
   // Black last, as on the cards.
@@ -163,12 +219,15 @@ export function creatureMarks(creature: Creature): Mark[] {
     marks.push({ label: `Defence: ${defence.map(({ type, amount }) => `-${amount} ${type}`).join(" and ")}`, pieces: [icon("shield"), ...defence.flatMap(less)] });
   }
 
-  // Haste only matters while a card is still in the hand. The others are added up here.
-  const own = cardMarks(card).filter((mark) => !hasIcon(mark, "haste", "shield", "steps"));
+  // Haste and arrivals only matter while a card is still in the hand. The others are added up here.
+  const isLeft = (mark: Mark) => !hasIcon(mark, "haste", "enter") && (hasIcon(mark, "all") || !hasIcon(mark, "shield", "steps"));
+  const own = cardMarks(card).filter(isLeft);
   marks.push(...own.filter((mark) => hasIcon(mark, "versus")));
   for (const enchantment of enchantments) {
-    if (enchantment.kind !== "enchantment" || !enchantment.traits.attackBonus) continue;
-    marks.push(...cardMarks(enchantment).map(({ label, pieces }) => ({ label: `${enchantment.name}: ${label}`, pieces })));
+    if (enchantment.kind !== "enchantment") continue;
+    // More HP is already in the HP that is shown.
+    const isActive = (mark: Mark) => isLeft(mark) && !(enchantment.traits.maxHp && hasIcon(mark, "heart"));
+    marks.push(...cardMarks(enchantment).filter(isActive).map(({ label, pieces }) => ({ label: `${enchantment.name}: ${label}`, pieces })));
   }
   const moves = Math.max(1, ...[card, ...enchantments].map((one) => ("traits" in one && one.traits.moves) || 1));
   if (moves > 1) marks.push({ label: `Can move ${moves} spaces`, pieces: [icon("steps"), `${moves}`] });

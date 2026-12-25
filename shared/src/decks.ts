@@ -87,6 +87,27 @@ export const STRONG_DECKS = {
     "water": 6, "electric": 7, "water-x2": 2, "electric-x2": 2,
     "electric-eel": 3, "trout": 2, "flare-squid": 2, "grunt": 3, "soldier": 3, "fencer": 3, "splash": 2, "zap": 2, "shock": 2, "rock-skin": 1,
   }),
+  // Full of creatures and effects that act by themselves.
+  embers: deck({
+    "fire": 16, "fire-x2": 2,
+    "candle": 2, "ember-cat": 3, "salamander": 2, "fire-ants": 2, "torch-bearer": 2, "magma-golem": 1, "dragon": 1, "matchstick": 1, "smoke-imp": 1,
+    "flaming-sword": 2, "fireworks": 2, "volcano": 1, "fire-cloak": 1, "kindle": 1,
+  }),
+  reef: deck({
+    "water": 17, "water-x2": 1,
+    "shrimp": 3, "frog": 2, "crab": 2, "seahorse": 2, "turtle": 2, "shark": 1, "octopus": 1, "whale": 1, "trout": 1,
+    "splash": 2, "bubble": 2, "fishing": 2, "flood": 1,
+  }),
+  hive: deck({
+    "food": 16, "food-x2": 2,
+    "bee": 3, "mushroom": 2, "hedgehog": 2, "rabbit": 3, "beehive": 2, "bear": 1, "rat": 2, "rot": 2, "vitamins": 1,
+    "garden": 2, "picnic": 1, "moss": 1,
+  }),
+  machines: deck({
+    "electric": 17, "electric-x2": 1,
+    "firefly": 3, "battery": 2, "robot": 2, "toaster": 2, "generator": 2, "tesla-coil": 1, "thunderbird": 1, "rat": 2, "zap": 1,
+    "static": 2, "lightning-strike": 1, "overcharge": 1, "force-field": 1, "turbo": 1,
+  }),
 } as const satisfies Record<string, readonly string[]>;
 
 /** A legal deck of two random types, good for trying out unusual cards. `random` gives numbers from 0 to 1. */

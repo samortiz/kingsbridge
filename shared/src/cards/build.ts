@@ -1,5 +1,5 @@
 import type { DamageType, ResourceType } from "../types.ts";
-import type { Ability, Cost, Damage, Pip } from "./types.ts";
+import type { Ability, AutoEffect, Cost, Damage, Pip, Range } from "./types.ts";
 
 const PIPS: Record<string, Pip> = { F: "fire", W: "water", G: "food", E: "electric", "*": "any" };
 const DAMAGE: Record<string, DamageType> = { F: "fire", W: "water", G: "food", E: "electric", U: "untyped" };
@@ -45,6 +45,16 @@ export function ability(name: string, pips: string, rest: Pick<Ability, "target"
 export function healSelf(name: string, pips: string, amount: number): Ability {
   return ability(name, pips, { target: { who: "self" }, effects: [{ op: "heal", amount }] });
 }
+
+/** An ability without anything to choose. */
+export const doing = (name: string, pips: string, ...effects: AutoEffect[]): Ability => ability(name, pips, { target: { who: "none" }, effects });
+
+export const summon = (token: string, count = 1): AutoEffect => ({ op: "summon", token, count });
+export const blast = (amount: string, range: Range): AutoEffect => ({ op: "blast", damage: damage(amount)[0]!, range });
+export const strike = (amount: string, times: number): AutoEffect => ({ op: "strike", damage: damage(amount)[0]!, times });
+export const healAll = (amount: number, range: Range): AutoEffect => ({ op: "healAll", amount, range });
+export const charge = (amount: number, range: Range): AutoEffect => ({ op: "charge", amount, range });
+export const drawCards = (count: number): AutoEffect => ({ op: "draw", count });
 
 /** A creature's types are the colours in its play cost. */
 export function typesOf(playCost: Cost): ResourceType[] {

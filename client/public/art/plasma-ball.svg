@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="23 7 154 190" width="292" height="360" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4b545b"/><stop offset="0.5" stop-color="#8b949b"/><stop offset="1" stop-color="#1c2126"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c2913a"/><stop offset="0.5" stop-color="#f7dc86"/><stop offset="1" stop-color="#5f3f0e"/></linearGradient><radialGradient id="g2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd9f6"/><stop offset="0.3" stop-color="#a24ad0"/><stop offset="1" stop-color="#1c0a3a"/></radialGradient><radialGradient id="g3" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset="0.5" stop-color="#ffd97a"/><stop offset="1" stop-color="#e2520f"/></radialGradient></defs>
+<path d="M56 160 L144 160 L160 194 L40 194Z" fill="url(#g0)" stroke="#15110f" stroke-width="3.2"/>
+<path d="M66 152 L134 152 L144 164 L56 164Z" fill="url(#g1)" stroke="#15110f" stroke-width="2.8"/>
+<circle cx="100" cy="84" r="74" fill="url(#g2)" stroke="#15110f" stroke-width="3.6"/>
+<path d="M100 84 L80 66 L72 44 L56 34 L50 22" stroke="#ff7ae0" stroke-width="5" opacity="0.6"/><path d="M100 84 L80 66 L72 44 L56 34 L50 22" stroke="#fff" stroke-width="2.2"/>
+<path d="M100 84 L122 68 L126 46 L146 36 L150 26" stroke="#ff7ae0" stroke-width="5" opacity="0.6"/><path d="M100 84 L122 68 L126 46 L146 36 L150 26" stroke="#fff" stroke-width="2.2"/>
+<path d="M100 84 L72 92 L52 84 L34 96 L28 92" stroke="#ff7ae0" stroke-width="5" opacity="0.6"/><path d="M100 84 L72 92 L52 84 L34 96 L28 92" stroke="#fff" stroke-width="2.2"/>
+<path d="M100 84 L128 94 L146 86 L166 98 L172 94" stroke="#ff7ae0" stroke-width="5" opacity="0.6"/><path d="M100 84 L128 94 L146 86 L166 98 L172 94" stroke="#fff" stroke-width="2.2"/>
+<path d="M100 84 L92 110 L104 126 L92 142 L96 156" stroke="#ff7ae0" stroke-width="5" opacity="0.6"/><path d="M100 84 L92 110 L104 126 L92 142 L96 156" stroke="#fff" stroke-width="2.2"/>
+<circle cx="100" cy="84" r="16" fill="url(#g3)" stroke="#15110f" stroke-width="2.6"/>
+<path d="M42 62 C48 40 62 26 80 20" stroke="#fff" stroke-width="5" opacity="0.6"/>
+</svg>

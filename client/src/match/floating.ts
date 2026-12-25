@@ -22,6 +22,11 @@ export function floatingNumbers(events: readonly VisibleEvent[], before: PlayerV
       const text = event.amount > 0 ? `-${event.amount}` : "blocked";
       return [{ key: nextKey++, target: event.target, space: spaceOf(event.target), text, good: event.amount === 0 }];
     }
+    if (event.type === "creatureSummoned") spaces.set(event.card.id, event.space);
+    if (event.type === "kingHealed") {
+      const target: TargetRef = { kind: "king", player: event.player };
+      return [{ key: nextKey++, target, space: spaceOf(target), text: `+${event.amount}`, good: true }];
+    }
     if (event.type === "healed") {
       const target: TargetRef = { kind: "creature", id: event.creature };
       return [{ key: nextKey++, target, space: spaceOf(target), text: `+${event.amount}`, good: true }];

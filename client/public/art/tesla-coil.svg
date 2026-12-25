@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="7 -3 188 202" width="335" height="360" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#70451f"/><stop offset="1" stop-color="#28150b"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a3c14"/><stop offset="0.33299999999999996" stop-color="#f0a060"/><stop offset="0.667" stop-color="#a3541c"/><stop offset="1" stop-color="#4f220a"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f4"/><stop offset="0.5" stop-color="#8a959d"/><stop offset="1" stop-color="#2a3036"/></linearGradient></defs>
+<path d="M42 176 L158 176 L168 196 L32 196Z" fill="url(#g0)" stroke="#15110f" stroke-width="3.2"/>
+<path d="M80 80 L120 80 L128 176 L72 176Z" fill="url(#g1)" stroke="#15110f" stroke-width="3.2"/>
+<path d="M79 92 L121 94 M78 104 L122 106 M77 116 L123 118 M76 128 L124 130 M75 140 L125 142 M74 152 L126 154 M73 164 L127 166" stroke="#3f1c08" stroke-width="3"/>
+<ellipse cx="100" cy="64" rx="54" ry="20" fill="url(#g2)" stroke="#15110f" stroke-width="3.6"/>
+<ellipse cx="100" cy="58" rx="34" ry="8" fill="#fff"/>
+<path d="M58 60 C66 52 80 48 92 47" stroke="#fff" stroke-width="3" opacity="0.8"/>
+<path d="M50 58 L32 44 L40 30 L20 20 L24 4" stroke="#7a4a05" stroke-width="7.4"/><path d="M50 58 L32 44 L40 30 L20 20 L24 4" stroke="#ffd23c" stroke-width="4"/><path d="M50 58 L32 44 L40 30 L20 20 L24 4" stroke="#fffbe0" stroke-width="1.6"/>
+<path d="M150 58 L168 46 L160 32 L182 24 L178 6" stroke="#7a4a05" stroke-width="7.4"/><path d="M150 58 L168 46 L160 32 L182 24 L178 6" stroke="#ffd23c" stroke-width="4"/><path d="M150 58 L168 46 L160 32 L182 24 L178 6" stroke="#fffbe0" stroke-width="1.6"/>
+<path d="M90 46 L82 28 L96 20 L88 2" stroke="#7a4a05" stroke-width="6.8"/><path d="M90 46 L82 28 L96 20 L88 2" stroke="#ffd23c" stroke-width="3.4"/><path d="M90 46 L82 28 L96 20 L88 2" stroke="#fffbe0" stroke-width="1.36"/>
+<path d="M52 74 L30 84 L34 98 L12 108" stroke="#7a4a05" stroke-width="6.8"/><path d="M52 74 L30 84 L34 98 L12 108" stroke="#ffd23c" stroke-width="3.4"/><path d="M52 74 L30 84 L34 98 L12 108" stroke="#fffbe0" stroke-width="1.36"/>
+<path d="M148 74 L170 84 L166 98 L190 110" stroke="#7a4a05" stroke-width="6.8"/><path d="M148 74 L170 84 L166 98 L190 110" stroke="#ffd23c" stroke-width="3.4"/><path d="M148 74 L170 84 L166 98 L190 110" stroke="#fffbe0" stroke-width="1.36"/>
+</svg>

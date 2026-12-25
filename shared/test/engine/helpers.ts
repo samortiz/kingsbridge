@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import {
-  abilitiesOf, applyAction, createGame, getCard, legalActions, maxHpOf,
+  abilitiesOf, isToken, applyAction, createGame, getCard, legalActions, maxHpOf,
   type Action, type CardInstance, type CreatureCard, type CreatureSpace, type GameEvent, type GameState, type PlayerId, type TargetRef,
 } from "../../src/index.ts";
 
@@ -113,7 +113,14 @@ export function stateChecker(start: GameState): (state: GameState) => void {
   const dealt = new Map(allCards(start).map((card) => [card.id, card]));
   return (state) => {
     const problems: string[] = [];
-    const now = allCards(state);
+    const all = allCards(state);
+    // Cards made during the match come and go, but only on the board.
+    const now = all.filter(({ id }) => id < 1_000_000);
+    const made = all.filter(({ id }) => id >= 1_000_000);
+    if (new Set(made.map(({ id }) => id)).size !== made.length) problems.push("a made card was copied");
+    for (const { cardId } of all) {
+      if (isToken(cardId) && !state.creatures.some(({ card }) => card.cardId === cardId)) problems.push(`${cardId} was kept`);
+    }
     if (now.length !== dealt.size || new Set(now.map((card) => card.id)).size !== dealt.size) {
       problems.push("a card was lost or copied");
     }

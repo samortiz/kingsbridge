@@ -103,6 +103,27 @@ An attack holds one or more damage amounts, each with a type: fire, electric, fo
 - Shields can protect creatures or kings.
 - Healing never exceeds max HP.
 
+## Effects that happen by themselves
+
+Some cards of the digital game do things that would be a lot of work with paper. Nobody has to choose anything, and instants can't respond.
+
+| Effect | Rule |
+|---|---|
+| When it happens | When an ability is used (after its damage), when an effect card or instant is played, when a creature enters from the hand or dies, or at the start of every round |
+| "Within 1" | Counted from the creature it comes from. For an effect card and "on the board", distance doesn't matter |
+| Summon | Each new creature goes to a free space on or next to the summoner, the one nearest to the enemy king first. From an effect card, next to your own king. Without room it doesn't come. It enters tapped unless it has haste |
+| Summoned creatures | Act like any other, and can be enchanted. They aren't cards: when they die they are gone |
+| Damage to a group, or at random | Hits enemy creatures only, never kings. Defences reduce it. A random target is picked again for each strike, among all enemies on the board |
+| Next attack +N | The extra damage has the type of the attack and stays until the creature uses an attack, even one that misses. Several add up |
+| "Your other creatures within 1" | Always on, while they stand next to it. The creature itself doesn't benefit. Several add up |
+| Thorns | An enemy creature that attacks it from distance 1 or less takes the damage, even when its attack was blocked, but not when it missed. Defences don't reduce it. Kings and attacks from further away aren't hurt |
+| Chain | After the attack, the other enemy creatures next to the target take the damage once each |
+| When it dies | Counts from where it stood. It can set off others. A Phoenix that is raised hasn't died |
+| Heals every round | After burn and infection, so it can't save a creature from those |
+| Making a resource | The new card enters tapped and stays for the rest of the match |
+
+An ability or effect card that would change nothing can't be used.
+
 ## Enchantments
 
 - They go on your own creatures, anywhere on the board, and stay until the creature dies or the enchantment is stolen, then go to their owner's discard pile.
@@ -118,8 +139,8 @@ When both players have drawn:
 
 1. Status effects resolve: Napalm burn (3 fire, once), then Infect (2 food, every round). Defences reduce this damage; instants can't respond to it.
 2. Deaths resolve, including Phoenix's Raise.
-3. All resources and creatures untap.
-4. The player who drew first starts the next round.
+3. Creatures that heal every round do so, and all resources and creatures untap.
+4. The next round starts, and creatures that do something every round do it. The player who drew first has the first turn.
 
 ## Discards and winning
 

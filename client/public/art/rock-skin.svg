@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 2 124 69" width="360" height="200" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M6 60 C22 54 36 62 52 58 C70 62 92 54 122 46 L122 56 C104 66 76 70 60 70 C38 70 18 68 6 64Z" fill="#8f9691" stroke="none"/>
-  <path d="M6 62 C10 34 26 16 54 8 C80 2 104 14 112 34 C116 42 120 46 122 52" stroke="#7d8480" stroke-width="5.5" fill="none"/>
-  <path d="M58 14 C66 10 60 22 58 24 M28 34 C24 42 34 42 28 52 M52 40 C44 44 56 48 48 58 M76 26 L76 46 C72 50 74 54 72 58 M98 22 C94 28 102 30 98 36 M100 44 C92 46 94 52 90 56" stroke="#7d8480" stroke-width="4" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="11 15 178 184" width="348" height="360" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c5c0b6"/><stop offset="0.5" stop-color="#7a766f"/><stop offset="1" stop-color="#2f2c28"/></linearGradient></defs>
+<path d="M100 46 C86 44 76 34 70 18 L46 20 C40 52 28 66 14 74 C26 96 32 108 34 122 C32 150 36 170 42 184 C62 194 84 196 100 196 L100 196 C116 196 138 194 158 184 C164 170 168 150 166 122 C168 108 174 96 186 74 C172 66 160 52 154 20 L130 18 C124 34 114 44 100 46Z" fill="url(#g0)" stroke="#15110f" stroke-width="3.8"/>
+<clipPath id="c0"><path d="M100 46 C86 44 76 34 70 18 L46 20 C40 52 28 66 14 74 C26 96 32 108 34 122 C32 150 36 170 42 184 C62 194 84 196 100 196 L100 196 C116 196 138 194 158 184 C164 170 168 150 166 122 C168 108 174 96 186 74 C172 66 160 52 154 20 L130 18 C124 34 114 44 100 46Z"/></clipPath><g clip-path="url(#c0)"><path d="M10 60 L60 50 L74 84 L36 100Z M74 84 L120 60 L140 96 L104 118Z M140 96 L190 60 L176 120 L150 130Z M36 100 L74 84 L104 118 L70 146 L34 130Z M104 118 L150 130 L140 170 L98 160Z M34 130 L70 146 L98 160 L80 200 L30 196Z M98 160 L140 170 L160 200 L80 200Z" fill="none" stroke="#26231f" stroke-width="3.2"/><path d="M46 62 L56 80 M112 74 L124 90 M60 112 L74 124 M120 132 L130 148 M56 162 L68 176" stroke="#f0ece2" stroke-width="2.4" opacity="0.6"/></g>
+<path d="M100 48 L100 194" stroke="#15110f" stroke-width="2.4" opacity="0.75"/>
+<path d="M48 26 C44 50 36 66 24 76" stroke="#fff" stroke-width="3.4" opacity="0.45"/>
+<path d="M40 108 C56 124 82 124 98 110" stroke="#15110f" stroke-width="2.4" opacity="0.75"/><g transform="translate(200 0) scale(-1 1)"><path d="M40 108 C56 124 82 124 98 110" stroke="#15110f" stroke-width="2.4" opacity="0.75"/></g>
 </svg>

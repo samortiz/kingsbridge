@@ -55,16 +55,61 @@ const DAMAGE: Record<string, Record<string, number>> = {
   "fencer": { Stab: 2, Lunge: 4 },
   "wizard-thief": { "Magic Missile": 2, Strike: 4 },
   "catapult": { Shoot: 3 },
+  // Made for the digital game.
+  "matchstick": { Strike: 2, "Burn Out": 5 },
+  "ember-cat": { Scratch: 2, Leap: 4 },
+  "smoke-imp": { Choke: 2, Scorch: 4 },
+  "fire-ants": { Bite: 2, March: 4 },
+  "salamander": { Lash: 2, "Fire Spit": 4 },
+  "torch-bearer": { Swing: 2, Blaze: 4 },
+  "magma-golem": { Stomp: 4, Eruption: 4 },
+  "dragon": { Claw: 4, "Fire Breath": 6 },
+  "shrimp": { Snip: 2 },
+  "crab": { Pinch: 2, Clamp: 3 },
+  "jellyfish": { Sting: 2, Wrap: 4 },
+  "frog": { Lick: 2, Bounce: 4, "Lay Eggs": 0 },
+  "seahorse": { Nudge: 2, Charge: 4, Soothe: 0 },
+  "turtle": { Snap: 2, Bite: 5 },
+  "shark": { Bite: 4, Frenzy: 7 },
+  "octopus": { Squeeze: 3, "Eight Arms": 4 },
+  "whale": { Slap: 4, "Tidal Wave": 4 },
+  "mushroom": { Spore: 2, "Spore Cloud": 4 },
+  "bee": { Buzz: 2, "Last Sting": 6 },
+  "hedgehog": { Roll: 2, Dash: 4 },
+  "rabbit": { Kick: 2, "Double Kick": 4, "Have Babies": 0 },
+  "beehive": { Swarm: 2, "Angry Swarm": 4 },
+  "bear": { Swipe: 4, Maul: 7 },
+  "firefly": { Blink: 2, Flash: 3 },
+  "battery": { Leak: 2, "Short Circuit": 4, "Charge Up": 0 },
+  "magnet": { Clank: 2, Pulse: 4 },
+  "robot": { Punch: 2, "Rocket Fist": 5 },
+  "toaster": { Pop: 2, Toast: 4, "Spare Sparks": 0 },
+  "generator": { Jolt: 2, Surge: 4 },
+  "tesla-coil": { Arc: 3, "Chain Lightning": 5 },
+  "thunderbird": { Peck: 4, Thunderstorm: 4 },
+  "chili-pepper": { Bite: 2, "Too Hot": 3 },
+  "plasma-ball": { Glow: 2, Crackle: 2, Overload: 7 },
+  "tea-kettle": { Drip: 2, Steam: 4 },
+  "steam-engine": { Puff: 2, Whistle: 2, "Full Steam": 6 },
+  "water-lily": { Splash: 2, Slap: 4, Bloom: 0 },
+  "swamp-monster": { Grab: 2, "Drag Under": 6 },
+  "potato-battery": { Bonk: 2, Buzz: 4 },
+  "storm-cloud": { Rain: 2, Thunder: 4, "Lightning Show": 0 },
+  "robo-chicken": { Peck: 2, "Laser Eyes": 5, "Lay Egg": 0 },
+  "rat": { Gnaw: 2 },
+  "drummer": { Stick: 2, "Cymbal Crash": 3, "Drum Roll": 0 },
+  "knight": { Slash: 2, Charge: 6 },
+  "necromancer": { "Drain Life": 3, "Raise Skeletons": 0 },
 };
 
 describe("creature attacks", () => {
   test("every creature is in the table", () => {
-    expect(Object.keys(DAMAGE)).toHaveLength(38);
+    expect(Object.keys(DAMAGE)).toHaveLength(82);
   });
   test.each(Object.entries(DAMAGE))("%s", (id, abilities) => {
     for (const [name, amount] of Object.entries(abilities)) {
       if (amount === 0) continue;
-      const area = name === "Explode" || (id === "flash-bomb" && name === "Bomb");
+      const area = (getCard(id) as CreatureCard).abilities.find((ability) => ability.name === name)!.target.who === "area";
       // Tentacular has 10 HP, no defence, and no type that anything here has a bonus against.
       const after = use(duel(id), "M3", name, area ? undefined : "T3");
       expect(hpAt(after, "T3"), name).toBe(amount === 10 ? "dead" : 10 - amount);
@@ -505,9 +550,9 @@ describe("effects", () => {
     expect(refusal(state, "A", { type: "playEffect", card: handCard(state, "A", "restore"), choose: [same!, same!], pay: [] })).toMatch("different");
   });
 
-  test("Boost draws a card without ending your turns", () => {
-    const after = play(position({ A: { hand: ["boost"], deck: ["fire", "water"] } }), "A", "boost");
-    expect(after.players.A.hand.map((c) => c.cardId)).toEqual(["fire"]);
+  test("Boost draws two cards without ending your turns", () => {
+    const after = play(position({ A: { hand: ["boost"], deck: ["fire", "water", "food"] } }), "A", "boost");
+    expect(after.players.A.hand.map((c) => c.cardId)).toEqual(["fire", "water"]);
     expect(after.players.A.hasDrawn).toBe(false);
   });
 

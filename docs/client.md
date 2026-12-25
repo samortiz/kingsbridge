@@ -80,9 +80,9 @@ A card that is too full leaves things out instead of shrinking its text (`fit.ts
 
 ## Card art
 
-- `client/public/art/` has 67 SVG drawings, one for every card except the 13 resources, which keep their symbols: each type has its own shape, which helps colour-blind players.
-- They are redrawn after the drawings on the paper cards, in the same style: felt-tip lines with round ends, a few plain colours, stick figures, no shading. They stay sharp at any size, and together are about 60 kB.
-- To change one, edit its file. Lines are about 5 units wide in a drawing about 120 units long. The `viewBox` fits the drawing closely, and the longest side of `width` and `height` is 360. The background is transparent, because cards are tinted.
+- `client/public/art/` has 149 SVG drawings, one for every card and summoned creature except the resources, which keep their symbols: each type has its own shape, which helps colour-blind players.
+- All have the same serious style: a dark ink outline (`#15110f`), gradients for volume, muted natural colours, a highlight, and stern faces instead of smiles. People are helmeted or hooded busts, not stick figures. Each drawing needs a strong outline shape, because on the board it is only about 70 pixels wide. They stay sharp at any size, and together are about 600 kB (each is loaded when it is first shown).
+- To change one, edit its file. Outlines are about 3 units wide in a drawing about 200 units long. The `viewBox` fits the drawing closely, and the longest side of `width` and `height` is 360. The background is transparent, because cards are tinted.
 - The originals, cropped from the photos by `tools/crop_art.py`, are in `assets/photo_drawings/`. The game doesn't use them.
 - Frame, name, cost, HP and rules text are drawn by the client from card data, so a rule change needs no new drawing.
 

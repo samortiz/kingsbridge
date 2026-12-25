@@ -1,10 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 0 121 100" width="360" height="298" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M36 42 L56 12 M56 38 L76 6 M76 38 L98 8 M96 46 L114 18 M108 56 L120 34" stroke="#fbd914" stroke-width="9" fill="none"/>
-  <path d="M28 44 L46 20 M46 40 L66 10 M66 38 L86 12 M86 42 L106 16 M102 52 L118 30" stroke="#f07c18" stroke-width="5" fill="none"/>
-  <path d="M20 52 L36 28 L34 44 L54 20 L52 40 L72 18 L70 40 L92 22 L88 44 L108 30 L100 54 L116 48 L106 70" stroke="#b3150f" stroke-width="5.5" fill="none"/>
-  <path d="M10 62 C16 46 40 42 62 42 C86 42 106 56 106 74 C100 92 74 100 48 94 C26 94 4 88 10 62Z" stroke="#f07c18" stroke-width="5.5" fill="#fffdf8"/>
-  <ellipse cx="44" cy="70" rx="14" ry="13" stroke="#f6c800" stroke-width="4" fill="#fbd914"/>
-  <ellipse cx="76" cy="70" rx="14" ry="13" stroke="#f6c800" stroke-width="4" fill="#fbd914"/>
-  <ellipse cx="44" cy="70" rx="7" ry="7" fill="#f07c18" stroke="none"/>
-  <ellipse cx="76" cy="70" rx="7" ry="7" fill="#f07c18" stroke="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 36 170 153" width="360" height="324" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><radialGradient id="g0" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#6a4a40"/><stop offset="0.5" stop-color="#33201c"/><stop offset="1" stop-color="#0f0807"/></radialGradient><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="0.5" stop-color="#ff8a1a"/><stop offset="1" stop-color="#d63a0c"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e1206"/><stop offset="1" stop-color="#ff9a1f"/></linearGradient></defs>
+<path d="M22 172 C10 130 34 112 44 78 C52 52 78 34 104 40 C134 34 158 62 160 92 C182 112 190 150 178 176 C150 190 50 190 22 172Z" fill="url(#g0)" stroke="#15110f" stroke-width="3.2"/>
+<path d="M60 66 L74 86 L66 110 L84 128 L78 156 L92 182 L84 182 L68 158 L74 132 L56 112 L64 88 L54 72Z M112 42 L108 66 L126 84 L118 106 L136 122 L130 150 L146 180 L136 182 L120 152 L126 128 L108 108 L116 88 L100 70 L104 42Z M28 146 L52 142 L68 158 L52 150 L30 154Z M172 132 L152 136 L132 150 L152 144 L174 142Z" fill="url(#g1)"/>
+<g transform="translate(74 102) scale(1.3)"><path d="M-10 -4 L10 3 C6 9 -6 8 -10 -4Z" fill="#ffd23c"/><circle cx="1" cy="2.5" r="2.6" fill="#0c0a08"/><path d="M-13 -7 L12 3" stroke="#15110f" stroke-width="3.4"/></g><g transform="translate(200 0) scale(-1 1)"><g transform="translate(74 102) scale(1.3)"><path d="M-10 -4 L10 3 C6 9 -6 8 -10 -4Z" fill="#ffd23c"/><circle cx="1" cy="2.5" r="2.6" fill="#0c0a08"/><path d="M-13 -7 L12 3" stroke="#15110f" stroke-width="3.4"/></g></g>
+<path d="M66 134 C84 122 116 122 134 134 C128 152 72 152 66 134Z" fill="url(#g2)" stroke="#15110f" stroke-width="3"/>
+<path d="M76 131 L82 142 L88 128Z M112 128 L118 142 L124 131Z" fill="#1a0e0c" stroke="#15110f" stroke-width="1"/>
+<path d="M52 72 C60 56 80 46 98 48" stroke="#c79a88" stroke-width="3" opacity="0.6"/>
 </svg>

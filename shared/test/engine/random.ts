@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import {
-  abilitiesOf, CARDS, createGame, legalActions, playerToAct, STARTER_DECKS,
-  type Action, type GameState, type PlayerId,
+  abilitiesOf, CARDS, createGame, legalActions, playerToAct, RESOURCE_TYPES, STARTER_DECKS, TOKENS,
+  type Action, type Card, type GameState, type PlayerId,
 } from "../../src/index.ts";
 import { randomInt, seedRng, type RngState } from "../../src/engine/rng.ts";
 import { act, stateChecker } from "./helpers.ts";
@@ -20,12 +20,18 @@ function randomAction(rng: RngState, actions: Action[]): Action {
 }
 
 const starters = Object.values(STARTER_DECKS);
-const specials = CARDS.filter((card) => card.kind !== "resource");
+const specials = CARDS.filter((card): card is Exclude<Card, { kind: "resource" }> => card.kind !== "resource");
 const resources = CARDS.filter((card) => card.kind === "resource");
 
 /** Any cards at all, with enough resources of every type to play them. */
 function randomDeck(rng: RngState): string[] {
   const pick = (from: typeof CARDS) => from[randomInt(rng, from.length)]!.id;
+  // Half of them have one type, so that the most expensive abilities get used too.
+  const type = RESOURCE_TYPES[randomInt(rng, RESOURCE_TYPES.length)]!;
+  if (randomInt(rng, 2) === 0) {
+    const own = specials.filter((card) => card.cost.pips.every((pip) => pip === type || pip === "any"));
+    return [...Array<string>(20).fill(type), ...Array.from({ length: 20 }, () => pick(own))];
+  }
   return [...Array.from({ length: 20 }, () => pick(resources)), ...Array.from({ length: 20 }, () => pick(specials))];
 }
 
@@ -41,7 +47,7 @@ export function playRandomly(game: number, before?: (state: GameState, action: A
   const history: [PlayerId, Action][] = [];
   let state = createGame({ seed: `game ${game}`, decks: decksFor(game) });
   const check = stateChecker(state);
-  while (!state.winner && history.length < 5000) {
+  while (!state.winner && history.length < 15_000) {
     const player = playerToAct(state);
     const action = randomAction(rng, legalActions(state, player));
     before?.(state, action);
@@ -80,7 +86,7 @@ export function testRandomMatches(part: number): void {
     }
     expect(Math.min(wins.A, wins.B)).toBeGreaterThan(PER_PART * 0.3); // neither seat is hopeless
     // Every card was played and every ability used, so all of them take part in these checks.
-    const abilities = CARDS.flatMap((card) => (card.kind === "creature" ? card.abilities : "ability" in card && card.ability ? [card.ability] : []));
+    const abilities = [...CARDS, ...TOKENS].flatMap((card) => (card.kind === "creature" ? card.abilities : "ability" in card && card.ability ? [card.ability] : []));
     const wanted = [...CARDS.map((card) => card.id), ...abilities.map((ability) => ability.name), "Raise"];
     expect(wanted.filter((name) => !used.has(name))).toEqual([]);
     expect([...used].some((name) => name.endsWith("with bonus"))).toBe(true);

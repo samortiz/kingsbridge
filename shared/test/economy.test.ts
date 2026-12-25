@@ -24,7 +24,7 @@ test("a win against the computer pays more for a harder level and for a stronger
 test("packs hold the promised rarities, and extra copies become coins", () => {
   const rng = seedRng("packs");
   const seen = new Set<string>();
-  for (let i = 0; i < 400; i++) {
+  for (let i = 0; i < 1500; i++) {
     const cards = openPack({}, () => nextRandom(rng));
     expect(cards).toHaveLength(5);
     cards.forEach(({ cardId, coins }, slot) => {
